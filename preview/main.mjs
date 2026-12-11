@@ -6,6 +6,9 @@ import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
 import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
+import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
+import cityIndex from "../.provider/data/tara-india-places.json";
+import {locations} from "../.provider/annual-tara-locations.mjs";
 const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,{getAyanamsa,getRahuPosition})});
 const $=id=>document.getElementById(id);
 const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
@@ -56,6 +59,42 @@ function resetFold(){
  $("fold").replaceChildren(new Option("चुनें",""));
 }
 let foldKey="";
+let cityResults=[],selectedCity=null;
+function resetCityList(){
+ cityResults=[];$("place-results").replaceChildren(new Option("शहर चुनें",""));
+ $("place-results-label").hidden=true;
+}
+$("place").addEventListener("input",()=>{
+ // A changed city name must never keep another selected city's coordinates.
+ if(selectedCity){$("lat").value="";$("lon").value="";$("zone").value="";selectedCity=null;foldKey="";resetFold();}
+ resetCityList();$("place-status").textContent="";
+ const q=$("place").value.trim();
+ if(q.length<2)return;
+ cityResults=matchPlaces(cityIndex,q);
+ if(!cityResults.length){$("place-status").textContent="शहर नहीं मिला; निर्देशांक और समय क्षेत्र स्वयं भर सकते हैं।";return;}
+ for(const [i,c] of cityResults.entries())$("place-results").append(new Option(c.name,String(i)));
+ $("place-results-label").hidden=false;
+ $("place-status").textContent="सही जिला/राज्य वाला शहर चुनें।";
+});
+$("place-results").addEventListener("change",()=>{
+ const choice=$("place-results").value;
+ if(choice==="")return;
+ const c=cityResults[Number(choice)];
+ if(!c)return;
+ // Reuse the project's canonical Pithoragarh profile by stable GeoNames ID.
+ const profile=String(c.id)==="1259503"?locations["pithoragarh-project-target"]:c;
+ selectedCity=c.id;
+ $("place").value=c.name;
+ $("lat").value=String(profile.latitude);
+ $("lon").value=String(profile.longitude);
+ $("zone").value=c.timeZone;
+ resetCityList();foldKey="";resetFold();clearResults();
+ $("place-status").textContent="शहर चुना गया। ये शहर-केंद्र के निर्देशांक हैं।";
+});
+for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
+ if(selectedCity!==null){selectedCity=null;$("place").value="";resetCityList();$("place-status").textContent="स्थान स्वयं संशोधित किया गया है।";}
+});
+
 for(const id of ["date","time","zone","lat","lon","place","node"]){
  $(id).addEventListener("input",()=>{
   clearResults();$("status").textContent="";
@@ -65,7 +104,7 @@ for(const id of ["date","time","zone","lat","lon","place","node"]){
 $("example").addEventListener("click",()=>{
  const values={date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
- clearResults();foldKey="";resetFold();$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+ clearResults();foldKey="";resetFold();resetCityList();selectedCity=null;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
 });
 $("birth-form").addEventListener("submit",e=>{
  e.preventDefault();clearResults();$("status").textContent="";
