@@ -1,2 +1,30 @@
-# Kundli
+# OurHinduDharm Kundli V1.0
+
 Independent Drik Ganita based Vedic Kundli, planetary positions, divisional charts, Vimshottari Dasha and Kundli Matching by OurHinduDharm.
+
+## वर्तमान स्थिति — प्रारम्भिक विकास
+
+Version 0.1.0-draft.1. This is a pure domain layer, not a published or certified birth-chart calculator.
+
+- Shared astronomy: [Panchang Issue #933](https://github.com/OurHinduDharm/Panchang/issues/933) and [draft PR #934](https://github.com/OurHinduDharm/Panchang/pull/934). Pin an immutable audited version before production. Do not duplicate the ephemeris.
+- `buildKundli` accepts a resolved UTC Date, explicit TT–UTC offset, shared core, and explicit Mean/True node choice. It derives nine grahas, rashi, nakshatra, pada, D9, and optional signed speed.
+- A separately calculated lagna can provide D1/D9 whole-sign houses; no lagna or houses are invented. Bhava Chalit and Sripati are separate future features.
+- `npm test` runs synthetic structural tests without external dependencies on Node 22+. These are not physical ephemeris or lagna validation.
+
+## Development gates
+
+1. Independently validate historical birth epochs (initial target 1900–2040, actual supported bounds subject to evidence), UTC/TT/UT1, Lahiri, planetary errors, mean/true nodes and retrograde stations. Use shared Panchang core at a verified immutable revision.
+2. Local birth date/time, coordinates and historical timezone conversion; ambiguous or nonexistent local times require resolution. Independently validate observer-based lagna, including longitude wrap and high latitudes.
+3. Hindi mobile-first birth form and North Indian D1/D9 charts. No birth details persisted or sent to servers by default. Distinguish whole-sign houses from calculated cusps.
+4. Vimshottari Dasha and Antardasha with documented year-length convention, then Ashtakoota matching with separately sourced rules.
+5. CI, CodeQL, independent comparison, mobile browser and Blogger/Pages release; Android integration reuses same engine.
+
+## API
+
+```js
+import {buildKundli} from './src/kundli.mjs';
+// core and the time-scale offset are supplied by a reviewed host.
+const chart = buildKundli({core, utc, ttMinusUtcSeconds, nodeModel:'Mean', lagna:null, speed:true});
+```
+
+No public deployment, stable release, external birth data or duplicated astronomical engine in this initial PR.
