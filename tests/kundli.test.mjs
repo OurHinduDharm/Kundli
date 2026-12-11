@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {navamshaRashi,wholeSignHouse,buildKundli} from '../src/kundli.mjs';
+const pos=(angle,speed)=>{const q=Math.floor(angle*108/360);return {sidereal:angle,rashi:Math.floor(angle/30)+1,nakshatra:Math.floor(q/4)+1,pada:q%4+1,...(speed===undefined?{}:{siderealSpeedDegPerDay:speed})}};
+const values={Sun:15,Moon:42,Mars:105,Mercury:57,Jupiter:245,Venus:85,Saturn:330,MeanRahu:90,MeanKetu:270,TrueRahu:92,TrueKetu:272};
+const fake={at:(date,offset)=>({provenance:{testOnly:true},position:(id,{speed})=>pos(values[id],speed?(id==='Mars'?-0.25:1):undefined)})};
+const input={core:fake,utc:new Date('1995-05-01T06:00:00Z'),ttMinusUtcSeconds:61.184,nodeModel:'Mean'};
+test('108 navamsha quarters follow the zodiac in exact sequence',()=>{for(let q=0;q<108;q++)assert.equal(navamshaRashi(Math.floor(q/4)+1,q%4+1),q%12+1);});
+test('traditional sign starts: movable Aries, fixed Taurus, dual Gemini',()=>{assert.equal(navamshaRashi(1,1),1);assert.equal(navamshaRashi(3,2),10);assert.equal(navamshaRashi(5,3),7);});
+test('whole-sign houses wrap through Pisces and Aries',()=>{assert.equal(wholeSignHouse(12,12),1);assert.equal(wholeSignHouse(1,12),2);assert.equal(wholeSignHouse(11,12),12);});
+test('nine grahas, explicit node convention, no fake lagna or houses',()=>{const r=buildKundli(input);assert.equal(r.graha.length,9);assert.equal(r.graha.at(-2).id,'MeanRahu');assert.equal(r.lagna,null);assert.ok(r.graha.every(p=>p.house===null&&p.navamshaHouse===null));assert.equal(r.validation.withinReferenceAuditYears,false);assert.equal(r.graha[0].retrograde,null);});
+test('true nodes and opt-in speed preserve signed retrograde',()=>{const r=buildKundli({...input,nodeModel:'True',speed:true});assert.equal(r.graha.at(-2).id,'TrueRahu');assert.equal(r.graha.find(p=>p.id==='Mars').retrograde,true);});
+test('supplied lagna gives D1 and D9 whole-sign houses',()=>{const r=buildKundli({...input,lagna:pos(335)});assert.equal(r.lagna.rashi,12);assert.equal(r.graha[0].house,2);assert.equal(r.graha[0].navamshaHouse,wholeSignHouse(r.graha[0].navamshaRashi,r.lagna.navamshaRashi));});
+test('invalid instant, offset, node policy or inconsistent angle refused',()=>{assert.throws(()=>buildKundli({...input,utc:new Date(NaN)}));assert.throws(()=>buildKundli({...input,ttMinusUtcSeconds:undefined}));assert.throws(()=>buildKundli({...input,nodeModel:undefined}));assert.throws(()=>buildKundli({...input,lagna:{...pos(42),rashi:1}}));assert.throws(()=>buildKundli({...input,lagna:{...pos(42),pada:2}}));});
