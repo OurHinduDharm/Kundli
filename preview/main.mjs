@@ -104,7 +104,7 @@ for(const id of ["date","time","zone","lat","lon","place","node"]){
 $("example").addEventListener("click",()=>{
  const values={date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
- clearResults();foldKey="";resetFold();resetCityList();selectedCity=null;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+ clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
 });
 $("birth-form").addEventListener("submit",e=>{
  e.preventDefault();clearResults();$("status").textContent="";
