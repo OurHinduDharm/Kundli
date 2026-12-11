@@ -30,7 +30,26 @@ try{
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile overflow");
+ await page.locator("#sensitivity-radius").selectOption("5");
+ await page.locator("#sensitivity-run").click();
+ assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
+ assert.match(await page.locator("#sensitivity-status").textContent(),/11 जन्मक्षण/);
+ await page.locator("#sensitivity-radius").selectOption("15");
+ assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
+ await page.locator("#sensitivity-run").click();
+ assert.match(await page.locator("#sensitivity-status").textContent(),/31 जन्मक्षण/);
+ await page.locator("#dasha-run").click();
+ assert.match(await page.locator("#dasha-status").textContent(),/अवधि चुनें/);
+ await page.locator("#dasha-year").selectOption("365.25");
+ await page.locator("#dasha-run").click();
+ assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ await page.locator("#dasha-output .dasha-period summary").first().click();
+ assert.ok(await page.locator("#dasha-output .dasha-period").first().locator("tbody tr").count()>0);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"feature mobile overflow");
+
  await page.locator("#node").selectOption("True");
+ assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
+ assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  assert.equal(await page.locator("#results").isVisible(),false);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
