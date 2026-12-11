@@ -1,0 +1,9 @@
+# Vimshottari draft
+
+Traditional sequence: Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19, Mercury 17 years. Ashwini begins Ketu, Krittika begins Sun. Total 120. See Brihat Parashara Hora Shastra, chapter 46, verses 12–16 (chapter numbering varies): https://jatakaveda.com/library/parashara-jaimini/ and https://vedicpupil.in/library/books/brihat-parashara-hora-shastra/chapter-46 . The latter online text has an explicit Mercury-duration variant/typo (19); 17 is used to preserve the standard 120-year sequence. Verify against a reliable Sanskrit edition before publication.
+
+The text describes elapsed nakshatra portion and balance; do not silently identify elapsed time with elapsed longitude for a variable-speed Moon. The module supports an explicit longitude-fraction convention and an externally verified elapsed-time fraction. Independent crossing-based nakshatra time fraction is pending. No default year length: caller must explicitly choose a constant day count, e.g. 360, 365.25 or 365.25636. Neither this range nor these examples assert a universal scriptural choice. Comparison with printed and independent calculator dates is pending.
+
+Antardasha duration = full mahadasha duration × sublord years / 120, beginning with mahadasha lord and following cyclic order. The first running antardasha is clipped at birth, not restarted. Intervals are half-open, computed from common origin and rounded to milliseconds solely for representation; 120 model years from birth are returned, not a lifespan prediction. No interpretation or remedies.
+
+Tests cover every nakshatra boundary, lord sequence, birth balance, partial subperiod, time vs arc conventions, interval continuity, exact boundaries and invalid inputs. They are arithmetic tests, not a physical accuracy or classical-source certification. Further work: published Sanskrit edition, antardasha source, year convention and cross-reference audit, then verified UI.
