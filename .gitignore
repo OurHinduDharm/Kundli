@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Temporary immutable draft provider fetched by CI
 .provider/
+
+# Generated development preview bundle
+preview/bundle.js
