@@ -6,6 +6,8 @@ import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
 import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
+import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
+import {buildVimshottari} from "../src/vimshottari.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
 import cityIndex from "../.provider/data/tara-india-places.json";
 import {locations} from "../.provider/annual-tara-locations.mjs";
@@ -50,7 +52,61 @@ function render(chart){
  $("details").replaceChildren(...entries.flatMap(([k,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;return [dt,dd]}));
  $("results").hidden=false;
 }
+
+const RANGE_START=Date.UTC(2017,0,1),RANGE_END=Date.UTC(2026,11,13);
+let current=null;
+function computePreview(utc,observer,nodeModel,speed=false){
+ if(+utc<RANGE_START||+utc>=RANGE_END)throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
+ return calculate({utc,ttMinusUtcSeconds:69.184,ut1MinusUtcSeconds:0,timeSource:"preview only; UT1 approximated by UTC",observer,nodeModel,speed});
+}
+const featureLabels={lagnaRashi:"लग्न राशि",lagnaNavamsha:"लग्न नवांश",moonRashi:"जन्म राशि",moonNakshatra:"जन्म नक्षत्र",moonPada:"नक्षत्र चरण",moonNavamsha:"चन्द्र नवांश"};
+const statusLabels={"variation-observed":"परिवर्तन मिला","no-variation-observed":"नमूनों में परिवर्तन नहीं","unavailable":"गणना अनुपलब्ध"};
+const lordLabels={Sun:"सूर्य",Moon:"चन्द्र",Mars:"मंगल",Mercury:"बुध",Jupiter:"गुरु",Venus:"शुक्र",Saturn:"शनि",Rahu:"राहु",Ketu:"केतु"};
+function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
+function row(values){const tr=el("tr");for(const v of values)tr.append(el("td",v));return tr;}
+function makeTable(headers,rows){
+ const wrap=el("div");wrap.className="table-wrap";
+ const t=el("table"),head=el("thead"),h=el("tr"),body=el("tbody");
+ for(const label of headers){const th=el("th",label);th.scope="col";h.append(th);}
+ head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
+}
+function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
+$("dasha-year").addEventListener("change",()=>resetFeature("dasha"));
+$("sensitivity-run").addEventListener("click",()=>{
+ resetFeature("sensitivity");if(!current)return;
+ try{
+  const {chart,observer,nodeModel}=current,utc=new Date(chart.utc),radiusMinutes=Number($("sensitivity-radius").value);
+  const r=analyzeBirthSensitivity({utc,radiusMinutes,stepMinutes:1,calculateChart:date=>computePreview(date,observer,nodeModel)});
+  const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"shortOffset",hourCycle:"h23"});
+  const val=(key,n)=>key==="moonNakshatra"?NAK[n-1]:key==="moonPada"?String(n):RASHI[n-1];
+  const rows=Object.entries(r.features).map(([key,f])=>row([featureLabels[key],statusLabels[f.status],f.values.map(n=>val(key,n)).join(" / ")||"—"]));
+  const out=$("sensitivity-output");out.append(makeTable(["अंग","परिणाम","देखे गए मान"],rows));
+  for(const [key,f] of Object.entries(r.features))if(f.changes.length){
+   const list=el("ul");for(const c of f.changes)list.append(el("li",val(key,c.from)+" → "+val(key,c.to)+": "+fmt.format(new Date(c.bracketStart))+" – "+fmt.format(new Date(c.bracketEnd))));
+   const d=el("details");d.append(el("summary",featureLabels[key]+" — परिवर्तन की समय-सीमा"),list);out.append(d);
+  }
+  $("sensitivity-status").textContent=r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
+ }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
+});
+$("dasha-run").addEventListener("click",()=>{
+ resetFeature("dasha");if(!current)return;
+ if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
+ try{
+  const {chart}=current;
+  const r=buildVimshottari({utc:new Date(chart.utc),moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod:"lunar-arc"});
+  const fmt=ms=>new Date(ms).toISOString().slice(0,10).split("-").reverse().join("-");
+  $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" मॉडल वर्ष";
+  const out=$("dasha-output");for(const p of r.periods){
+   const d=el("details");d.className="dasha-period";
+   d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (UTC)","समाप्ति (UTC)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
+   out.append(d);
+  }
+ }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
+});
+
 function clearResults(){
+ current=null;resetFeature("sensitivity");resetFeature("dasha");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary"])$(id).replaceChildren();
 }
@@ -58,6 +114,7 @@ function resetFold(){
  $("fold-label").hidden=true;
  $("fold").replaceChildren(new Option("चुनें",""));
 }
+$("fold").addEventListener("change",()=>{clearResults();$("status").textContent="";});
 let foldKey="";
 let cityResults=[],selectedCity=null;
 function resetCityList(){
@@ -123,8 +180,9 @@ $("birth-form").addEventListener("submit",e=>{
    choice=Number($("fold").value);
   }else{resetFold();foldKey="";}
   const utc=selectBirthInstant(r,choice);
-  if(+utc<Date.UTC(2017,0,1)||+utc>=Date.UTC(2026,11,13))throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
-  const chart=calculate({utc,ttMinusUtcSeconds:69.184,ut1MinusUtcSeconds:0,timeSource:"preview only; UT1 approximated by UTC",observer:{latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel:$("node").value,speed:true});
+  const observer={latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel=$("node").value;
+  const chart=computePreview(utc,observer,nodeModel,true);
+  current={chart,observer,nodeModel,zone:input.timeZone};
   render(chart);$("status").textContent="परीक्षण गणना पूर्ण।";
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
