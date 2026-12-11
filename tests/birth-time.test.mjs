@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resolveBirthTime,selectBirthInstant,validateBirthObserver} from '../src/birth-time.mjs';
+const birth=(date,time,timeZone='Asia/Kolkata')=>resolveBirthTime({date,time,timeZone});
+test('IST birth time crossing UTC date boundary',()=>{
+ const r=birth('2000-01-01','00:15:42');
+ assert.equal(r.status,'unique');assert.deepEqual(r.candidates,[{utc:'1999-12-31T18:45:42.000Z',offsetSeconds:19800}]);
+ assert.equal(selectBirthInstant(r).toISOString(),r.candidates[0].utc);
+});
+test('wartime India offset is not modern IST',()=>{
+ assert.deepEqual(birth('1942-10-01','06:30').candidates,[{utc:'1942-10-01T00:00:00.000Z',offsetSeconds:23400}]);
+});
+test('historical Kolkata offset retains seconds',()=>{
+ assert.deepEqual(birth('1900-01-02','05:21:10').candidates,[{utc:'1900-01-02T00:00:00.000Z',offsetSeconds:19270}]);
+});
+test('DST fold preserves both instants and requires explicit choice',()=>{
+ const r=birth('2024-11-03','01:30','America/New_York');assert.equal(r.status,'ambiguous');
+ assert.deepEqual(r.candidates,[{utc:'2024-11-03T05:30:00.000Z',offsetSeconds:-14400},{utc:'2024-11-03T06:30:00.000Z',offsetSeconds:-18000}]);
+ assert.throws(()=>selectBirthInstant(r));assert.equal(selectBirthInstant(r,1).toISOString(),r.candidates[1].utc);
+});
+test('DST gap and skipped civil date cannot be invented',()=>{
+ for(const r of [birth('2024-03-10','02:30','America/New_York'),birth('2011-12-30','12:00','Pacific/Apia')]){
+ assert.equal(r.status,'nonexistent');assert.deepEqual(r.candidates,[]);assert.throws(()=>selectBirthInstant(r));}
+});
+test('half-hour DST fold retained',()=>{
+ const r=birth('2024-04-07','01:45','Australia/Lord_Howe');assert.equal(r.status,'ambiguous');
+ assert.equal(r.candidates[0].offsetSeconds-r.candidates[1].offsetSeconds,1800);
+});
+test('invalid input is not silently normalized',()=>{
+ for(const [d,t,z] of [['2023-02-29','12:00'],['2000-01-01','24:00'],['2016-12-31','23:59:60','UTC'],['1899-12-31','12:00'],['2041-01-01','12:00'],['2000-01-01','12:00','Not/AZone']])assert.throws(()=>birth(d,t,z));
+});
+test('observer validates coordinates and keeps unknown elevation distinct from zero',()=>{
+ assert.deepEqual(validateBirthObserver({latitude:29.5828,longitude:80.2182}),{latitude:29.5828,longitude:80.2182,elevationMeters:null});
+ assert.equal(validateBirthObserver({latitude:0,longitude:0,elevationMeters:0}).elevationMeters,0);
+ for(const x of [{latitude:91,longitude:0},{latitude:0,longitude:181},{latitude:'29',longitude:80},{latitude:29,longitude:80,elevationMeters:NaN}])assert.throws(()=>validateBirthObserver(x));
+});

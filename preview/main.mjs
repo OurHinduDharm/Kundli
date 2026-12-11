@@ -1,0 +1,204 @@
+import * as astronomy from "astronomy-engine";
+import {getAyanamsa} from "@ishubhamx/panchangam-js/dist/ephemeris/ayanamsa.js";
+import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
+import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
+import {createChartEngine} from "../src/chart-engine.mjs";
+import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
+import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
+import {RASHI} from "../src/kundli.mjs";
+import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
+import {buildVimshottari} from "../src/vimshottari.mjs";
+import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
+import cityIndex from "../.provider/data/tara-india-places.json";
+import {locations} from "../.provider/annual-tara-locations.mjs";
+const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,{getAyanamsa,getRahuPosition})});
+const $=id=>document.getElementById(id);
+const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
+const svgNS="http://www.w3.org/2000/svg";
+function svg(tag,attrs={},text){
+ const e=document.createElementNS(svgNS,tag);
+ for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));
+ if(text!==undefined)e.textContent=text;
+ return e;
+}
+function draw(target,chart,kind){
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
+ s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
+ s.append(svg("path",{d:"M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z",fill:"none",stroke:"#a8521a","stroke-width":1.5}));
+ for(const h of chartHouses(chart,kind)){
+  const [x,y]=HOUSE_CENTERS[h.house-1];
+  const group=svg("g",{"data-house":h.house,"data-rashi":h.rashi});
+  group.append(svg("title",{},`भाव ${h.house}, ${h.rashiName}: ${h.grahas.map(g=>g.name).join(", ")||"कोई ग्रह नहीं"}`));
+  group.append(svg("text",{x,y:y-12,"text-anchor":"middle","font-size":14,fill:"#9b4d1a","font-weight":700},(h.house===1?"ल ":"")+h.rashi));
+  for(let i=0;i<h.grahas.length;i+=3){
+   group.append(svg("text",{x,y:y+3+Math.floor(i/3)*13,"text-anchor":"middle","font-size":11,fill:"#38281b"},h.grahas.slice(i,i+3).map(g=>g.short).join(" ")));
+  }
+  s.append(group);
+ }
+ target.replaceChildren(s);
+}
+function render(chart){
+ draw($("d1"),chart,"D1");draw($("d9"),chart,"D9");
+ $("summary").textContent=[$("place").value.trim(), "लग्न: "+RASHI[chart.lagna.rashi-1],"नवांश लग्न: "+RASHI[chart.lagna.navamshaRashi-1]].filter(Boolean).join(" • ");
+ const rows=chart.graha.map(g=>{
+  const tr=document.createElement("tr");
+  for(const v of [g.name,g.rashiName,g.longitude.toFixed(4),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
+   const td=document.createElement("td");td.textContent=v;tr.append(td);
+  }
+  return tr;
+ });
+ $("grahas").replaceChildren(...rows);
+ const entries=[["UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT–UTC (सेकंड)",chart.ttMinusUtcSeconds],["UT1–UTC (परीक्षण अनुमान)",chart.frames.ut1MinusUtcSeconds],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"]];
+ $("details").replaceChildren(...entries.flatMap(([k,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;return [dt,dd]}));
+ $("results").hidden=false;
+}
+
+const RANGE_START=Date.UTC(2017,0,1),RANGE_END=Date.UTC(2026,11,13);
+let current=null;
+function computePreview(utc,observer,nodeModel,speed=false){
+ if(+utc<RANGE_START||+utc>=RANGE_END)throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
+ return calculate({utc,ttMinusUtcSeconds:69.184,ut1MinusUtcSeconds:0,timeSource:"preview only; UT1 approximated by UTC",observer,nodeModel,speed});
+}
+const featureLabels={lagnaRashi:"लग्न राशि",lagnaNavamsha:"लग्न नवांश",moonRashi:"जन्म राशि",moonNakshatra:"जन्म नक्षत्र",moonPada:"नक्षत्र चरण",moonNavamsha:"चन्द्र नवांश"};
+const statusLabels={"variation-observed":"परिवर्तन मिला","no-variation-observed":"नमूनों में परिवर्तन नहीं","unavailable":"गणना अनुपलब्ध"};
+const lordLabels={Sun:"सूर्य",Moon:"चन्द्र",Mars:"मंगल",Mercury:"बुध",Jupiter:"गुरु",Venus:"शुक्र",Saturn:"शनि",Rahu:"राहु",Ketu:"केतु"};
+function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
+function row(values){const tr=el("tr");for(const v of values)tr.append(el("td",v));return tr;}
+function makeTable(headers,rows){
+ const wrap=el("div");wrap.className="table-wrap";
+ const t=el("table"),head=el("thead"),h=el("tr"),body=el("tbody");
+ for(const label of headers){const th=el("th",label);th.scope="col";h.append(th);}
+ head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
+}
+function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
+$("dasha-year").addEventListener("change",()=>resetFeature("dasha"));
+$("sensitivity-run").addEventListener("click",()=>{
+ resetFeature("sensitivity");if(!current)return;
+ try{
+  const {chart,observer,nodeModel}=current,utc=new Date(chart.utc),radiusMinutes=Number($("sensitivity-radius").value);
+  const r=analyzeBirthSensitivity({utc,radiusMinutes,stepMinutes:1,calculateChart:date=>computePreview(date,observer,nodeModel)});
+  const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"shortOffset",hourCycle:"h23"});
+  const val=(key,n)=>key==="moonNakshatra"?NAK[n-1]:key==="moonPada"?String(n):RASHI[n-1];
+  const rows=Object.entries(r.features).map(([key,f])=>row([featureLabels[key],statusLabels[f.status],f.values.map(n=>val(key,n)).join(" / ")||"—"]));
+  const out=$("sensitivity-output");out.append(makeTable(["अंग","परिणाम","देखे गए मान"],rows));
+  for(const [key,f] of Object.entries(r.features))if(f.changes.length){
+   const list=el("ul");for(const c of f.changes)list.append(el("li",val(key,c.from)+" → "+val(key,c.to)+": "+fmt.format(new Date(c.bracketStart))+" – "+fmt.format(new Date(c.bracketEnd))));
+   const d=el("details");d.append(el("summary",featureLabels[key]+" — परिवर्तन की समय-सीमा"),list);out.append(d);
+  }
+  $("sensitivity-status").textContent=r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
+ }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
+});
+$("dasha-run").addEventListener("click",()=>{
+ resetFeature("dasha");if(!current)return;
+ if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
+ try{
+  const {chart}=current;
+  const r=buildVimshottari({utc:new Date(chart.utc),moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod:"lunar-arc"});
+  const fmt=ms=>new Date(ms).toISOString().slice(0,10).split("-").reverse().join("-");
+  $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" मॉडल वर्ष";
+  const out=$("dasha-output");for(const p of r.periods){
+   const d=el("details");d.className="dasha-period";
+   d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (UTC)","समाप्ति (UTC)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
+   out.append(d);
+  }
+ }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
+});
+
+function clearResults(){
+ current=null;resetFeature("sensitivity");resetFeature("dasha");
+ $("results").hidden=true;
+ for(const id of ["d1","d9","grahas","details","summary"])$(id).replaceChildren();
+}
+function resetFold(){
+ $("fold-label").hidden=true;
+ $("fold").replaceChildren(new Option("चुनें",""));
+}
+$("fold").addEventListener("change",()=>{clearResults();$("status").textContent="";});
+let foldKey="";
+let cityResults=[],selectedCity=null;
+function resetCityList(){
+ cityResults=[];$("place-results").replaceChildren(new Option("शहर चुनें",""));
+ $("place-results-label").hidden=true;
+}
+$("place").addEventListener("input",()=>{
+ // A changed city name must never keep another selected city's coordinates.
+ if(selectedCity){$("lat").value="";$("lon").value="";$("zone").value="";selectedCity=null;foldKey="";resetFold();}
+ resetCityList();$("place-status").textContent="";
+ const q=$("place").value.trim();
+ if(q.length<2)return;
+ cityResults=matchPlaces(cityIndex,q);
+ if(!cityResults.length){$("place-status").textContent="शहर नहीं मिला; निर्देशांक और समय क्षेत्र स्वयं भर सकते हैं।";return;}
+ for(const [i,c] of cityResults.entries())$("place-results").append(new Option(c.name,String(i)));
+ $("place-results-label").hidden=false;
+ $("place-status").textContent="सही जिला/राज्य वाला शहर चुनें।";
+});
+$("place-results").addEventListener("change",()=>{
+ const choice=$("place-results").value;
+ if(choice==="")return;
+ const c=cityResults[Number(choice)];
+ if(!c)return;
+ // Reuse the project's canonical Pithoragarh profile by stable GeoNames ID.
+ const profile=String(c.id)==="1259503"?locations["pithoragarh-project-target"]:c;
+ selectedCity=c.id;
+ $("place").value=c.name;
+ $("lat").value=String(profile.latitude);
+ $("lon").value=String(profile.longitude);
+ $("zone").value=c.timeZone;
+ resetCityList();foldKey="";resetFold();clearResults();
+ $("place-status").textContent="शहर चुना गया। ये शहर-केंद्र के निर्देशांक हैं।";
+});
+for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
+ if(selectedCity!==null){selectedCity=null;$("place").value="";resetCityList();$("place-status").textContent="स्थान स्वयं संशोधित किया गया है।";}
+});
+
+for(const id of ["date","time","zone","lat","lon","place","node"]){
+ $(id).addEventListener("input",()=>{
+  clearResults();$("status").textContent="";
+  if(["date","time","zone"].includes(id)){foldKey="";resetFold();}
+ });
+}
+$("example").addEventListener("click",()=>{
+ const values={date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ for(const [id,v] of Object.entries(values))$(id).value=v;
+ clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+});
+$("birth-form").addEventListener("submit",e=>{
+ e.preventDefault();clearResults();$("status").textContent="";
+ try{
+  const input={date:$("date").value,time:$("time").value,timeZone:$("zone").value.trim()};
+  const r=resolveBirthTime(input),key=JSON.stringify(input);
+  if(r.status==="nonexistent"){resetFold();foldKey="";$("status").textContent="यह स्थानीय समय अस्तित्व में नहीं था। कृपया जन्म समय जाँचें।";return;}
+  let choice;
+  if(r.status==="ambiguous"){
+   if(foldKey!==key){
+    resetFold();foldKey=key;
+    for(const [i,c] of r.candidates.entries())$("fold").append(new Option(c.utc+" (UTC offset "+c.offsetSeconds+" s)",String(i)));
+   }
+   $("fold-label").hidden=false;
+   if($("fold").value===""){$("status").textContent="इस स्थानीय समय के दो जन्मक्षण हैं। सही विकल्प चुनें।";return;}
+   choice=Number($("fold").value);
+  }else{resetFold();foldKey="";}
+  const utc=selectBirthInstant(r,choice);
+  const observer={latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel=$("node").value;
+  const chart=computePreview(utc,observer,nodeModel,true);
+  current={chart,observer,nodeModel,zone:input.timeZone};
+  render(chart);$("status").textContent="परीक्षण गणना पूर्ण।";
+ }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
+});
+
+// The Blogger host may resize the cross-origin iframe. Send only layout height,
+// never birth fields, URLs, dates, or chart contents. Standalone pages send nothing.
+if(window.parent!==window&&typeof ResizeObserver==="function"){
+ const host="https://ourhindudharm.blogspot.com";
+ const root=document.querySelector("main");
+ let last=0;
+ const observer=new ResizeObserver(()=>{
+  const height=Math.max(300,Math.ceil(root.getBoundingClientRect().height)+4);
+  if(height!==last&&height<=20000){
+   last=height;
+   window.parent.postMessage({type:"ohd-kundli-height",height},host);
+  }
+ });
+ observer.observe(root);
+}

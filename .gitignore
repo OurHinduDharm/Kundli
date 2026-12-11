@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Temporary immutable draft provider fetched by CI
+.provider/
+
+# Generated development preview bundle
+preview/bundle.js
