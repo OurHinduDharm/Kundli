@@ -1,0 +1,59 @@
+name: Publish development preview manually
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_preview:
+        description: 'Publish clearly labelled, uncertified development preview (public URL)'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: kundli-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: inputs.confirm_preview == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock astronomy-engine@2.1.19 @ishubhamx/panchangam-js@3.0.0 esbuild@0.25.12 playwright-core@1.51.1
+      - name: Fetch immutable draft shared engine and location index
+        run: |
+          mkdir -p .provider/core .provider/data .provider/research
+          base=https://raw.githubusercontent.com/OurHinduDharm/Panchang/0b51c9a8802a6cad1847e7e128959aba201496e0
+          for file in core/sphuta-v1.mjs mahapata-root-solver.mjs annual-tara-place-search.mjs annual-tara-locations.mjs data/tara-india-places.json research/drik-ganita-time-separation.mjs; do
+            curl --fail --location --retry 3 "$base/$file" -o ".provider/$file"
+          done
+      - run: npm test
+      - run: KUNDLI_PROVIDER_INTEGRATION=1 node --test tests/provider-integration.test.mjs
+      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --outfile=preview/bundle.js
+      - run: node tests/browser-preview.mjs
+      - name: Prepare preview-only site
+        run: |
+          mkdir -p _site
+          cp preview/index.html preview/style.css preview/bundle.js _site/
+          printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy explicit development preview
+        id: deployment
+        uses: actions/deploy-pages@v4
