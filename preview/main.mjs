@@ -186,3 +186,19 @@ $("birth-form").addEventListener("submit",e=>{
   render(chart);$("status").textContent="परीक्षण गणना पूर्ण।";
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
+
+// The Blogger host may resize the cross-origin iframe. Send only layout height,
+// never birth fields, URLs, dates, or chart contents. Standalone pages send nothing.
+if(window.parent!==window&&typeof ResizeObserver==="function"){
+ const host="https://ourhindudharm.blogspot.com";
+ const root=document.querySelector("main");
+ let last=0;
+ const observer=new ResizeObserver(()=>{
+  const height=Math.max(300,Math.ceil(root.getBoundingClientRect().height)+4);
+  if(height!==last&&height<=20000){
+   last=height;
+   window.parent.postMessage({type:"ohd-kundli-height",height},host);
+  }
+ });
+ observer.observe(root);
+}
