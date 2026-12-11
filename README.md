@@ -28,3 +28,11 @@ const chart = buildKundli({core, utc, ttMinusUtcSeconds, nodeModel:'Mean', lagna
 ```
 
 No public deployment, stable release, external birth data or duplicated astronomical engine in this initial PR.
+
+## Birth-time resolution (draft)
+
+`resolveBirthTime({date:'2000-01-01',time:'00:15:42',timeZone:'Asia/Kolkata'})` returns possible UTC instants and historical UTC offsets in seconds. `selectBirthInstant(result)` accepts a unique time; an ambiguous time requires an explicit candidate index, and a nonexistent clock time is rejected. Input years 1900–2040 are accepted for this civil-time module only, not certified ephemeris coverage. The proleptic Gregorian calendar and IANA/host ICU rules are explicit conventions. Historical locality-specific clocks and future timezone changes need independent verification. Offset discovery samples a bounded 96-hour window and validates every candidate by exact round-trip; unusual transitions and cross-browser tzdata differences still need audit. Minute-only birth input is interpreted with seconds zero, not an assertion of recorded second precision. Leap seconds are not accepted by the civil input parser.
+
+`validateBirthObserver` checks latitude, longitude and optional elevation; unknown elevation remains null. These functions do not derive TT–UTC, UT1, an IANA zone from coordinates, or the ascendant. Birth information is processed in memory; this module performs no network requests or persistence.
+
+Regression fixtures cover India 1900 (second-level offset), wartime India 1942, modern IST across a UTC date boundary, New York repeated/skipped times, a half-hour Lord Howe fold, Apia's skipped date, invalid input and unknown elevation. Historical fixtures test host tzdata behavior, not documentary proof of the clock used for an individual birth.
