@@ -36,3 +36,9 @@ No public deployment, stable release, external birth data or duplicated astronom
 `validateBirthObserver` checks latitude, longitude and optional elevation; unknown elevation remains null. These functions do not derive TT–UTC, UT1, an IANA zone from coordinates, or the ascendant. Birth information is processed in memory; this module performs no network requests or persistence.
 
 Regression fixtures cover India 1900 (second-level offset), wartime India 1942, modern IST across a UTC date boundary, New York repeated/skipped times, a half-hour Lord Howe fold, Apia's skipped date, invalid input and unknown elevation. Historical fixtures test host tzdata behavior, not documentary proof of the clock used for an individual birth.
+
+## Product direction and birth-time sensitivity
+
+See [PRODUCT-DIRECTION.md](docs/PRODUCT-DIRECTION.md) for the approved product priorities and privacy/release policy.
+
+`analyzeBirthSensitivity({utc,radiusMinutes:10,stepMinutes:1,calculateChart})` samples the requested UTC interval including endpoints and the central instant. The supplied synchronous calculator must return a chart for each exact instant. It reports observed variation, missing evidence or no observed variation for lagna, lagna navamsha, Moon rashi, nakshatra, pada and navamsha. It does not prove continuous stability, calculate an exact crossing or rectify birth time. Real-provider integration and UI are pending.
