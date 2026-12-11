@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright-core";
 import {pathToFileURL} from "node:url";
 import path from "node:path";
+import {readFileSync} from "node:fs";
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox"]});
 try{
  const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
@@ -71,4 +72,25 @@ try{
  assert.deepEqual(errors,[]);
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
  console.log("Mobile preview: real provider, both charts, node switch, error clearing, DST fold, no HTTP requests/storage");
+
+ // Simulate the exact cross-origin Blogger/Pages pair without external traffic.
+ const embed=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ await embed.route("https://ourhindudharm.blogspot.com/p/janam-kundli.html",route=>route.fulfill({contentType:"text/html; charset=utf-8",body:"<!doctype html><meta name='viewport' content='width=device-width, initial-scale=1'>"+readFileSync("integration/blogger-preview.html","utf8")}));
+ await embed.route("https://ourhindudharm.github.io/Kundli/**",route=>{
+  const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
+  const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript"};
+  return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
+ });
+ await embed.goto("https://ourhindudharm.blogspot.com/p/janam-kundli.html");
+ const frame=embed.frameLocator("#ohd-kundli-frame");
+ await frame.locator("#example").click();
+ await embed.waitForFunction(()=>document.querySelector("#ohd-kundli-frame").style.height!=="1050px");
+ const before=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.offsetHeight);
+ await frame.locator('button[type="submit"]').click();
+ await frame.locator("#results").waitFor({state:"visible"});
+ await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
+ const after=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height);
+ await embed.evaluate(()=>window.postMessage({type:"ohd-kundli-height",height:9999},"*"));
+ assert.equal(await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height),after);
+ console.log("Blogger cross-origin preview: real chart, adaptive height, unrelated message rejected");
 }finally{await browser.close()}
