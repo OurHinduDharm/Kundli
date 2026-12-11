@@ -42,3 +42,9 @@ Regression fixtures cover India 1900 (second-level offset), wartime India 1942, 
 See [PRODUCT-DIRECTION.md](docs/PRODUCT-DIRECTION.md) for the approved product priorities and privacy/release policy.
 
 `analyzeBirthSensitivity({utc,radiusMinutes:10,stepMinutes:1,calculateChart})` samples the requested UTC interval including endpoints and the central instant. The supplied synchronous calculator must return a chart for each exact instant. It reports observed variation, missing evidence or no observed variation for lagna, lagna navamsha, Moon rashi, nakshatra, pada and navamsha. It does not prove continuous stability, calculate an exact crossing or rectify birth time. Real-provider integration and UI are pending.
+
+## Lagna geometry (draft)
+
+`calculateLagna({greenwichApparentSiderealDegrees,longitude,latitude,trueObliquityDegrees,ayanamsaDegrees})` returns tropical and sidereal ascendant, rashi, nakshatra and pada. It accepts explicit frame angles, east-positive longitude and geographic latitude. The returned object can be supplied as `lagna` to `buildKundli`. The horizon is geometric; elevation and refraction are not used. Polar-circle latitudes are rejected pending separate convention review.
+
+See [lagna research](research/lagna/README.md) for same-frame Swiss geometry comparison and limitations. UT1/GAST, TT/obliquity, historical time-scale provider, shared-core integration and complete birth-epoch validation remain pending; geometry agreement is not end-to-end accuracy.
