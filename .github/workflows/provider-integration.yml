@@ -1,0 +1,23 @@
+name: Pinned Panchang provider integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned providers
+        run: npm install --no-save --no-package-lock astronomy-engine@2.1.19 @ishubhamx/panchangam-js@3.0.0
+      - name: Fetch immutable draft shared engine (not a stable release)
+        run: |
+          mkdir -p .provider/core
+          base=https://raw.githubusercontent.com/OurHinduDharm/Panchang/0b51c9a8802a6cad1847e7e128959aba201496e0
+          curl --fail --location --retry 3 "$base/core/sphuta-v1.mjs" -o .provider/core/sphuta-v1.mjs
+          curl --fail --location --retry 3 "$base/mahapata-root-solver.mjs" -o .provider/mahapata-root-solver.mjs
+      - name: Real-provider smoke test
+        run: KUNDLI_PROVIDER_INTEGRATION=1 node --test tests/provider-integration.test.mjs
