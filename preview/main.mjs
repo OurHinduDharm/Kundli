@@ -219,7 +219,21 @@ $("classical-yogas-run").addEventListener("click",()=>{
    for(const v of uncertain){const d=el("details");d.append(el("summary",v.name+" — मतभेद"),el("p",v.review),el("p","प्रमाण: "+v.source));section.append(d);}
    out.append(section);
   }
-  if(!applicable.length)out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
+  if(result.neechaBhanga.length){
+   const section=el("section");section.className="yoga-group";section.id="neecha-bhanga-results";section.append(el("h4","नीच ग्रह एवं नीचभंग विचार"));
+   for(const v of result.neechaBhanga){
+    const name=lordLabels[v.graha],d=el("details");
+    d.append(el("summary",name+" — "+(v.status==="present"?"नीचभंग राजयोग की शर्त मिली":"परीक्षित नीचभंग शर्त नहीं मिली")),el("p",name+" "+RASHI[v.rashi-1]+" राशि में है।"));
+    for(const r of v.conditions){
+     const text=r.id==="mutual-kendra"?r.lords.map(id=>lordLabels[id]).join(" एवं ")+" परस्पर केन्द्र में हैं।":r.id==="dispositor-aspect"?lordLabels[r.lord]+" की "+r.distance+"वीं पूर्ण राशिगत दृष्टि नीच ग्रह पर है।":(r.id==="neecha-lord-kendra"?"नीच राशि का स्वामी ":"ग्रह की उच्च राशि का स्वामी ")+lordLabels[r.lord]+" "+r.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में है।";
+     d.append(el("p",text+" ("+r.source+")"));
+    }
+    if(!v.conditions.length)d.append(el("p","इन निर्दिष्ट नियमों में कोई शर्त नहीं मिली; अन्य शास्त्रीय मत और सम्पूर्ण ग्रहबल का विचार अलग है।"));
+    d.append(el("p",v.scope));section.append(d);
+   }
+   out.append(section);
+  }
+  if(!applicable.length&&!result.neechaBhanga.length)out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
   $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
  }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
 });
