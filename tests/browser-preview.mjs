@@ -55,6 +55,8 @@ try{
 
  // Single 12-hour clock: noon, midnight, explicit next-day and identical birth instant.
  await page.locator("#example").click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.equal(await page.locator("#grahas tr").count(),9);
  await page.locator("#date").fill("1996-07-28");
  await page.locator("#time").fill("12:55");
  assert.equal(await page.locator("#clock-period").inputValue(),"PM");
@@ -482,20 +484,15 @@ try{
  await embed.route("https://ourhindudharm.blogspot.com/p/janam-kundli.html",route=>route.fulfill({contentType:"text/html; charset=utf-8",body:"<!doctype html><meta name='viewport' content='width=device-width, initial-scale=1'>"+readFileSync("integration/blogger-preview.html","utf8")}));
  await embed.route("https://ourhindudharm.github.io/Kundli/**",route=>{
   const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
-  const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript"};
+  const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
   return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
  });
  await embed.goto("https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  const frame=embed.frameLocator("#ohd-kundli-frame");
- await frame.locator("#example").click();
  await embed.waitForFunction(()=>document.querySelector("#ohd-kundli-frame").style.height!=="1050px");
  const before=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.offsetHeight);
- // Trigger the actual form submission after the parent height has settled.
- // A moving iframe can make a coordinate click miss the submit control.
- await frame.locator("#birth-form").evaluate(form=>{
-  if(!form.reportValidity())throw Error("Embedded example invalid: "+[...form.querySelectorAll(":invalid")].map(e=>e.id).join(","));
-  form.requestSubmit();
- });
+ // Single tap must calculate and resize the embedded preview.
+ await frame.locator("#example").click();
  await frame.locator("#results").waitFor({state:"visible"}).catch(async e=>{throw Error(e.message+"; status: "+await frame.locator("#status").textContent());});
  assert.equal(await frame.locator("#print-kundli").isVisible(),false);
  assert.equal(await frame.locator("#print-embed-note").isVisible(),true);
