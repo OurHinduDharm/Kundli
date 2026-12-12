@@ -240,6 +240,9 @@ try{
  assert.equal(data.houses.D9.length,12);
  assert.equal(data.sripati.placements.length,9);
  assert.equal(data.yogas.rules.length,11);
+ assert.ok(["shubha","papa","mixed","absent"].includes(data.kartari.status));
+ assert.ok(Array.isArray(data.kartari.second)&&Array.isArray(data.kartari.twelfth));
+ assert.equal(Object.keys(data.kartari.classification).length,9);
  assert.equal(data.devotional.length,2);
  assert.equal(data.dasha.yearDays,365.25);
  assert.equal(data.dasha.balanceMethod,"nakshatra-time");
