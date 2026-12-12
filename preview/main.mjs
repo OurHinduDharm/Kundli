@@ -140,16 +140,17 @@ $("graha-classical-run").addEventListener("click",()=>{
    const d=v.dignity,labels=[];
    if(d?.exaltedSign)labels.push("उच्च राशि");
    if(d?.debilitatedSign)labels.push("नीच राशि");
+   if(d?.moolatrikona?.present)labels.push("मूलत्रिकोण");
    if(d?.ownSign)labels.push("स्वराशि");
    if(v.vargottama)labels.push("वर्गोत्तम");
    const dignity=d?labels.join(" · ")||"—":v.vargottama?"वर्गोत्तम":"—";
    const aspects=v.aspects?v.aspects.map(a=>a.targetHouse+" ("+RASHI[a.targetRashi-1]+")").join(", "):"—";
-   return row([v.name,dignity,aspects]);
+   return row([v.name,dignity,v.relationship?.label??"—",aspects]);
   });
   const out=$("graha-classical-output");
-  out.append(makeTable(["ग्रह","राशिगत स्थिति","दृष्टि वाले भाव (राशि)"],rows));
+  out.append(makeTable(["ग्रह","राशिगत स्थिति","राशि स्वामी से पंचधा मैत्री","दृष्टि वाले भाव (राशि)"],rows));
   const source=el("details");
-  source.append(el("summary","शास्त्रीय आधार एवं पद्धति"),el("p","बृहज्जातक 1.6, 1.13–14 तथा 2.13 के अनुसार राशि-स्वामित्व, उच्च-नीच राशि, वर्गोत्तम और पूर्ण ग्रहदृष्टि। ये राशिगत स्थितियाँ हैं, षड्बल या निश्चित फलादेश नहीं। राहु-केतु की विवादित उच्च-नीच और दृष्टि नहीं जोड़ी गई हैं। मूलत्रिकोण की अंश-सीमा का विचार अलग से सत्यापनाधीन है।"));
+  source.append(el("summary","शास्त्रीय आधार एवं पद्धति"),el("p","बृहज्जातक 1.6, 1.13–14 तथा 2.13 के अनुसार राशि-स्वामित्व, उच्च-नीच राशि, वर्गोत्तम और पूर्ण ग्रहदृष्टि। ये राशिगत स्थितियाँ हैं, षड्बल या निश्चित फलादेश नहीं। राहु-केतु की विवादित उच्च-नीच और दृष्टि नहीं जोड़ी गई हैं। मूलत्रिकोण और पंचधा मैत्री बृहत्पाराशर होराशास्त्र 3.51–58 के अनुसार हैं। शुक्र के लिए पाराशरी 0–15° तुला का मत लिया है; फलदीपिका में 0–5° का भिन्न मत है। मूलत्रिकोण और उच्च राशि अलग संकेत हैं; मैत्री ग्रह से राशि स्वामी की ओर है।"));
   out.append(source);
   $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रह विचार।";
  }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह विचार उपलब्ध नहीं: "+e.message;}
