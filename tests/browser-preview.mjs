@@ -194,7 +194,9 @@ try{
  assert.equal(await page.locator("#dosha-output").textContent(),"");
  await page.locator("#dosha-run").click();
  assert.match(await page.locator("#dosha-status").textContent(),/पारंपरिक ग्रह-संयोजन/);
- assert.equal(await page.locator("#dosha-output details").count(),4);
+ assert.equal(await page.locator("#dosha-output details").count(),5);
+ assert.match(await page.locator("#dosha-output").textContent(),/राहु–केतु की स्थिति/);
+ assert.match(await page.locator("#dosha-output").textContent(),/चन्द्र–केतु/);
  assert.match(await page.locator("#dosha-output").textContent(),/ग्रहणजन्म विचार/);
  assert.match(await page.locator("#dosha-output").textContent(),/गण्डमूल एवं गण्डान्त/);
  assert.match(await page.locator("#dosha-output").textContent(),/अभुक्तमूल/);
@@ -256,6 +258,9 @@ try{
  assert.equal(data.doshas.pitri.coverage,"partial");
  assert.equal(data.gandanta.rules.length,4);
  assert.equal(data.eclipseBirth.solar.status,"absent");
+ assert.equal(data.nodeContext.conjunctions.length,14);
+ assert.equal(data.nodeContext.placements.length,2);
+ assert.equal(data.nodeContext.rahuDashaRule.house,data.graha.find(g=>g.id.endsWith("Rahu")).house);
  assert.equal(data.eclipseBirth.lunar.status,"absent");
  assert.equal(data.gandanta.gandamula.nakshatra,data.graha.find(g=>g.id==="Moon").nakshatra);
  assert.ok(data.gandanta.rules.every(r=>["present","absent","boundary"].includes(r.status)),JSON.stringify(data.gandanta.rules));
