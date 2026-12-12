@@ -108,6 +108,7 @@ try{
  assert.ok((await choices.nth(index).boundingBox()).height>=44);
  await choices.nth(index).tap();
  assert.equal(await page.locator("#place-results").isVisible(),false);
+ assert.equal(await page.locator("#advanced-birth").getAttribute("open"),null);
  assert.equal(await page.locator("#lat").inputValue(),"29.5828");
  assert.equal(await page.locator("#lon").inputValue(),"80.2182");
  assert.equal(await page.locator("#zone").inputValue(),"Asia/Kolkata");
@@ -115,10 +116,19 @@ try{
  assert.equal(await page.locator("#lat").inputValue(),"");
  assert.equal(await page.locator("#lon").inputValue(),"");
  assert.equal(await page.locator("#place-results").isVisible(),false);
+ // Normal city selection keeps advanced inputs out of the way.
+ assert.equal(await page.locator("#advanced-birth").getAttribute("open"),null);
+ assert.equal(await page.locator("#lat").isVisible(),false);
+ await page.locator('button[type="submit"]').click();
+ assert.equal(await page.locator("#advanced-birth").evaluate(el=>el.open),true,"invalid hidden manual location opens settings");
+ assert.equal(await page.locator("#results").isVisible(),false);
  // Manual birthplace edits must invalidate stale observer and zone data.
  await page.locator("#place").fill("Delhi");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("28.61");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lon").fill("77.21");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("Asia/Kolkata");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
@@ -129,8 +139,11 @@ try{
  assert.equal(await page.locator("#summary").textContent(),"");
  // Coordinates-first input must remain usable before the initial submission.
  await page.locator("#place").fill("");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("51.5");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lon").fill("-0.12");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("Europe/London");
  await page.locator("#place").pressSequentially("London");
  await page.locator('button[type="submit"]').click();
@@ -160,8 +173,11 @@ try{
  // Long manually entered birthplace must not overflow.
  await page.locator("#example").click();
  await page.locator("#place").fill("A".repeat(100));
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("40.7");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lon").fill("-74");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("America/New_York");
  await page.locator("#date").fill("1899-12-31");
  await page.locator("#clock-period").selectOption("PM");
@@ -415,6 +431,7 @@ try{
  await page.locator("#example").click();
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#node").selectOption("True");
  assert.equal(await identity.locator("dd").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
@@ -422,6 +439,7 @@ try{
  assert.equal(await page.locator("#results").isVisible(),false);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("80");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
@@ -430,6 +448,7 @@ try{
  await page.locator("#date").fill("2024-11-03");
  await page.locator("#time").fill("01:30:00");
  await page.locator("#clock-period").selectOption("AM");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("America/New_York");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#fold-label").isVisible(),true);
