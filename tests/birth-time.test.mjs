@@ -117,3 +117,19 @@ test("all 24 civil hours and both AM date choices map without device timezone",(
 test('adjacent local civil date can resolve to the first supported universal year',()=>{
  assert.equal(selectBirthInstant(birth('1899-12-31','19:00','America/New_York')).toISOString(),'1900-01-01T00:00:00.000Z');
 });
+
+test("dot and colon birth clock formats resolve identically, including next day",()=>{
+ const date="1996-07-28";
+ for(const [a,b] of [["12.55","12:55"],["1.30.42","1:30:42"],["12.00","12:00"],["8.05","8:05"]]){
+  for(const [period,nextDay] of [["AM",false],["AM",true],["PM",false]]){
+   const x=normalizeBirthClock({date,time:a,period,nextDay});
+   const y=normalizeBirthClock({date,time:b,period,nextDay});
+   assert.equal(x.date,y.date);assert.equal(x.time,y.time);
+   assert.equal(x.enteredTime,a);
+   assert.deepEqual(birth(x.date,x.time).candidates,birth(y.date,y.time).candidates);
+  }
+ }
+ for(const time of ["12.5","12.60","12..55","13.00","0.30","12.55.60","1255","12,55",null]){
+  assert.throws(()=>normalizeBirthClock({date,time,period:"AM"}));
+ }
+});
