@@ -194,7 +194,9 @@ try{
  assert.equal(await page.locator("#dosha-output").textContent(),"");
  await page.locator("#dosha-run").click();
  assert.match(await page.locator("#dosha-status").textContent(),/पारंपरिक ग्रह-संयोजन/);
- assert.equal(await page.locator("#dosha-output details").count(),2);
+ assert.equal(await page.locator("#dosha-output details").count(),3);
+ assert.match(await page.locator("#dosha-output").textContent(),/गण्डमूल एवं गण्डान्त/);
+ assert.match(await page.locator("#dosha-output").textContent(),/अभुक्तमूल/);
  assert.match(await page.locator("#dosha-output").textContent(),/माङ्गलिक दोष/);
  assert.match(await page.locator("#dosha-output").textContent(),/पितृदोष/);
  for(const d of await page.locator("#dosha-output details").all())assert.equal(await d.getAttribute("open"),null);
@@ -251,6 +253,9 @@ try{
  assert.equal(data.doshas.pitri.rules.length,2);
  assert.equal(data.doshas.mangala.popularScreen.length,3);
  assert.equal(data.doshas.pitri.coverage,"partial");
+ assert.equal(data.gandanta.rules.length,4);
+ assert.equal(data.gandanta.gandamula.nakshatra,data.graha.find(g=>g.id==="Moon").nakshatra);
+ assert.ok(data.gandanta.rules.every(r=>["present","absent","boundary"].includes(r.status)),JSON.stringify(data.gandanta.rules));
  assert.ok(["shubha","papa","mixed","absent"].includes(data.kartari.status));
  assert.ok(Array.isArray(data.kartari.second)&&Array.isArray(data.kartari.twelfth));
  assert.equal(Object.keys(data.kartari.classification).length,9);
