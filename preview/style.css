@@ -62,9 +62,9 @@ table{font-size:16px}
 .birth-clock{min-width:0;display:grid;gap:6px}
 .birth-clock-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,auto);gap:8px}
 .birth-clock-row input,.birth-clock-row select{font-size:18px;width:100%;min-height:48px}
-.birth-next-day{display:flex;align-items:flex-start;gap:8px;line-height:1.5;font-weight:500}
-.birth-next-day input[type=checkbox]{flex:none;min-height:0;width:20px;height:20px;padding:0;margin:2px 0 0;accent-color:#a8521a}
-.birth-next-day input:disabled+span{color:#705b45}
+.birth-next-day{display:flex;align-items:flex-start;gap:10px;line-height:1.5;font-weight:500;min-height:44px;padding:8px 0;cursor:pointer}
+.birth-next-day input[type=checkbox]{appearance:auto;flex:none;min-height:0;width:22px;height:22px;padding:0;margin:1px 0 0;accent-color:#a8521a;cursor:pointer}
+.birth-next-day input:disabled{cursor:default}.birth-next-day input:disabled+span{color:#705b45;cursor:default}
 .birth-clock .small{margin:0;font-size:14px}
 #clock-normalized{grid-column:1/-1;margin:0;color:#803614;font-weight:600}
 #clock-normalized:empty{display:none}
