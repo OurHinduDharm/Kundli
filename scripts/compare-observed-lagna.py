@@ -60,6 +60,12 @@ summary["pre1972Lagna"]=dict(samples=len(early),
 unique=list({r["utc"]:r for r in report}.values())
 for k in ("meanAyanamsa","effectiveAyanamsa","independentSiderealLagna"):
     assert all(math.isfinite(r[k]) for r in report)
+old=[r for r in report if r["group"]=="reconstructed"]
+assert len(old)==896
+summary["reconstructedLagna"]=dict(samples=len(old),independentSidereal=summarize([r["independentSiderealLagna"] for r in old]),
+    rashiMismatches=sum(not r["independentRashiMatch"] for r in old),
+    d9Mismatches=sum(not r["independentD9Match"] for r in old),
+    limitations="Shared reconstructed TT/UT1; no independent historical clock certification")
 summary["ayanamsaAudit"]=dict(uniqueEpochs=len(unique),
     reference="Swiss mean Lahiri at TT + ERFA IAU 2006/2000A nutation in longitude",
     mean=summarize([r["meanAyanamsa"] for r in unique]),
@@ -102,9 +108,15 @@ for name in body_ids:
         worstTropical=max(rr,key=lambda r:abs(r["tropicalError"])))
 summary["pre1972PlanetBaseline"]={}
 for name in body_ids:
-    rr=[r for r in planet_records if r["body"]==name and r["utc"][:4]<"1972"]
+    rr=[r for r in planet_records if r["body"]==name and "1962"<=r["utc"][:4]<"1972"]
     assert len(rr)==80
     summary["pre1972PlanetBaseline"][name]=dict(samples=len(rr),sidereal=summarize([r["siderealError"] for r in rr]),
+        rashiMismatches=sum(not r["rashiMatch"] for r in rr),nakshatraMismatches=sum(not r["nakshatraMatch"] for r in rr),padaMismatches=sum(not r["padaMatch"] for r in rr))
+summary["reconstructedPlanetBaseline"]={}
+for name in body_ids:
+    rr=[r for r in planet_records if r["body"]==name and r["utc"][:4]<"1962"]
+    assert len(rr)==112
+    summary["reconstructedPlanetBaseline"][name]=dict(samples=len(rr),sidereal=summarize([r["siderealError"] for r in rr]),
         rashiMismatches=sum(not r["rashiMatch"] for r in rr),nakshatraMismatches=sum(not r["nakshatraMatch"] for r in rr),padaMismatches=sum(not r["padaMatch"] for r in rr))
 summary["planetReferenceLimitations"]="Swiss API with explicit Moshier analytic ephemeris; no JPL or Swiss numerical ephemeris files. Mean and osculating true nodes compared separately, convention differences require interpretation. Sparse historical epochs; stations and exact transitions not yet benchmarked."
 summary["boundaryDisagreements"]=[r for r in report if r["group"]=="boundary" and (not r["rashiMatch"] or not r["d9Match"])]
