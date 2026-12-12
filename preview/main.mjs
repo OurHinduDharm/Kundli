@@ -506,6 +506,8 @@ $("fold").addEventListener("change",()=>{clearResults();$("status").textContent=
 let foldKey="";
 let cityResults=[],selectedCity=null;
 let manualPlaceBound=false;
+// Native validation must be able to focus a field inside the collapsed advanced section.
+$("advanced-birth").addEventListener("invalid",()=>{$("advanced-birth").open=true;},true);
 function resetCityList(){
  cityResults=[];$("place-results").replaceChildren();
  $("place-results").hidden=true;
@@ -520,7 +522,7 @@ $("place").addEventListener("input",()=>{
  const q=$("place").value.trim();
  if(q.length<2)return;
  cityResults=matchPlaces(cityIndex,q);
- if(!cityResults.length){$("place-status").textContent="शहर नहीं मिला; निर्देशांक और समय क्षेत्र स्वयं भर सकते हैं।";return;}
+ if(!cityResults.length){$("place-status").textContent="शहर नहीं मिला। दूसरा नाम खोजें या नीचे के अतिरिक्त विकल्प खोलकर स्थान भरें।";return;}
  for(const [i,c] of cityResults.entries()){
   const button=document.createElement("button");
   button.type="button";button.className="place-choice";button.dataset.index=String(i);
@@ -544,7 +546,7 @@ $("place-results").addEventListener("click",event=>{
  $("lon").value=String(profile.longitude);
  $("zone").value=c.timeZone;
  resetCityList();foldKey="";resetFold();clearResults();
- $("place-status").textContent="शहर चुना गया। ये शहर-केंद्र के निर्देशांक हैं।";
+ $("place-status").textContent="शहर चुना गया।";
  $("place").focus();
 });
 $("place").addEventListener("keydown",event=>{
@@ -587,7 +589,7 @@ $("example").addEventListener("click",()=>{
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
 });
 $("clear-birth").addEventListener("click",()=>{
- $("birth-form").reset();updateClockFields();
+ $("birth-form").reset();$("advanced-birth").open=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity=null;manualPlaceBound=false;
  $("place-status").textContent="";$("status").textContent="जन्म विवरण हटा दिए गए हैं।";
  $("date").focus();
