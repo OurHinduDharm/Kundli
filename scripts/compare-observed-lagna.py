@@ -49,6 +49,13 @@ for group in sorted(set(r["group"] for r in report)):
     subset=[r for r in report if r["group"]==group]
     groups[group]=dict(samples=len(subset),lagna=summarize([r["lagna"] for r in subset]),rashiMismatches=sum(not r["rashiMatch"] for r in subset),d9Mismatches=sum(not r["d9Match"] for r in subset))
 summary["groups"]=groups
+early=[r for r in report if r["group"]=="pre1972"]
+assert len(early)==640
+summary["pre1972Lagna"]=dict(samples=len(early),
+    independentSidereal=summarize([r["independentSiderealLagna"] for r in early]),
+    meanAyanamsa=summarize([r["meanAyanamsa"] for r in early]),
+    rashiMismatches=sum(not r["independentRashiMatch"] for r in early),
+    d9Mismatches=sum(not r["independentD9Match"] for r in early))
 # Deduplicate site repetitions when measuring the geocentric ayanamsa.
 unique=list({r["utc"]:r for r in report}.values())
 for k in ("meanAyanamsa","effectiveAyanamsa","independentSiderealLagna"):
@@ -93,6 +100,12 @@ for name in body_ids:
         nakshatraMismatches=sum(not r["nakshatraMatch"] for r in rr),
         padaMismatches=sum(not r["padaMatch"] for r in rr),
         worstTropical=max(rr,key=lambda r:abs(r["tropicalError"])))
+summary["pre1972PlanetBaseline"]={}
+for name in body_ids:
+    rr=[r for r in planet_records if r["body"]==name and r["utc"][:4]<"1972"]
+    assert len(rr)==80
+    summary["pre1972PlanetBaseline"][name]=dict(samples=len(rr),sidereal=summarize([r["siderealError"] for r in rr]),
+        rashiMismatches=sum(not r["rashiMatch"] for r in rr),nakshatraMismatches=sum(not r["nakshatraMatch"] for r in rr),padaMismatches=sum(not r["padaMatch"] for r in rr))
 summary["planetReferenceLimitations"]="Swiss API with explicit Moshier analytic ephemeris; no JPL or Swiss numerical ephemeris files. Mean and osculating true nodes compared separately, convention differences require interpretation. Sparse historical epochs; stations and exact transitions not yet benchmarked."
 summary["boundaryDisagreements"]=[r for r in report if r["group"]=="boundary" and (not r["rashiMatch"] or not r["d9Match"])]
 # Regression guard on the original baseline only; boundary disagreements
