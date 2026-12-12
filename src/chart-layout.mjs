@@ -24,3 +24,15 @@ export const SOUTH_SIGN_CELLS=Object.freeze([[1,0],[2,0],[3,0],[3,1],[3,2],[3,3]
 export function southChartSigns(chart,kind="D1"){
  return chartHouses(chart,kind).sort((a,b)=>a.rashi-b.rashi).map(h=>({...h,cell:SOUTH_SIGN_CELLS[h.rashi-1]}));
 }
+
+// The southern grid is a presentation of calculated Sripati houses, not a
+// second sign chart. Anchor house 1 to the natal ascendant sign's grid cell.
+export function southBhavaHouses(houses,asc){
+ if(!Number.isInteger(asc)||asc<1||asc>12||!Array.isArray(houses)||houses.length!==12)throw new RangeError("Twelve calculated houses and ascendant required");
+ const seen=new Set();
+ return houses.map(h=>{
+  if(!Number.isInteger(h.house)||h.house<1||h.house>12||seen.has(h.house)||!Array.isArray(h.grahas))throw new RangeError("Invalid Sripati house");
+  seen.add(h.house);
+  return {house:h.house,grahas:h.grahas,cell:SOUTH_SIGN_CELLS[(asc+h.house-2)%12]};
+ });
+}
