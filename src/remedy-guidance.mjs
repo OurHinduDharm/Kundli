@@ -1,3 +1,4 @@
+import {presentRemedies,GRAHA_SAMIDHA} from "./remedy-presentation.mjs";
 import {activeDashaPeriods} from "./vimshottari.mjs";
 import {analyzeNodeContext} from "./node-context.mjs";
 import {analyzeClassicalPlacements} from "./graha-classical.mjs";
@@ -37,8 +38,10 @@ export function analyzeRemedyGuidance(chart,timeline,instant){
  }
  return {schema:"remedy-guidance-v1",asOfMs:+instant,active:active?{mahadasha:active.mahadasha.lord,antardasha:active.antardasha.lord}:null,
   planets,rahuRule:{status,house:r.house,exception:r.benefics},shanti,
+  presentation:presentRemedies(shanti),
   strengthening:{status:"withheld",recommendations:[]},
   ritualCatalogue:{dakshina:{source:"याज्ञवल्क्य स्मृति 1.306; पाराशर 84.25",items:GRAHA_DAKSHINA,scope:"ग्रहयज्ञ की मूल दक्षिणा सूची, व्यक्तिगत दानादेश नहीं; मिताक्षरा में सामर्थ्य के अनुसार अल्प दान भी स्वीकार।"},
+   homa:{status:"qualified-reference-only",source:"याज्ञवल्क्य स्मृति 1.302–303",items:GRAHA_SAMIDHA,scope:"ग्रहयज्ञ की समिधा-सूची; आचार्य-निर्देशित विधान का सन्दर्भ, स्वतः हवन या औषधिस्नान का नुस्खा नहीं।"},
    japa:{status:"review-required",source:"याज्ञवल्क्य स्मृति 1.300–301; पाराशर 84",reason:"मन्त्र का अधिकार, पाठ, संख्या और विधि की पृथक समीक्षा।"},
    herbalBath:{status:"review-required",reason:"विशिष्ट मूल पाठ, सही वनस्पति पहचान, प्रसंग और त्वचा-सुरक्षा के बिना नुस्खा नहीं।"}},
   scope:"पारंपरिक धार्मिक मार्गदर्शन; ग्रहशक्ति में भौतिक परिवर्तन या स्वास्थ्य/जीवन परिणाम का प्रमाणित दावा नहीं। कोई अनिवार्य महँगा उपाय नहीं। अभी केवल एक दशा-सापेक्ष शान्ति नियम लागू है।"};
