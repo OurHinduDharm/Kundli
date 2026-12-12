@@ -16,7 +16,7 @@ test("two UTC dasha boundaries on the same date remain distinguishable",()=>{
 });
 
 test("IST and historical civil offsets project the same dasha instant",()=>{
- assert.equal(formatDashaTime(Date.UTC(1992,6,28,19,25),"Asia/Kolkata"),"29-07-1992 00:55:00");
+ assert.equal(formatDashaTime(Date.UTC(2001,3,10,19,25),"Asia/Kolkata"),"11-04-2001 00:55:00");
  assert.equal(formatDashaTime(Date.UTC(2026,11,12,22,8,57),"Asia/Kolkata"),"13-12-2026 03:38:57");
  assert.equal(formatDashaTime(Date.UTC(1942,9,1),"Asia/Kolkata"),"01-10-1942 06:30:00");
 });
