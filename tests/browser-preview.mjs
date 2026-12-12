@@ -30,6 +30,26 @@ try{
  assert.equal(await page.locator("#grahas tr").count(),9);
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
+ // Check rendered label sizes on the 360px viewport, not just source CSS.
+ for(const id of ["d1","d9"]){
+  const metrics=await page.locator("#"+id+" svg").evaluate(s=>{
+   const scale=s.getBoundingClientRect().width/400;
+   const labels=[...s.querySelectorAll("[data-graha-label]")];
+   return {count:labels.flatMap(e=>e.textContent.trim().split(/\s+/)).length,
+    minSize:Math.min(...labels.map(e=>parseFloat(getComputedStyle(e).fontSize)*scale)),
+    bold:labels.every(e=>Number(getComputedStyle(e).fontWeight)>=600),
+    noOverlap:[...s.querySelectorAll("[data-house]")].every(g=>{
+     const boxes=[...g.querySelectorAll("text")].map(e=>e.getBBox());
+     return boxes.every((a,i)=>a.x>=0&&a.y>=0&&a.x+a.width<=400&&a.y+a.height<=400&&
+      boxes.slice(i+1).every(b=>a.y+a.height<=b.y+1||b.y+b.height<=a.y+1));
+    })};
+  });
+  assert.equal(metrics.count,9,id+" grahas");
+  assert.ok(metrics.minSize>=11,id+" legible rendered graha size");
+  assert.ok(metrics.bold,id+" stronger text weight");
+  assert.ok(metrics.noOverlap,id+" text stays separated");
+ }
+
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile overflow");
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();
