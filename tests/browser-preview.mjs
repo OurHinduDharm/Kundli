@@ -117,6 +117,14 @@ try{
  assert.equal(await page.locator("#chart-zoom").getAttribute("aria-pressed"),"false");
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
  const beforeClassical=await page.locator("#grahas").innerHTML();
+ assert.equal(await page.locator("#classical-yogas-output").textContent(),"");
+ const preYoga=await page.locator("#grahas").innerHTML();
+ await page.locator("#classical-yogas-run").click();
+ assert.match(await page.locator("#classical-yogas-status").textContent(),/फलदीपिका/);
+ assert.ok((await page.locator("#classical-yogas-output").textContent()).length>0);
+ for(const d of await page.locator("#classical-yogas-output details").all())assert.equal(await d.getAttribute("open"),null);
+ assert.equal(await page.locator("#grahas").innerHTML(),preYoga);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"yoga mobile overflow");
  await page.locator("#graha-classical-run").click();
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),9);
  assert.equal(await page.locator("#graha-classical-output details").getAttribute("open"),null);
@@ -182,6 +190,7 @@ try{
 
  // Historical birth date: the TT offset was different from today's.
  await page.locator("#date").fill("1985-01-01");
+ assert.equal(await page.locator("#classical-yogas-output").textContent(),"");
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
  assert.equal(await page.locator("#birth-panchang-output dd").count(),0);
  assert.equal(await page.locator("#bhava-chart").count(),0);
