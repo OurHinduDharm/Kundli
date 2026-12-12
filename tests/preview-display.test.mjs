@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {formatLongitude,formatDashaTime,freeDashaPeriods} from "../preview/display.mjs";
+import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms} from "../preview/display.mjs";
 
 test("rounding never moves a displayed longitude into the next sign",()=>{
  for(let edge=30;edge<=360;edge+=30){
@@ -38,4 +38,11 @@ test("free dasha window retains exact endpoints and excludes distant periods",()
  }
  assert.equal(JSON.stringify(timeline),before);
  assert.deepEqual(freeDashaPeriods(timeline,new Date(timeline.horizonMs)),[]);
+});
+
+test("rashi DMS is readable and never crosses a sign boundary",()=>{
+ assert.equal(formatRashiDms(0),"0°00′00″");
+ assert.equal(formatRashiDms(42.1849),"12°11′06″");
+ for(let edge=30;edge<=360;edge+=30){assert.equal(formatRashiDms(edge-0.00001),"29°59′59″");assert.equal(formatRashiDms(edge%360),"0°00′00″");}
+ assert.throws(()=>formatRashiDms(360));
 });
