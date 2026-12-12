@@ -4,6 +4,7 @@ import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
+import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
@@ -133,6 +134,31 @@ function makeTable(headers,rows){
  head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
 }
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("devotion-run").addEventListener("click",()=>{
+ resetFeature("devotion");if(!current)return;
+ try{
+  const results=analyzeDevotionalIndications(current.chart),out=$("devotion-output");
+  const grouped=new Map();
+  for(const r of results)for(const v of r.indications){
+   if(!grouped.has(v.id))grouped.set(v.id,{name:v.name,reasons:[]});
+   grouped.get(v.id).reasons.push(r.count+" कारक मत: "+v.required.map(id=>lordLabels[id]).join(" एवं ")+" · "+v.source);
+  }
+  for(const v of grouped.values()){
+   const d=el("details");d.append(el("summary",v.name),el("p","श्रद्धानुसार नामस्मरण या सुलभ स्तोत्रपाठ कर सकते हैं।"));
+   for(const reason of v.reasons)d.append(el("p",reason));
+   out.append(d);
+  }
+  if(!grouped.size)out.append(el("p","अभी सम्मिलित पाराशरी नियमों से कोई निश्चित देवता-संकेत नहीं मिला। अपनी श्रद्धा के अनुसार उपासना करें।"));
+  const basis=el("details");basis.append(el("summary","कारकांश एवं शास्त्रीय आधार"));
+  for(const r of results){
+   if(r.status==="ambiguous"){basis.append(el("p",r.count+" कारक मत: आत्मकारक के अंश लगभग समान हैं — "+r.tied.map(id=>lordLabels[id]).join(", ")));continue;}
+   basis.append(el("p",r.count+" कारक मत: आत्मकारक "+lordLabels[r.atmakaraka.id]+"; कारकांश "+RASHI[r.karakamsha-1]+"; द्वादश "+RASHI[r.twelfth-1]+" ("+(r.occupants.map(id=>lordLabels[id]).join(", ")||"रिक्त")+")।"));
+  }
+  basis.append(el("p","बृहत्पाराशर होराशास्त्र 32.1–5 तथा 33.68–72 (अन्य पाठ में अध्याय 34)। ग्रहयुति वाले नियमों में युति अनिवार्य है। रिक्त द्वादश के लिए अप्रमाणित अनुमान नहीं लगाया गया है।"));
+  out.append(basis,el("p","कुलदेवता, गुरु-प्रदत्त उपासना तथा अपनी श्रद्धा यथावत रखें।"));
+  $("devotion-status").textContent="सात एवं आठ चरकारक मतों के पाराशरी संकेत; उपासना का चयन आपका है।";
+ }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार उपलब्ध नहीं: "+e.message;}
+});
 $("classical-yogas-run").addEventListener("click",()=>{
  resetFeature("classical-yogas");if(!current)return;
  try{
@@ -304,7 +330,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");
+ current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary"])$(id).replaceChildren();
 }
