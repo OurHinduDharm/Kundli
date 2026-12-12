@@ -21,3 +21,20 @@ Verified shared core + historical time model + lagna; synthetic tests are not ph
 ## Current implementation
 
 This is a roadmap, not an assertion that the features have been released. The initial sensitivity helper samples explicitly supplied charts; verified lagna, real provider integration, crossing verification, UI, Dasha, personal Panchang, source catalogue and PDF remain pending.
+
+## Progress snapshot — 2026-12-12
+
+PR #1 is merged; PR #2 remains draft. The first-release goal is a verified Hindi birth chart, D1/D9 and graha table, not all advanced features at once.
+
+| Workstream | Implemented | Remaining gate |
+|---|---|---|
+| Birth form and location | Hindi mobile preview, 7,233 Indian city entries, manual coordinates, civil-time ambiguity handling | Historical local clock audit and actual-device testing |
+| Historical timescales | 1972–2026 leap table; 20,039 observed daily UT1 records audited; 80,168-byte exact compact representation | Verified immutable data distribution and runtime integration; pre-1972 and future model |
+| Lagna and D1/D9 | 1,449 actual samples; all lagna signs matched; independent Lahiri + ERFA comparison max 0.915824 arcsec | Six near-boundary D9 disagreements; sensitivity policy, supported epoch range and release |
+| Lahiri | 378 independent epochs, mean max 0.083908 arcsec; effective max 0.319530 arcsec | Review shared core version with Panchang maintainer; no fitting |
+| Graha | Nine-graha UI and shared-core model | Historical independent planetary audit now added, results pending; JPL/Swiss numerical ephemeris, stations and transitions still required |
+| Vimshottari | Draft arithmetic and interactive preview | Source conventions, real nakshatra elapsed-time and independent date comparison |
+| Deployment | Blogger embed and manually gated Pages workflow | Verified preview, CodeQL/privacy, final owner approval |
+| Later modules | Product specification | Ashtakoota, further vargas, PDF, personal Panchang and source-based interpretation |
+
+Reference: https://github.com/OurHinduDharm/Kundli/actions/runs/48930639335 . Historical planetary exploratory benchmark uses explicit Moshier analytical reference via Swiss API, not JPL or Swiss numerical ephemeris files. It separately reports mean and true nodes and does not claim certified accuracy. No Panchang changes in this PR. 
