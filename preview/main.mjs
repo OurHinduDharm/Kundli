@@ -117,13 +117,17 @@ function resetFold(){
 $("fold").addEventListener("change",()=>{clearResults();$("status").textContent="";});
 let foldKey="";
 let cityResults=[],selectedCity=null;
+let manualPlaceBound=false;
 function resetCityList(){
  cityResults=[];$("place-results").replaceChildren(new Option("शहर चुनें",""));
  $("place-results-label").hidden=true;
 }
 $("place").addEventListener("input",()=>{
  // A changed city name must never keep another selected city's coordinates.
- if(selectedCity){$("lat").value="";$("lon").value="";$("zone").value="";selectedCity=null;foldKey="";resetFold();}
+ if(selectedCity!==null || manualPlaceBound){
+  $("lat").value="";$("lon").value="";$("zone").value="";
+  selectedCity=null;manualPlaceBound=false;foldKey="";resetFold();
+ }
  resetCityList();$("place-status").textContent="";
  const q=$("place").value.trim();
  if(q.length<2)return;
@@ -141,6 +145,7 @@ $("place-results").addEventListener("change",()=>{
  // Reuse the project's canonical Pithoragarh profile by stable GeoNames ID.
  const profile=String(c.id)==="1259503"?locations["pithoragarh-project-target"]:c;
  selectedCity=c.id;
+ manualPlaceBound=false;
  $("place").value=c.name;
  $("lat").value=String(profile.latitude);
  $("lon").value=String(profile.longitude);
@@ -150,6 +155,7 @@ $("place-results").addEventListener("change",()=>{
 });
 for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
  if(selectedCity!==null){selectedCity=null;$("place").value="";resetCityList();$("place-status").textContent="स्थान स्वयं संशोधित किया गया है।";}
+ manualPlaceBound=Boolean($("place").value.trim());
 });
 
 for(const id of ["date","time","zone","lat","lon","place","node"]){
@@ -161,10 +167,12 @@ for(const id of ["date","time","zone","lat","lon","place","node"]){
 $("example").addEventListener("click",()=>{
  const values={date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
- clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+ clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
 });
 $("birth-form").addEventListener("submit",e=>{
  e.preventDefault();clearResults();$("status").textContent="";
+ // Coordinates may have been entered before the manual place name.
+ if(selectedCity===null)manualPlaceBound=true;
  try{
   const input={date:$("date").value,time:$("time").value,timeZone:$("zone").value.trim()};
   const r=resolveBirthTime(input),key=JSON.stringify(input);
