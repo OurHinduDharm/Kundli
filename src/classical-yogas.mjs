@@ -1,3 +1,4 @@
+import {analyzeNeechaBhanga} from "./neecha-bhanga.mjs";
 import {grahaDignity} from "./graha-classical.mjs";
 const IDS=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
 const kendra=n=>[1,4,7,10].includes(n);
@@ -76,5 +77,5 @@ export function analyzeClassicalYogas(chart){
   review:kemadrumaStatus==="indeterminate"?"सूर्य के अकेले होने पर अपवाद की व्याख्या में मतभेद है; निश्चित अशुभ योग नहीं बताया गया है।":null,
   source:"फलदीपिका 6.5–7; बृहज्जातक 13.3",meaning:"पारंपरिक रूप से संसाधनों एवं सहारे में कठिनाई का संकेत",
   scope:"प्रमुख केन्द्र और युति अपवाद जाँचे गए हैं; अन्य ग्रन्थों के सभी भंग नियम अभी सम्मिलित नहीं हैं।"});
- return {method:"classical-lunar-phaladeepika-brihajjataka-v2",rules:out,interpretation:"पारंपरिक ज्योतिषीय संकेत; वैज्ञानिक रूप से प्रमाणित भविष्यवाणी नहीं।"};
+ return {method:"classical-lunar-phaladeepika-brihajjataka-v2",rules:out,neechaBhanga:analyzeNeechaBhanga(chart),interpretation:"पारंपरिक ज्योतिषीय संकेत; वैज्ञानिक रूप से प्रमाणित भविष्यवाणी नहीं।"};
 }
