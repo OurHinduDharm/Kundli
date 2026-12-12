@@ -11,7 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --no-save --no-package-lock astronomy-engine@2.1.19 @ishubhamx/panchangam-js@3.0.0 esbuild@0.25.12 playwright-core@1.51.1
+      - run: npm install --no-save --no-package-lock astronomy-engine@2.1.19 @ishubhamx/panchangam-js@3.0.0 esbuild@0.25.12 playwright-core@1.51.1 @fontsource-variable/noto-sans-devanagari@5.3.2
+      - name: Prepare licensed local Devanagari font
+        run: |
+          font=node_modules/@fontsource-variable/noto-sans-devanagari
+          cp "$font/files/noto-sans-devanagari-devanagari-wght-normal.woff2" preview/devanagari-5.3.2.woff2
+          cp "$font/LICENSE" preview/devanagari-LICENSE.txt
       - name: Fetch immutable draft shared engine
         run: |
           mkdir -p .provider/core .provider/data .provider/research
@@ -43,3 +48,5 @@ jobs:
             preview/index.html
             preview/style.css
             preview/bundle.js
+            preview/devanagari-5.3.2.woff2
+            preview/devanagari-LICENSE.txt
