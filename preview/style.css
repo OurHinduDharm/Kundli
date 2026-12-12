@@ -103,3 +103,5 @@ table{font-size:16px}
  #results h3{font-size:13pt;break-after:avoid;margin:0 0 4pt}
  #results>.small{font-size:9pt;margin:4pt 0}
 }
+
+#summary, #status { overflow-wrap: anywhere; }

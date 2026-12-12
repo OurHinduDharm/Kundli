@@ -5,9 +5,9 @@ const fields=['year','month','day','hour','minute','second'];
 const HOUR=3600000;
 function nominal(parts){
   const {year,month,day,hour,minute,second}=parts;
-  if(!fields.every(k=>Number.isInteger(parts[k]))||year<1900||year>2040||
+  if(!fields.every(k=>Number.isInteger(parts[k]))||(year<1900&&!(year===1899&&month===12&&day===31))||year>2040||
     month<1||month>12||day<1||day>31||hour<0||hour>23||minute<0||minute>59||second<0||second>59)
-    throw new RangeError('Invalid birth date/time; supported input years 1900–2040; leap seconds require separate handling');
+    throw new RangeError('Invalid birth date/time; supported civil dates 1899-12-31 to 2040-12-31; leap seconds require separate handling');
   const ms=Date.UTC(year,month-1,day,hour,minute,second);
   const d=new Date(ms);
   if(d.getUTCFullYear()!==year||d.getUTCMonth()+1!==month||d.getUTCDate()!==day)throw new RangeError('Invalid Gregorian date');

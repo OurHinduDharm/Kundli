@@ -27,7 +27,7 @@ test('half-hour DST fold retained',()=>{
  assert.equal(r.candidates[0].offsetSeconds-r.candidates[1].offsetSeconds,1800);
 });
 test('invalid input is not silently normalized',()=>{
- for(const [d,t,z] of [['2023-02-29','12:00'],['2000-01-01','24:00'],['2016-12-31','23:59:60','UTC'],['1899-12-31','12:00'],['2041-01-01','12:00'],['2000-01-01','12:00','Not/AZone']])assert.throws(()=>birth(d,t,z));
+ for(const [d,t,z] of [['2023-02-29','12:00'],['2000-01-01','24:00'],['2016-12-31','23:59:60','UTC'],['1899-12-30','12:00'],['2041-01-01','12:00'],['2000-01-01','12:00','Not/AZone']])assert.throws(()=>birth(d,t,z));
 });
 test('observer validates coordinates and keeps unknown elevation distinct from zero',()=>{
  assert.deepEqual(validateBirthObserver({latitude:29.5828,longitude:80.2182}),{latitude:29.5828,longitude:80.2182,elevationMeters:null});
@@ -112,4 +112,8 @@ test("all 24 civil hours and both AM date choices map without device timezone",(
    assert.equal(n.date,"2000-01-01");assert.equal(n.time,r.time);
   }
  }
+});
+
+test('adjacent local civil date can resolve to the first supported universal year',()=>{
+ assert.equal(selectBirthInstant(birth('1899-12-31','19:00','America/New_York')).toISOString(),'1900-01-01T00:00:00.000Z');
 });

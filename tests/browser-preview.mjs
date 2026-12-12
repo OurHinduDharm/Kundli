@@ -58,7 +58,7 @@ try{
  await page.locator("#clock-period").selectOption("AM");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  await page.locator("#clock-next-day").check();
- await page.locator("#date").fill("2026-12-12");
+ await page.locator("#date").fill("2026-12-13");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.match(await page.locator("#status").textContent(),/समर्थित अवधि/);
@@ -110,6 +110,37 @@ try{
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
+ // Adjacent civil date at the upper edge, and partial sensitivity coverage.
+ await page.locator("#date").fill("2026-12-13");
+ await page.locator("#clock-period").selectOption("AM");
+ await page.locator("#time").fill("5:29:00");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.match(await page.locator("#details").textContent(),/2026-12-12T23:59:00/);
+ await page.locator("#sensitivity-radius").selectOption("5");
+ await page.locator("#sensitivity-run").click();
+ assert.match(await page.locator("#sensitivity-status").textContent(),/11 में से 6/);
+ assert.doesNotMatch(await page.locator("#sensitivity-output").textContent(),/नमूनों में परिवर्तन नहीं/);
+ await page.locator("#time").fill("5:30:00");
+ await page.locator('button[type="submit"]').click();
+ assert.equal(await page.locator("#results").isVisible(),false);
+ assert.match(await page.locator("#status").textContent(),/समय-सीमा/);
+ // Long manually entered birthplace must not overflow.
+ await page.locator("#example").click();
+ await page.locator("#place").fill("A".repeat(100));
+ await page.locator("#lat").fill("40.7");
+ await page.locator("#lon").fill("-74");
+ await page.locator("#zone").fill("America/New_York");
+ await page.locator("#date").fill("1899-12-31");
+ await page.locator("#clock-period").selectOption("PM");
+ await page.locator("#time").fill("7:00");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.match(await page.locator("#details").textContent(),/1900-01-01T00:00:00/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"long birthplace overflow");
+ await page.locator("#example").click();
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
  // Basic export is browser-local; never request payment or an external report.
  assert.equal(await page.locator("#print-kundli").isVisible(),true);
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
@@ -287,7 +318,7 @@ try{
  const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
  for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
 
- assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} से \d{2}-\d{2}-\d{4}/.test(v)));
+ assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2} से \d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2}/.test(v)));
 
  assert.equal(await page.locator("#dasha-method").inputValue(),"nakshatra-time");
  assert.equal(await page.locator("#dasha-output > details").first().locator("summary").textContent(),"जन्म नक्षत्र का भयात–भभोग");
