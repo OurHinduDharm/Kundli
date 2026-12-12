@@ -4,7 +4,8 @@ import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
-import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
+import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
+import {chartHouses,HOUSE_CENTERS,SHORT} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
@@ -29,20 +30,21 @@ function svg(tag,attrs={},text){
  if(text!==undefined)e.textContent=text;
  return e;
 }
-function draw(target,chart,kind){
- const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
+function draw(target,chart,kind,houses=chartHouses(chart,kind)){
+ const bhava=kind==="Sripati";
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"श्रीपति भाव चलित":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
  s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
  s.append(svg("path",{d:"M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z",fill:"none",stroke:"#a8521a","stroke-width":1.5}));
- for(const h of chartHouses(chart,kind)){
+ for(const h of houses){
   const [x,y]=HOUSE_CENTERS[h.house-1];
-  const group=svg("g",{"data-house":h.house,"data-rashi":h.rashi});
-  group.append(svg("title",{},`भाव ${h.house}, ${h.rashiName}: ${h.grahas.map(g=>g.name).join(", ")||"कोई ग्रह नहीं"}`));
+  const group=svg("g",bhava?{"data-house":h.house}:{"data-house":h.house,"data-rashi":h.rashi});
+  group.append(svg("title",{},`भाव ${h.house}${bhava?"":", "+h.rashiName}: ${h.grahas.map(g=>g.name).join(", ")||"कोई ग्रह नहीं"}`));
   // Use larger, medium-bold Devanagari labels; keep crowded triangles readable.
   const side=x===33||x===367, top=y===33, bottom=y===367;
   const perRow=side?2:3, count=h.grahas.length;
   const rows=Math.ceil(count/perRow), font=count>4?17:20, step=count>4?19:24;
   const signY=rows===0?y:(top?(rows>=3?15:19):bottom?(rows>=3?337:rows===2?350:355):y-12-Math.max(0,rows-1)*step/2);
-  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":15,fill:"#9b4d1a","font-weight":700},(h.house===1?"ल ":"")+h.rashi));
+  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":15,fill:"#9b4d1a","font-weight":700},bhava?String(h.house):(h.house===1?"ल ":"")+h.rashi));
   for(let i=0;i<count;i+=perRow){
    const row=Math.floor(i/perRow);
    const baseline=signY+(rows>=3?20:23)+row*step;
@@ -92,6 +94,29 @@ function makeTable(headers,rows){
  head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
 }
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("bhava-run").addEventListener("click",()=>{
+ resetFeature("bhava");if(!current)return;
+ try{
+  const {chart,observer}=current;
+  const s=calculateSripati({...chart.frames,longitude:observer.longitude,latitude:observer.latitude});
+  const houses=s.houses.map(h=>({...h,grahas:[]}));
+  const placements=chart.graha.map(g=>{
+   const p=sripatiPlacement(s,g.longitude);
+   houses[p.house-1].grahas.push({id:g.id,name:g.name,short:SHORT[g.id]});
+   return {g,p};
+  });
+  const out=$("bhava-output"),figure=el("figure"),target=el("div");
+  target.id="bhava-chart";figure.append(el("figcaption","श्रीपति भाव चलित"),target);
+  out.append(figure,el("p","चित्र में अंक भाव संख्या हैं, राशि संख्या नहीं।"));
+  draw(target,chart,"Sripati",houses);
+  const table=makeTable(["ग्रह","मूल राशि","राशि भाव","चलित भाव"],placements.map(({g,p})=>row([g.name,g.rashiName,String((g.rashi-chart.lagna.rashi+12)%12+1),String(p.house)+(p.onSandhi?" (सन्धि)":"")])));
+  table.id="bhava-placements";out.append(table);
+  const fmt=v=>v.toFixed(4)+"°";
+  const d=el("details");d.append(el("summary","भाव मध्य एवं सन्धि देखें"),makeTable(["भाव","आरम्भ","मध्य","समाप्ति"],s.houses.map(h=>row([h.house,fmt(h.start),fmt(h.madhya),fmt(h.end)]))));
+  out.append(d);
+  $("bhava-status").textContent="भाव-पद्धति: श्रीपति (भाव-मध्य एवं सन्धि)।";
+ }catch(e){resetFeature("bhava");$("bhava-status").textContent="भाव चलित उपलब्ध नहीं: "+e.message;}
+});
 $("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
 $("dasha-year").addEventListener("change",()=>resetFeature("dasha"));
 $("dasha-method").addEventListener("change",()=>resetFeature("dasha"));
@@ -160,7 +185,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");
+ current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity"])$(id).replaceChildren();
 }
