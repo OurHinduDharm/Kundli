@@ -42,6 +42,15 @@ try{
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
+ const identity=page.locator("#birth-identity");
+ assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न"]);
+ const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
+ const cells=await moon.locator("td").allTextContents();
+ const values=await identity.locator("dd").allTextContents();
+ assert.equal(values[1],cells[1]);
+ assert.equal(values[2],cells[3]+" · चरण "+cells[4]);
+ assert.ok(values.every(Boolean));
+
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
  // Check rendered label sizes on the 360px viewport, not just source CSS.
@@ -83,6 +92,7 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"feature mobile overflow");
 
  await page.locator("#node").selectOption("True");
+ assert.equal(await identity.locator("dd").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  assert.equal(await page.locator("#results").isVisible(),false);
