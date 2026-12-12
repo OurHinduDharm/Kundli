@@ -12,6 +12,7 @@ import {analyzeNodeContext} from "../src/node-context.mjs";
 import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
+import {analyzeBhavaContext,publicBhavaSummary} from "../src/bhava-context.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
@@ -325,6 +326,18 @@ $("classical-yogas-run").addEventListener("click",()=>{
   $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
  }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
 });
+$("bhava-context-run").addEventListener("click",()=>{
+ resetFeature("bhava-context");if(!current)return;
+ try{
+  const result=analyzeBhavaContext(current.chart),out=$("bhava-context-output");
+  for(const h of publicBhavaSummary(result)){
+   const d=el("section");d.className="yoga-group";
+   d.append(el("h4",h.topic),el("p",h.house+"वें भाव के स्वामी "+lordLabels[h.lord]+" "+h.lordHouse+"वें राशि-भाव में हैं।"),el("p",h.supportiveRelation?"परीक्षित नियम में शुभ ग्रह अथवा भावेश का अनुकूल संबंध मिला।":"इस प्रारम्भिक परीक्षण में निर्दिष्ट शुभ संबंध नहीं मिला।"));
+   out.append(d);
+  }
+  $("bhava-context-status").textContent="पाराशरी भाव-विवेक का संक्षिप्त प्रारम्भिक विचार; पूर्ण भावबल अथवा निश्चित फलादेश नहीं।";
+ }catch(e){resetFeature("bhava-context");$("bhava-context-status").textContent="भाव विचार उपलब्ध नहीं: "+e.message;}
+});
 $("graha-classical-run").addEventListener("click",()=>{
  resetFeature("graha-classical");if(!current)return;
  try{
@@ -494,7 +507,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;$("report-data-status").textContent="";resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");
+ current=null;$("report-data-status").textContent="";resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
