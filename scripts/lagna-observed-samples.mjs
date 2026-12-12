@@ -9,7 +9,8 @@ const astronomy=require("astronomy-engine"),panchang=require("@ishubhamx/panchan
 const [input,output]=process.argv.slice(2);
 if(!input||!output)throw new Error("Usage: node scripts/lagna-observed-samples.mjs C04_FILE OUTPUT");
 const observed=createObservedUt1Provider(parseC04Daily(readFileSync(input,"utf8")),{source:"IERS observed C04"});
-const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,panchang)});
+const core=createSphutaCore(astronomy,panchang);
+const calculate=createChartEngine({astronomy,core});
 const cities=[
  ["Pithoragarh",29.5828,80.2182],["Delhi",28.6139,77.209],["Mumbai",19.076,72.8777],
  ["Varanasi",25.3176,82.9739],["Sydney",-33.8688,151.2093],["London",51.5074,-0.1278],
@@ -23,7 +24,8 @@ function record(ms,city,group){
  const utc=new Date(ms),[name,latitude,longitude]=city;
  const t=observed.at(utc);
  const chart=calculate({utc,...t,observer:{latitude,longitude},nodeModel:"Mean"});
- return {utc:chart.utc,group,city:name,latitude,longitude,lagna:chart.lagna,...chart.frames};
+ const instant=core.at(utc,t.ttMinusUtcSeconds);
+ return {utc:chart.utc,group,city:name,latitude,longitude,lagna:chart.lagna,meanAyanamsa:instant.meanAyanamsa,...chart.frames};
 }
 function sample(ms,city,group){samples.push(record(ms,city,group));}
 for(const ms of epochs)if(ms>=Date.parse(observed.firstUtc)&&ms<=Date.parse(observed.lastUtc))
