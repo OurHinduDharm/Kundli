@@ -4,6 +4,7 @@ import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
+import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
@@ -132,6 +133,34 @@ function makeTable(headers,rows){
  head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
 }
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("classical-yogas-run").addEventListener("click",()=>{
+ resetFeature("classical-yogas");if(!current)return;
+ try{
+  const result=analyzeClassicalYogas(current.chart),out=$("classical-yogas-output");
+  const applicable=result.rules.filter(v=>v.status!=="absent");
+  const labels={lagna:"लग्न से",moon:"चन्द्र से"};
+  for(const group of [["favorable","शुभ योग"],["challenging","अशुभ योग"]]){
+   const entries=applicable.filter(v=>v.nature===group[0]&&v.status==="present");
+   if(!entries.length)continue;
+   const section=el("section");section.className="yoga-group";section.append(el("h4",group[1]));
+   for(const v of entries){
+    const d=el("details"),summary=el("summary",v.name);d.append(summary,el("p",v.meaning+"।"));
+    const e=v.evidence;
+    const reason=v.group==="mahapurusha"?v.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में "+(e.exalted?"उच्च राशि":"स्वराशि")+" में "+lordLabels[e.graha]:"गुरु से चन्द्रमा "+e.moonFromJupiter+"वें भाव में।";
+    d.append(el("p",reason),el("p",v.scope),el("p","प्रमाण: "+v.source));section.append(d);
+   }
+   out.append(section);
+  }
+  const cancelled=applicable.filter(v=>v.status==="cancelled");
+  if(cancelled.length){
+   const section=el("section");section.className="yoga-group";section.append(el("h4","योग के अपवाद"));
+   for(const v of cancelled){const d=el("details");d.append(el("summary",v.name+" — नहीं बनता"),el("p",v.exception),el("p","प्रमाण: "+v.source));section.append(d);}
+   out.append(section);
+  }
+  if(!applicable.length)out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
+  $("classical-yogas-status").textContent="फलदीपिका के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
+ }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
+});
 $("graha-classical-run").addEventListener("click",()=>{
  resetFeature("graha-classical");if(!current)return;
  try{
@@ -269,7 +298,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");
+ current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree"])$(id).replaceChildren();
 }
