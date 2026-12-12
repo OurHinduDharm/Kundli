@@ -16,3 +16,11 @@ export function chartHouses(chart,kind="D1"){
  }
  return houses.map(h=>({...h,rashiName:RASHI[h.rashi-1]}));
 }
+
+// South Indian fixed signs: Pisces, Aries, Taurus, Gemini on top,
+// Cancer/Leo on right, Virgo–Sagittarius on bottom (right to left),
+// Capricorn/Aquarius on left. The central four cells are empty.
+export const SOUTH_SIGN_CELLS=Object.freeze([[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]].map(Object.freeze));
+export function southChartSigns(chart,kind="D1"){
+ return chartHouses(chart,kind).sort((a,b)=>a.rashi-b.rashi).map(h=>({...h,cell:SOUTH_SIGN_CELLS[h.rashi-1]}));
+}
