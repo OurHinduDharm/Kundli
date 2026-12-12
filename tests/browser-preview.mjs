@@ -90,7 +90,7 @@ try{
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
  const active=page.locator(".active-dasha");
  assert.match(await active.textContent(),/12-12-2026/);
- assert.equal(await active.locator(".active-dasha-grid strong").count(),2);
+ assert.equal(await active.locator(".active-dasha-grid strong").count(),3);
  assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} से \d{2}-\d{2}-\d{4}/.test(v)));
 
  assert.equal(await page.locator("#dasha-method").inputValue(),"nakshatra-time");
@@ -106,6 +106,14 @@ try{
  await page.locator("#dasha-run").click();
  await page.locator("#dasha-output .dasha-period summary").first().click();
  assert.ok(await page.locator("#dasha-output .dasha-period").first().locator("tbody tr").count()>0);
+ const panel=page.locator(".dasha-period").first().locator(".pratyantar-panel");
+ assert.equal(await panel.locator("select").count(),0);
+ await panel.locator("summary").click();
+ await panel.locator("select").waitFor({state:"visible"});
+ assert.ok(await panel.locator("tbody tr").count()>0);
+ const count=await panel.locator("select option").count();
+ if(count>1){await panel.locator("select").selectOption(String(count-1));assert.ok(await panel.locator("tbody tr").count()>0);}
+
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"feature mobile overflow");
 
  // Historical birth date: the TT offset was different from today's.
@@ -133,7 +141,7 @@ try{
    await page.locator("#dasha-run").click();
    assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
    assert.match(await page.locator("#dasha-output details").first().locator("summary").textContent(),/भयात/);
-   assert.equal(await page.locator(".active-dasha-grid strong").count(),2);
+   assert.equal(await page.locator(".active-dasha-grid strong").count(),3);
   }
  }
  await page.locator("#date").fill("1899-12-31");
