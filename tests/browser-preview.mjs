@@ -246,42 +246,10 @@ try{
  assert.match(await page.locator("#dasha-status").textContent(),/अवधि चुनें/);
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  await page.locator("#dasha-year").selectOption("365.25");
- // The exported packet is explicit, local and based on the same chart and dasha settings.
- const downloadPromise=page.waitForEvent("download");
- await page.locator("#export-report-data").click();
- const dataFile=await downloadPromise;
- const data=JSON.parse(readFileSync(await dataFile.path(),"utf8"));
- assert.equal(data.schema,"ohd-kundli-report-data-v1");
- assert.equal(data.graha.length,9);
- assert.equal(data.houses.D1.length,12);
- assert.equal(data.houses.D9.length,12);
- assert.equal(data.sripati.placements.length,9);
- assert.equal(data.yogas.rules.length,11);
- assert.equal(data.bhavaContext.houses.length,12);
- assert.equal(data.bhavaContext.houses.flatMap(h=>h.occupants).length,9);
- assert.equal(data.doshas.pitri.rules.length,2);
- assert.equal(data.doshas.mangala.popularScreen.length,3);
- assert.equal(data.doshas.pitri.coverage,"partial");
- assert.equal(data.gandanta.rules.length,4);
- assert.equal(data.eclipseBirth.solar.status,"absent");
- assert.equal(data.nodeContext.conjunctions.length,14);
- assert.equal(data.remedyGuidance.planets.length,9);
- assert.equal(data.remedyGuidance.strengthening.status,"withheld");
- assert.deepEqual(data.remedyGuidance.strengthening.recommendations,[]);
- assert.equal(data.nodeContext.placements.length,2);
- assert.equal(data.nodeContext.rahuDashaRule.house,data.graha.find(g=>g.id.endsWith("Rahu")).house);
- assert.equal(data.eclipseBirth.lunar.status,"absent");
- assert.equal(data.gandanta.gandamula.nakshatra,data.graha.find(g=>g.id==="Moon").nakshatra);
- assert.ok(data.gandanta.rules.every(r=>["present","absent","boundary"].includes(r.status)),JSON.stringify(data.gandanta.rules));
- assert.ok(["shubha","papa","mixed","absent"].includes(data.kartari.status));
- assert.ok(Array.isArray(data.kartari.second)&&Array.isArray(data.kartari.twelfth));
- assert.equal(Object.keys(data.kartari.classification).length,9);
- assert.equal(data.devotional.length,2);
- assert.equal(data.dasha.yearDays,365.25);
- assert.equal(data.dasha.balanceMethod,"nakshatra-time");
- assert.equal(data.dasha.asOfMs,Date.parse("2026-12-12T06:00:00Z"));
- assert.match(await page.locator("#report-data-status").textContent(),/निजी जन्म विवरण/);
- await dataFile.delete();
+ // Public preview must not contain the development report export.
+ assert.equal(await page.locator("#export-report-data, #report-data-status").count(),0);
+ assert.equal(await page.locator("button").filter({hasText:"गणना डेटा सहेजें"}).count(),0);
+
 
  await page.locator("#dasha-run").click();
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
