@@ -62,6 +62,38 @@ summary["ayanamsaAudit"]=dict(uniqueEpochs=len(unique),
     rashiMismatches=sum(not r["independentRashiMatch"] for r in report),
     d9Mismatches=sum(not r["independentD9Match"] for r in report))
 summary["limitations"]="Geometry baseline shares ayanamsa; separate Lahiri comparison uses Swiss mean plus ERFA nutation. No independent planetary ephemeris or civil-clock certification."
+# Separate historical planetary baseline. Moshier is explicit here: this is
+# not a Swiss numerical-file or JPL DE440 validation.
+body_ids={"Sun":swe.SUN,"Moon":swe.MOON,"Mercury":swe.MERCURY,"Venus":swe.VENUS,"Mars":swe.MARS,"Jupiter":swe.JUPITER,"Saturn":swe.SATURN,"MeanRahu":swe.MEAN_NODE,"TrueRahu":swe.TRUE_NODE,"MeanKetu":swe.MEAN_NODE,"TrueKetu":swe.TRUE_NODE}
+planet_records=[]
+for s in {r["utc"]:r for r in samples}.values():
+    tt=s["ttDaysSinceJ2000"]
+    aya=swe.get_ayanamsa(2451545.+tt)+math.degrees(erfa.nut06a(2451545.,tt)[0])
+    for name,body in body_ids.items():
+        values,flags=swe.calc(2451545.+tt,body,swe.FLG_MOSEPH)
+        if name in ("Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"):
+            assert flags & swe.FLG_MOSEPH, (name,flags)
+        tropical=(values[0]+(180 if name.endswith("Ketu") else 0))%360
+        sidereal=(tropical-aya)%360
+        p=s["positions"][name]
+        quarter=int(sidereal*108/360)
+        planet_records.append(dict(utc=s["utc"],body=name,flags=flags,
+            tropicalError=diff(p["tropical"],tropical),siderealError=diff(p["sidereal"],sidereal),
+            rashiMatch=p["rashi"]==int(sidereal//30)+1,
+            nakshatraMatch=p["nakshatra"]==quarter//4+1,padaMatch=p["pada"]==quarter%4+1))
+summary["historicalPlanetBaseline"]={}
+for name in body_ids:
+    rr=[r for r in planet_records if r["body"]==name]
+    assert len(rr)==len(unique)
+    assert all(math.isfinite(r[k]) for r in rr for k in ("tropicalError","siderealError"))
+    summary["historicalPlanetBaseline"][name]=dict(samples=len(rr),
+        tropical=summarize([r["tropicalError"] for r in rr]),
+        sidereal=summarize([r["siderealError"] for r in rr]),
+        rashiMismatches=sum(not r["rashiMatch"] for r in rr),
+        nakshatraMismatches=sum(not r["nakshatraMatch"] for r in rr),
+        padaMismatches=sum(not r["padaMatch"] for r in rr),
+        worstTropical=max(rr,key=lambda r:abs(r["tropicalError"])))
+summary["planetReferenceLimitations"]="Swiss API with explicit Moshier analytic ephemeris; no JPL or Swiss numerical ephemeris files. Mean and osculating true nodes compared separately, convention differences require interpretation. Sparse historical epochs; stations and exact transitions not yet benchmarked."
 summary["boundaryDisagreements"]=[r for r in report if r["group"]=="boundary" and (not r["rashiMatch"] or not r["d9Match"])]
 # Regression guard on the original baseline only; boundary disagreements
 # must be visible, not suppressed or treated as an exact-crossing guarantee.
@@ -71,4 +103,4 @@ assert max(abs(r["lagna"]) for r in baseline)<1.1
 assert all(r["rashiMatch"] and r["d9Match"] for r in baseline)
 assert groups["boundary"]["samples"]==144
 print(json.dumps(summary,indent=2))
-with open(sys.argv[2],"w",encoding="utf-8") as f: json.dump(dict(summary=summary,records=report),f,indent=2)
+with open(sys.argv[2],"w",encoding="utf-8") as f: json.dump(dict(summary=summary,records=report,planetRecords=planet_records),f,indent=2)
