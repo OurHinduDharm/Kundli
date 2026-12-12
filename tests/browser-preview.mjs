@@ -99,18 +99,22 @@ try{
  assert.equal(await page.locator("#time").isDisabled(),false);
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
- await page.locator("#place-results-label").waitFor({state:"visible"});
- const options=await page.locator("#place-results option").allTextContents();
- assert.ok(options.slice(1).some(x=>/Pithoragarh|पिथौरागढ़/i.test(x)));
- const index=options.slice(1).findIndex(x=>/Pithoragarh|पिथौरागढ़/i.test(x));
- await page.locator("#place-results").selectOption(String(index));
+ await page.locator("#place-results").waitFor({state:"visible"});
+ const choices=page.locator("#place-results button");
+ const options=await choices.allTextContents();
+ assert.ok(options.length<=12&&options.some(x=>/Pithoragarh|पिथौरागढ़/i.test(x)));
+ const index=options.findIndex(x=>/Pithoragarh|पिथौरागढ़/i.test(x));
+ assert.equal(await page.locator("#place-results select").count(),0);
+ assert.ok((await choices.nth(index).boundingBox()).height>=44);
+ await choices.nth(index).tap();
+ assert.equal(await page.locator("#place-results").isVisible(),false);
  assert.equal(await page.locator("#lat").inputValue(),"29.5828");
  assert.equal(await page.locator("#lon").inputValue(),"80.2182");
  assert.equal(await page.locator("#zone").inputValue(),"Asia/Kolkata");
  await page.locator("#place").fill("zzzznotacity");
  assert.equal(await page.locator("#lat").inputValue(),"");
  assert.equal(await page.locator("#lon").inputValue(),"");
- assert.equal(await page.locator("#place-results-label").isVisible(),false);
+ assert.equal(await page.locator("#place-results").isVisible(),false);
  // Manual birthplace edits must invalidate stale observer and zone data.
  await page.locator("#place").fill("Delhi");
  await page.locator("#lat").fill("28.61");
