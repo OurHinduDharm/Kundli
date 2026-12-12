@@ -1,7 +1,7 @@
 import {wholeSignHouse} from "./kundli.mjs";
 const IDS=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
 const nodeID=id=>/^(Mean|True)(Rahu|Ketu)$/.test(id)?id.replace(/^(Mean|True)/,""):id;
-const norm=x=>(x%360+360)%360;
+const norm=x=>x<0?x+360:x;
 // Phaladeepika 2.27 and 6.8. Whole-sign operational interpretation.
 // Mixed sides and missing node data are not declared pure Kartari.
 export function analyzeKartari(chart){
