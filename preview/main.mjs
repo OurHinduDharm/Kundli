@@ -594,6 +594,8 @@ $("example").addEventListener("click",()=>{
  for(const [id,v] of Object.entries(values))$(id).value=v;
  $("clock-next-day").checked=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+ $("birth-form").requestSubmit();
+ if(!$("results").hidden){$("result-top").focus({preventScroll:true});$("result-top").scrollIntoView({block:"start"});}
 });
 $("clear-birth").addEventListener("click",()=>{
  $("birth-form").reset();$("advanced-birth").open=false;updateClockFields();
