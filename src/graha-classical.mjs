@@ -11,6 +11,35 @@ const RULES=Object.freeze({
 });
 const mod=(v,n)=>((v%n)+n)%n;
 const sign=(n)=>mod(n-1,12)+1;
+// BPHS chapter 3.51–58, explicit convention; Phaladeepika 1.7 differs for Venus.
+const MOOLA=Object.freeze({Sun:[0,20],Moon:[3,30],Mars:[0,12],Mercury:[15,20],Jupiter:[0,10],Venus:[0,15],Saturn:[0,20]});
+const LORDS=Object.freeze(["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"]);
+const naturalFriends=new Set([2,4,5,8,9,12]),temporaryFriends=new Set([2,3,4,10,11,12]);
+export function moolatrikonaPosition(id,longitude){
+ if(!Number.isFinite(longitude)||longitude<0||longitude>=360)throw new RangeError("Unrounded longitude required");
+ if(!Object.hasOwn(RULES,id))return null;
+ const r=RULES[id],degree=longitude-(r.moola-1)*30,[lo,hi]=MOOLA[id];
+ // Preserve exact exaltation points for Moon/Mercury; use half-open upper bounds.
+ const present=degree>=lo&&degree<hi&&(!["Moon","Mercury"].includes(id)||degree>lo);
+ return {present,convention:"BPHS-3.51-54",sign:r.moola,lowerDegree:lo,upperDegree:hi,lowerInclusive:!["Moon","Mercury"].includes(id)};
+}
+export function naturalRelationship(from,to){
+ if(from===to||!Object.hasOwn(RULES,from)||!Object.hasOwn(RULES,to))return null;
+ const r=RULES[from];let friendly=LORDS[r.exalt-1]===to,hostile=false;
+ for(let distance=2;distance<=12;distance++){
+  if(LORDS[sign(r.moola+distance-1)-1]!==to)continue;
+  if(naturalFriends.has(distance))friendly=true;else hostile=true;
+ }
+ return friendly&&hostile?0:friendly?1:-1;
+}
+export function compoundRelationship(from,to,fromRashi,toRashi){
+ if(![fromRashi,toRashi].every(x=>Number.isInteger(x)&&x>=1&&x<=12))throw new RangeError("Valid rashis required");
+ const natural=naturalRelationship(from,to);if(natural===null)return null;
+ const distance=mod(toRashi-fromRashi,12)+1;
+ const temporary=temporaryFriends.has(distance)?1:-1;
+ const score=natural+temporary;
+ return {natural,temporary,score,label:["अधिशत्रु","शत्रु","सम","मित्र","अधिमित्र"][score+2]};
+}
 export function grahaDignity(id,longitude){
  if(!Number.isFinite(longitude)||longitude<0||longitude>=360)throw new RangeError("Unrounded longitude required");
  const r=Object.hasOwn(RULES,id)?RULES[id]:null;
@@ -20,7 +49,7 @@ export function grahaDignity(id,longitude){
  return {id,rashi,degree,exaltedSign:rashi===r.exalt,debilitatedSign:rashi===debil,
   ownSign:r.own.includes(rashi),moolatrikonaSign:rashi===r.moola,
   exaltationPoint:(r.exalt-1)*30+r.peak,debilitationPoint:(debil-1)*30+r.peak,
-  vargottama:null};
+  moolatrikona:moolatrikonaPosition(id,longitude),vargottama:null};
 }
 // Discrete full-sign aspects only; not exact angular drishti-bala.
 export function fullGrahaAspects(id,rashi){
@@ -39,6 +68,8 @@ export function analyzeClassicalPlacements(chart){
   const aspects=fullGrahaAspects(g.id,g.rashi).map(a=>({...a,targetHouse:mod(a.targetRashi-chart.lagna.rashi,12)+1,
    targetGrahas:chart.graha.filter(v=>v.rashi===a.targetRashi).map(v=>v.id)}));
   const vargottama=g.rashi===g.navamshaRashi;
-  return {id:g.id,name:g.name,dignity:{...dignity,vargottama},aspects,vargottama};
+  const lord=LORDS[g.rashi-1],dispositor=chart.graha.find(v=>v.id===lord);
+  const relationship=dispositor&&lord!==g.id?compoundRelationship(g.id,lord,g.rashi,dispositor.rashi):null;
+  return {id:g.id,name:g.name,dignity:{...dignity,vargottama},aspects,vargottama,dispositor:lord,relationship};
  });
 }
