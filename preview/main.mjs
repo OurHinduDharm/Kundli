@@ -507,8 +507,8 @@ let foldKey="";
 let cityResults=[],selectedCity=null;
 let manualPlaceBound=false;
 function resetCityList(){
- cityResults=[];$("place-results").replaceChildren(new Option("शहर चुनें",""));
- $("place-results-label").hidden=true;
+ cityResults=[];$("place-results").replaceChildren();
+ $("place-results").hidden=true;
 }
 $("place").addEventListener("input",()=>{
  // A changed city name must never keep another selected city's coordinates.
@@ -521,14 +521,19 @@ $("place").addEventListener("input",()=>{
  if(q.length<2)return;
  cityResults=matchPlaces(cityIndex,q);
  if(!cityResults.length){$("place-status").textContent="शहर नहीं मिला; निर्देशांक और समय क्षेत्र स्वयं भर सकते हैं।";return;}
- for(const [i,c] of cityResults.entries())$("place-results").append(new Option(c.name,String(i)));
- $("place-results-label").hidden=false;
+ for(const [i,c] of cityResults.entries()){
+  const button=document.createElement("button");
+  button.type="button";button.className="place-choice";button.dataset.index=String(i);
+  button.textContent=c.name;
+  $("place-results").append(button);
+ }
+ $("place-results").hidden=false;
  $("place-status").textContent="सही जिला/राज्य वाला शहर चुनें।";
 });
-$("place-results").addEventListener("change",()=>{
- const choice=$("place-results").value;
- if(choice==="")return;
- const c=cityResults[Number(choice)];
+$("place-results").addEventListener("click",event=>{
+ const button=event.target.closest("button.place-choice");
+ if(!button||!$("place-results").contains(button))return;
+ const c=cityResults[Number(button.dataset.index)];
  if(!c)return;
  // Reuse the project's canonical Pithoragarh profile by stable GeoNames ID.
  const profile=String(c.id)==="1259503"?locations["pithoragarh-project-target"]:c;
@@ -540,6 +545,11 @@ $("place-results").addEventListener("change",()=>{
  $("zone").value=c.timeZone;
  resetCityList();foldKey="";resetFold();clearResults();
  $("place-status").textContent="शहर चुना गया। ये शहर-केंद्र के निर्देशांक हैं।";
+ $("place").focus();
+});
+$("place").addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.isComposing&&!$("place-results").hidden){event.preventDefault();$("place-results").querySelector("button")?.focus();}
+ if(event.key==="Escape")resetCityList();
 });
 for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
  if(selectedCity!==null){selectedCity=null;$("place").value="";resetCityList();$("place-status").textContent="स्थान स्वयं संशोधित किया गया है।";}
