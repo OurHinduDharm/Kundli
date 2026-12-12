@@ -60,3 +60,33 @@ test("active interval lookup preserves clipped birth start and exact subperiod b
  assert.equal(activeDashaPeriods(t,new Date(+utc-1)),null);
  assert.equal(activeDashaPeriods(t,new Date(t.horizonMs)),null);
 });
+
+test("pratyantardasha covers each clipped antardasha without gaps or drift",()=>{
+ for(const yearDays of [360,365.25,365.25636])for(let n=0;n<27;n++)for(const fraction of [0,.01,.5,.99]){
+  const t=build({yearDays,moonLongitude:(n+fraction)*360/27});
+  for(const m of t.periods)for(const a of m.antardashas){
+   let cursor=a.startMs;
+   for(const p of a.pratyantardashas){
+    assert.equal(p.startMs,cursor);
+    assert.ok(p.endMs>p.startMs);
+    assert.ok(p.fullStartMs<=p.startMs&&p.endMs<=p.fullEndMs);
+    const expected=yearDays*day*m.years*YEARS[LORDS.indexOf(a.lord)]*YEARS[LORDS.indexOf(p.lord)]/14400;
+    assert.ok(Math.abs(p.fullEndMs-p.fullStartMs-expected)<=1.01);
+    assert.equal(activeDashaPeriods(t,new Date(p.startMs)).pratyantardasha,p);
+    assert.equal(activeDashaPeriods(t,new Date(p.endMs-1)).pratyantardasha,p);
+    cursor=p.endMs;
+   }
+   assert.equal(cursor,a.endMs);
+   if(a.startMs===a.fullStartMs&&a.endMs===a.fullEndMs){
+    assert.equal(a.pratyantardashas.length,9);
+    assert.deepEqual(a.pratyantardashas.map(p=>p.lord),Array.from({length:9},(_,i)=>LORDS[(LORDS.indexOf(a.lord)+i)%9]));
+   }
+  }
+ }
+});
+test("first full Ketu/Ketu/Ketu interval follows 7 cubed / 14400 model years",()=>{
+ const t=build(),p=t.periods[0].antardashas[0].pratyantardashas[0];
+ assert.equal(p.lord,"Ketu");assert.equal(p.startMs,+utc);
+ assert.equal(p.endMs,+utc+Math.round(343/14400*365.25*day));
+ assert.equal(activeDashaPeriods(t,new Date(p.endMs)).pratyantardasha.lord,"Venus");
+});
