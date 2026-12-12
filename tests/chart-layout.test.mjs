@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
+import {chartHouses,HOUSE_CENTERS,southChartSigns,SOUTH_SIGN_CELLS} from "../src/chart-layout.mjs";
 const chart={lagna:{rashi:12,navamshaRashi:5},graha:[{id:"Sun",name:"सूर्य",rashi:1,navamshaRashi:5},{id:"Moon",name:"चन्द्र",rashi:12,navamshaRashi:4}]};
 test("D1 fixed houses rotate signs from lagna and wrap",()=>{
  const h=chartHouses(chart);
@@ -16,4 +16,19 @@ test("no invented lagna or duplicate graha",()=>{
  assert.throws(()=>chartHouses({...chart,lagna:null}));
  assert.throws(()=>chartHouses({...chart,graha:[...chart.graha,chart.graha[0]]}));
  assert.throws(()=>chartHouses(chart,"D10"));
+});
+
+test("South Indian fixed signs preserve every D1/D9 house and graha for every ascendant",()=>{
+ const expected=[[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]];
+ assert.deepEqual(SOUTH_SIGN_CELLS,expected);
+ assert.equal(new Set(expected.map(x=>x.join(","))).size,12);
+ for(let asc=1;asc<=12;asc++)for(const kind of ["D1","D9"]){
+  const data={...chart,lagna:{rashi:asc,navamshaRashi:asc}};
+  const south=southChartSigns(data,kind),north=chartHouses(data,kind);
+  assert.equal(south[asc-1].house,1);
+  for(let i=0;i<12;i++){
+   const h=south[i];assert.equal(h.rashi,i+1);assert.deepEqual(h.cell,expected[i]);
+   const {cell,...rest}=h;assert.deepEqual(rest,north.find(n=>n.rashi===h.rashi));
+  }
+ }
 });
