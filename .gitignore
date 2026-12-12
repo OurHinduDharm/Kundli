@@ -161,3 +161,16 @@ vite.config.ts.timestamp-*
 
 # Generated development preview bundle
 preview/bundle.js
+
+# Sensitive local files must never enter Git, even in a draft branch.
+private-reports/
+customer-data/
+owner-private/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+OHD-Kundli-data*.json
+OHD-Kundli-report*.pdf
