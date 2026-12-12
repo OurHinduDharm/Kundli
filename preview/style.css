@@ -38,3 +38,23 @@
 .active-dasha-grid>div:last-child:nth-child(3){grid-column:1/-1}.pratyantar-panel label{margin-top:10px}.pratyantar-panel select{width:100%}
 
 .chart-style-control{display:flex;align-items:end;flex-wrap:wrap;gap:8px 16px;margin:12px 0}.chart-style-control label{min-width:150px}.chart-style-control .small{margin:0;flex:1;min-width:125px}
+
+/* Readability on ordinary phones, including older users and browser zoom. */
+.chart-viewport{min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+.large-charts .chart-viewport svg{width:520px;min-width:520px;max-width:none}
+.large-charts .charts{grid-template-columns:minmax(0,1fr)}
+#chart-zoom{flex:0 0 auto}
+label,.small,.feature ul,.knowledge-grid article p,.jyotish-knowledge details p{font-size:15px}
+table{font-size:16px}
+.birth-identity dt,.active-dasha-grid span,.active-dasha-grid small,.active-dasha p,.verse-source,.hero-features span{font-size:14px}
+.birth-identity dd,.active-dasha-grid strong{font-size:20px}
+.chart-kicker{font-size:13px}
+@media(max-width:600px){
+ main{padding:8px}
+ #results{padding:8px}
+ .charts figure,#bhava-output figure{padding:8px 3px}
+ .chart-style-control{gap:8px}
+ .chart-style-control label{flex:1;min-width:130px}
+}
+@media(max-width:360px){.birth-identity>div,.active-dasha-grid>div{padding:8px 6px}.active-dasha{padding:8px}}
+@media print{.large-charts .chart-viewport svg{width:100%;min-width:0;max-width:400px}.chart-viewport{overflow:visible}#chart-zoom,#chart-zoom-note{display:none!important}}
