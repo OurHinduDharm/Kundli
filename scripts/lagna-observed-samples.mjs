@@ -3,6 +3,7 @@ import {createRequire} from "node:module";
 import {createObservedUt1Provider,parseC04Daily} from "../src/observed-ut1.mjs";
 import {createHistoricalUt1Provider} from "../src/pre1972-time.mjs";
 import {parseHistoricalDeltaT,createHistoricalDeltaTProvider} from "../src/historical-delta-t.mjs";
+import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {LEAP_HISTORY} from "../src/time-scales.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
@@ -80,5 +81,20 @@ for(let y=1962;y<=1971;y++)for(const m of [0,3,6,9])for(const h of [0,12])
 for(const y of [...Array.from({length:13},(_,i)=>1900+5*i),1961])
  for(const m of [0,3,6,9])for(const h of [0,12])
   for(const city of cities)sample(Date.UTC(y,m,1,h,17,23),city,"reconstructed");
+// Separate real lunar crossing checks, away from source coverage edges.
+const sampleAt=utc=>{
+ const t=timeAt(utc);
+ return {longitude:core.at(utc,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
+};
+const dashaSamples=[];
+const day=86400000,j2000=Date.UTC(2000,0,1,12);
+for(const y of [1900,1925,1950,1961,1965,1972,1985,2000,2017,2026])
+ for(const m of [1,4,7,9]){
+  const ms=Date.UTC(y,m,15,12,17,23),utc=new Date(ms);
+  const balance=nakshatraTimeBalance({utc,sampleAt});
+  const tt=label=>(label-j2000+timeAt(new Date(label)).ttMinusUtcSeconds*1000)/day;
+  dashaSamples.push({utc:utc.toISOString(),birthTT:tt(ms),balance:{...balance,startTT:tt(balance.startMs),endTT:tt(balance.endMs)}});
+ }
 writeFileSync(output,JSON.stringify(samples));
+writeFileSync(output+".dasha.json",JSON.stringify(dashaSamples));
 console.log("Actual chart-engine samples:",samples.length);
