@@ -1,3 +1,32 @@
 *{box-sizing:border-box} [hidden]{display:none!important} :root{color-scheme:light;--ink:#38281b;--accent:#a8521a;--line:#e1c59c;--paper:#fffdf8} body{margin:0;background:#f8f2e6;color:var(--ink);font:16px/1.55 system-ui,sans-serif} main{max-width:960px;margin:auto;padding:16px} header{text-align:center;padding:16px 0} h1,h2,h3,p{margin:0 0 12px} h1{font-size:clamp(28px,5vw,40px);color:var(--accent)} .brand{font-weight:700;color:#87551a;letter-spacing:.04em}.notice{padding:12px;border:1px solid var(--line);background:#fff4d9;border-radius:12px;font-size:14px} form,#results{padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}.fields,.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:grid;gap:5px;font-weight:600;font-size:14px}input,select,button{font:inherit;min-width:0;min-height:44px;border:1px solid #bba689;border-radius:8px;padding:9px;background:white;color:var(--ink)}button{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;cursor:pointer}.secondary{background:#fff8eb;color:#733c16}.actions{display:flex;gap:10px;flex-wrap:wrap}.small{font-size:13px;color:#705b45;margin-top:12px}figure{margin:0;padding:10px;background:#fff8ea;border:1px solid var(--line);border-radius:10px}figcaption{text-align:center;font-weight:700;color:var(--accent);margin-bottom:8px}svg{display:block;width:100%;height:auto;max-width:400px;margin:auto}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{background:#f8e7cc}details{margin-top:12px}dd{margin:0 0 8px;overflow-wrap:anywhere}dt{font-weight:600}#status{color:#8a3515} :focus-visible{outline:3px solid #2b7795;outline-offset:2px}@media(max-width:600px){main{padding:10px}.fields,.charts{grid-template-columns:1fr}form,#results{padding:12px}.actions button{width:100%}}
 
 .feature{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.feature .actions{align-items:end}.feature .actions label{flex:1;min-width:145px}.feature details{border:1px solid var(--line);padding:10px;border-radius:8px;background:#fffaf0}.feature summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}.feature .table-wrap{margin-top:8px}.feature ul{padding-inline-start:20px;font-size:14px;overflow-wrap:anywhere}
+
+/* OurHinduDharm identity: copper, saffron and warm manuscript paper.
+   No remote fonts/images; keep the calculator lightweight. */
+.kundli-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#fffdf5,#fae7c3);border:1px solid #c99b61;border-radius:18px;padding:24px 14px 20px;margin:0 0 14px;box-shadow:inset 0 0 0 4px #fff9ed}
+.kundli-hero:before,.kundli-hero:after{content:"";position:absolute;z-index:-1;width:150px;height:150px;border:1px solid #c99b6155;outline:6px double #c99b6133;transform:rotate(45deg);pointer-events:none}
+.kundli-hero:before{left:-118px;top:-56px}.kundli-hero:after{right:-118px;bottom:-56px}
+.jyotish-seal{display:grid;place-items:center;margin:0 auto 12px;border:3px double #ac6d2b;outline:1px solid #d4a266;outline-offset:4px;border-radius:50%;width:56px;height:56px;color:#914314;background:#fff9eb;font-size:34px;line-height:1}
+.kundli-hero .brand{font-size:11px;letter-spacing:.11em;color:#795023;margin-bottom:5px}
+.kundli-hero h1{color:#803614;line-height:1.25;margin-bottom:7px}
+.hero-tagline{font-weight:700;color:#744015;font-size:17px;margin-bottom:6px}
+.hero-intro{max-width:35rem;margin:0 auto 12px;color:#5f4530;font-size:14px}
+.hero-features{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.hero-features span{font-size:12px;padding:3px 8px;border:1px solid #d8b582;border-radius:100px;background:#fffcf4;color:#6c3a17;font-weight:600}
+#results>h2{color:#803614}#summary{background:#f7e9ce;border-inline-start:3px solid #a8521a;padding:10px 12px;border-radius:6px;font-weight:600}
+.charts{margin-bottom:20px}.charts figure{background:linear-gradient(#fffaf0,#fffdf7);padding:12px 8px;box-shadow:inset 0 0 0 3px #fffdf7}
+.chart-kicker{display:block;color:#826245;font-size:11px;font-weight:600;letter-spacing:.06em}
+.charts figcaption{font-size:18px;line-height:1.45;margin-bottom:12px;color:#803614}
+.jyotish-knowledge{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:20px;margin-top:20px}
+.jyotish-knowledge .eyebrow{color:#8b5124;font-size:12px;font-weight:700;margin-bottom:4px;letter-spacing:.06em}
+.jyotish-knowledge h2,.jyotish-knowledge h3{color:#803614}
+.knowledge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.knowledge-grid article{background:#fff8e9;border:1px solid #e4c89e;border-radius:10px;padding:14px;min-width:0}
+.knowledge-grid article h3{font-size:17px}.knowledge-grid article p{font-size:14px}
+.knowledge-grid blockquote{margin:10px 0 6px;padding:10px 8px;background:#fffdf6;border-inline-start:3px solid #a8521a;font-size:18px;line-height:1.75;color:#713313;overflow-wrap:anywhere}
+.knowledge-grid .verse-source{font-size:12px;color:#705b45;font-weight:600}
+.jyotish-knowledge details{border-top:1px solid var(--line);padding-top:12px}
+.jyotish-knowledge summary{cursor:pointer;font-weight:650;color:#803614}
+.jyotish-knowledge details p{margin:8px 0 0;font-size:14px}
+@media(max-width:600px){.kundli-hero{padding:18px 12px 16px}.jyotish-seal{width:44px;height:44px;font-size:28px}.knowledge-grid{grid-template-columns:1fr}.jyotish-knowledge{padding:14px}.charts figure{padding:8px 5px}}
