@@ -8,6 +8,7 @@ import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {buildVimshottari} from "../src/vimshottari.mjs";
+import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
 import cityIndex from "../.provider/data/tara-india-places.json";
 import {locations} from "../.provider/annual-tara-locations.mjs";
@@ -17,7 +18,8 @@ import dut1Manifest from "../.provider/data/observed-dut1.json";
 import earlyBytes from "../.provider/data/early-dut1.bin";
 import earlyManifest from "../.provider/data/early-time.json";
 const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest,earlyBytes,earlyManifest);
-const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,{getAyanamsa,getRahuPosition})});
+const core=createSphutaCore(astronomy,{getAyanamsa,getRahuPosition});
+const calculate=createChartEngine({astronomy,core});
 const $=id=>document.getElementById(id);
 const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
 const svgNS="http://www.w3.org/2000/svg";
@@ -79,6 +81,7 @@ function makeTable(headers,rows){
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
 $("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
 $("dasha-year").addEventListener("change",()=>resetFeature("dasha"));
+$("dasha-method").addEventListener("change",()=>resetFeature("dasha"));
 $("sensitivity-run").addEventListener("click",()=>{
  resetFeature("sensitivity");if(!current)return;
  try{
@@ -100,12 +103,20 @@ $("dasha-run").addEventListener("click",()=>{
  if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
  try{
   const {chart}=current;
-  const r=buildVimshottari({utc:new Date(chart.utc),moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod:"lunar-arc"});
+  const utc=new Date(chart.utc),moonLongitude=chart.graha.find(g=>g.id==="Moon").longitude;
+  const balanceMethod=$("dasha-method").value;
+  const balance=balanceMethod==="nakshatra-time"?nakshatraTimeBalance({utc,sampleAt:date=>{
+   const t=timeProvider.at(date);
+   return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
+  }}):null;
+  const r=buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
   const fmt=ms=>new Date(ms).toISOString().slice(0,10).split("-").reverse().join("-");
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" मॉडल वर्ष";
-  const out=$("dasha-output");for(const p of r.periods){
+  const out=$("dasha-output");
+  if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
+  for(const p of r.periods){
    const d=el("details");d.className="dasha-period";
-   d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (UTC)","समाप्ति (UTC)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
+   d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (मॉडल)","समाप्ति (मॉडल)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
    out.append(d);
   }
  }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
