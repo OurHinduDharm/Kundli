@@ -208,13 +208,16 @@ try{
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
  const identity=page.locator("#birth-identity");
- assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न"]);
+ assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न","लग्न नक्षत्र"]);
  const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
  const cells=await moon.locator("td").allTextContents();
  const values=await identity.locator("dd").allTextContents();
  assert.equal(values[1],cells[1]);
  assert.equal(values[2],cells[3]+" · चरण "+cells[4]);
  assert.ok(values.every(Boolean));
+ assert.match(values[4],/चरण [1-4]/);
+ assert.match(cells[2],/\d+°\d{2}′\d{2}″/);
+ assert.match(await page.locator("#details").textContent(),/लाहिड़ी \(चित्रापक्ष\)/);
 
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
@@ -460,7 +463,7 @@ try{
  await page.locator("#fold").selectOption("1");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
- assert.match(await page.locator("#lagna-degree").textContent(),/लग्न स्फुट: \d+\.\d{4}°/);
+ assert.match(await page.locator("#lagna-degree").textContent(),/लग्न स्फुट: .+ \d+°\d{2}′\d{2}″/);
  await page.locator("#clear-birth").click();
  assert.equal(await page.locator("#results").isVisible(),false);
  for(const id of ["date","time","place","lat","lon"])assert.equal(await page.locator("#"+id).inputValue(),"");
