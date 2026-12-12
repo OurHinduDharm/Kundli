@@ -44,6 +44,21 @@ function svg(tag,attrs={},text){
  if(text!==undefined)e.textContent=text;
  return e;
 }
+// Use actual SVG glyph bounds: Devanagari matras extend beyond the baseline.
+function stackChartLabels(nodes,{top,bottom,left=2,right=398,center}){
+ if(!nodes.length)return;
+ const boxes=nodes.map(n=>n.getBBox());
+ if(boxes.some(b=>!b.height))return; // A hidden chart will be laid out when displayed.
+ const gap=2,total=boxes.reduce((sum,b)=>sum+b.height,0)+gap*(nodes.length-1);
+ let cursor=Math.max(top,Math.min(bottom-total,center-total/2));
+ for(const [i,n] of nodes.entries()){
+  const b=boxes[i];
+  n.setAttribute("y",String(Number(n.getAttribute("y"))+cursor-b.y));
+  const dx=b.x<left?left-b.x:b.x+b.width>right?right-b.x-b.width:0;
+  if(dx)n.setAttribute("x",String(Number(n.getAttribute("x"))+dx));
+  cursor+=b.height+gap;
+ }
+}
 function draw(target,chart,kind,houses=chartHouses(chart,kind)){
  const bhava=kind==="Sripati";
  const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"श्रीपति भाव चलित":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
@@ -67,6 +82,11 @@ function draw(target,chart,kind,houses=chartHouses(chart,kind)){
   s.append(group);
  }
  target.replaceChildren(s);
+ for(const h of houses){
+  const [x,y]=HOUSE_CENTERS[h.house-1],g=s.querySelector('[data-house="'+h.house+'"]');
+  const nodes=[...g.querySelectorAll("text")];
+  stackChartLabels(nodes,{top:3,bottom:397,center:y===33?38:y===367?362:y});
+ }
 }
 function drawSouth(target,chart,kind){
  const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":kind==="D1"?"दक्षिण भारतीय जन्म कुण्डली":"दक्षिण भारतीय नवांश कुण्डली"});
@@ -88,6 +108,14 @@ function drawSouth(target,chart,kind){
   s.append(g);
  }
  target.replaceChildren(s);
+ for(const g of s.querySelectorAll("[data-cell]")){
+  const [col,row]=g.dataset.cell.split(",").map(Number),x=col*100,y=row*100;
+  const headers=[...g.querySelectorAll("[data-rashi-label],[data-asc-label]")];
+  const headerBottom=Math.max(y+22,...headers.map(n=>{const b=n.getBBox();return b.y+b.height;}));
+  const nodes=[...g.querySelectorAll("[data-graha-label]")];
+  // Keep headers fixed and fit the planet rows inside their own sign cell.
+  stackChartLabels(nodes,{top:headerBottom+2,bottom:y+98,left:x+2,right:x+98,center:(headerBottom+y+100)/2});
+ }
 }
 function renderChartStyle(chart){
  const south=$("chart-style").value==="south",drawChart=south?drawSouth:draw;
@@ -104,6 +132,7 @@ $("chart-zoom").addEventListener("click",()=>{
 });
 
 function render(chart){
+ $("results").hidden=false;
  renderChartStyle(chart);
  const moon=chart.graha.find(g=>g.id==="Moon");
  $("summary").textContent=$("place").value.trim()||"चयनित जन्मस्थान";
@@ -129,6 +158,13 @@ function render(chart){
 
 
 let current=null;
+// Recompute layout after the local webfont loads, without changing chart data.
+document.fonts?.addEventListener("loadingdone",()=>{
+ if(!current||$("results").hidden)return;
+ renderChartStyle(current.chart);
+ const target=$("bhava-chart");
+ if(target&&current.bhavaHouses)draw(target,current.chart,"Sripati",current.bhavaHouses);
+});
 const embedded=window.parent!==window;
 $("print-kundli").hidden=embedded;
 $("print-embed-note").hidden=!embedded;
@@ -382,6 +418,7 @@ $("bhava-run").addEventListener("click",()=>{
   const out=$("bhava-output"),figure=el("figure"),target=el("div");
   target.id="bhava-chart";target.className="chart-viewport";target.tabIndex=0;target.setAttribute("aria-label","भाव चलित चित्र");figure.append(el("figcaption","श्रीपति भाव चलित"),target);
   out.append(figure,el("p","चित्र में अंक भाव संख्या हैं, राशि संख्या नहीं।"));
+  current.bhavaHouses=houses;
   draw(target,chart,"Sripati",houses);
   const table=makeTable(["ग्रह","मूल राशि","राशि भाव","चलित भाव"],placements.map(({g,p})=>row([g.name,g.rashiName,String((g.rashi-chart.lagna.rashi+12)%12+1),String(p.house)+(p.onSandhi?" (सन्धि)":"")])));
   table.id="bhava-placements";out.append(table);
