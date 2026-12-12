@@ -18,7 +18,7 @@ import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
-import {formatLongitude,formatDashaTime,freeDashaPeriods} from "./display.mjs";
+import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms} from "./display.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
 import {dashaDevotionalChoices} from "../src/dasha-devotion.mjs";
@@ -107,21 +107,22 @@ function render(chart){
  renderChartStyle(chart);
  const moon=chart.graha.find(g=>g.id==="Moon");
  $("summary").textContent=$("place").value.trim()||"चयनित जन्मस्थान";
- const identity=[["लग्न",RASHI[chart.lagna.rashi-1]],["जन्म राशि",moon.rashiName],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],["नवांश लग्न",RASHI[chart.lagna.navamshaRashi-1]]];
+ const identity=[["लग्न",RASHI[chart.lagna.rashi-1]],["जन्म राशि",moon.rashiName],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],["नवांश लग्न",RASHI[chart.lagna.navamshaRashi-1]],["लग्न नक्षत्र",NAK[chart.lagna.nakshatra-1]+" · चरण "+chart.lagna.pada]];
  $("birth-identity").replaceChildren(...identity.map(([label,value])=>{
   const item=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
   dt.textContent=label;dd.textContent=value;item.append(dt,dd);return item;
  }));
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
-  for(const v of [g.name,g.rashiName,formatLongitude(g.longitude),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
+  for(const v of [g.name,g.rashiName,formatRashiDms(g.longitude),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
    const td=document.createElement("td");td.textContent=v;tr.append(td);
   }
+  tr.children[2].title="निरयण देशान्तर: "+formatLongitude(g.longitude)+"°";
   return tr;
  });
  $("grahas").replaceChildren(...rows);
- $("lagna-degree").textContent="लग्न स्फुट: "+formatLongitude(chart.lagna.longitude)+"° (निरयण देशान्तर)";
- const entries=[[+new Date(chart.utc)<Date.UTC(1961,0,1)?"ऐतिहासिक सार्वत्रिक समय (UT1 अनुमान)":"UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT − आधार समय (सेकंड)",chart.ttMinusUtcSeconds],["UT1 − आधार समय (सेकंड)",chart.frames.ut1MinusUtcSeconds],["समयमान का आधार",chart.frames.timeSource],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"],["लग्न स्फुट (°)",formatLongitude(chart.lagna.longitude)]];
+ $("lagna-degree").textContent="लग्न स्फुट: "+RASHI[chart.lagna.rashi-1]+" "+formatRashiDms(chart.lagna.longitude);
+ const entries=[[+new Date(chart.utc)<Date.UTC(1961,0,1)?"ऐतिहासिक सार्वत्रिक समय (UT1 अनुमान)":"UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT − आधार समय (सेकंड)",chart.ttMinusUtcSeconds],["UT1 − आधार समय (सेकंड)",chart.frames.ut1MinusUtcSeconds],["समयमान का आधार",chart.frames.timeSource],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"],["लग्न स्फुट (°)",formatLongitude(chart.lagna.longitude)],["अयनांश पद्धति","लाहिड़ी (चित्रापक्ष)"],["राहु-केतु",chart.nodeModel==="Mean"?"मध्यम":"स्पष्ट"],["निरयण ग्रह देशान्तर (0–360°)",chart.graha.map(g=>g.name+" "+formatLongitude(g.longitude)+"°").join(" · ")]];
  $("details").replaceChildren(...entries.flatMap(([k,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;return [dt,dd]}));
  $("results").hidden=false;
 }
@@ -625,7 +626,7 @@ $("birth-form").addEventListener("submit",e=>{
   const chart=computePreview(utc,observer,nodeModel,true);
   current={chart,observer,nodeModel,zone:input.timeZone};
   render(chart);
-  $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश: "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
+  $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश (लाहिड़ी/चित्रापक्ष): "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime+" "+entry.period:"");$("status").textContent="परीक्षण गणना पूर्ण।";
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
