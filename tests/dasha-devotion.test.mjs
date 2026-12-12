@@ -16,7 +16,9 @@ test("all nine current dashas use the calculated lords and retain source evidenc
   assert.equal(v.choices.length,new Set(v.choices.map(x=>x.id)).size);
   for(const [level,p] of [["mahadasha",m],["antardasha",a]]){
    seen.add(p.lord);
-   assert.ok(v.choices.some(x=>x.id===avatars[p.lord]&&x.reasons.some(z=>z.level===level&&z.lord===p.lord&&z.source.includes("2."))));
+   assert.ok(!v.choices.some(x=>x.id==="buddha"));
+   if(p.lord==="Mercury")assert.ok(v.choices.some(x=>x.id==="vishnu"&&x.reasons.some(z=>z.level===level&&z.lord===p.lord&&z.source.includes("3.18"))));
+   else assert.ok(v.choices.some(x=>x.id===avatars[p.lord]&&x.reasons.some(z=>z.level===level&&z.lord===p.lord&&z.source.includes("2."))));
   }
   if(m.lord===a.lord)assert.ok(v.choices.every(x=>x.reasons.length===2));
  }
