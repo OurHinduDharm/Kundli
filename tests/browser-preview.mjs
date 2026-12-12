@@ -229,6 +229,24 @@ try{
  assert.match(await page.locator("#dasha-status").textContent(),/अवधि चुनें/);
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  await page.locator("#dasha-year").selectOption("365.25");
+ // The exported packet is explicit, local and based on the same chart and dasha settings.
+ const downloadPromise=page.waitForEvent("download");
+ await page.locator("#export-report-data").click();
+ const dataFile=await downloadPromise;
+ const data=JSON.parse(readFileSync(await dataFile.path(),"utf8"));
+ assert.equal(data.schema,"ohd-kundli-report-data-v1");
+ assert.equal(data.graha.length,9);
+ assert.equal(data.houses.D1.length,12);
+ assert.equal(data.houses.D9.length,12);
+ assert.equal(data.sripati.placements.length,9);
+ assert.equal(data.yogas.rules.length,11);
+ assert.equal(data.devotional.length,2);
+ assert.equal(data.dasha.yearDays,365.25);
+ assert.equal(data.dasha.balanceMethod,"nakshatra-time");
+ assert.equal(data.dasha.asOfMs,Date.parse("2026-12-12T06:00:00Z"));
+ assert.match(await page.locator("#report-data-status").textContent(),/निजी जन्म विवरण/);
+ await dataFile.delete();
+
  await page.locator("#dasha-run").click();
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
  const active=page.locator(".active-dasha");
@@ -353,8 +371,13 @@ try{
  await frame.locator("#example").click();
  await embed.waitForFunction(()=>document.querySelector("#ohd-kundli-frame").style.height!=="1050px");
  const before=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.offsetHeight);
- await frame.locator('button[type="submit"]').click();
- await frame.locator("#results").waitFor({state:"visible"});
+ // Trigger the actual form submission after the parent height has settled.
+ // A moving iframe can make a coordinate click miss the submit control.
+ await frame.locator("#birth-form").evaluate(form=>{
+  if(!form.reportValidity())throw Error("Embedded example invalid: "+[...form.querySelectorAll(":invalid")].map(e=>e.id).join(","));
+  form.requestSubmit();
+ });
+ await frame.locator("#results").waitFor({state:"visible"}).catch(async e=>{throw Error(e.message+"; status: "+await frame.locator("#status").textContent());});
  assert.equal(await frame.locator("#print-kundli").isVisible(),false);
  assert.equal(await frame.locator("#print-embed-note").isVisible(),true);
 
