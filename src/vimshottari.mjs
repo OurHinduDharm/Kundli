@@ -43,7 +43,23 @@ export function buildVimshottari({utc,moonLongitude,yearDays,balanceMethod,elaps
     cumulative+=YEARS[a];
     const subEnd=j===8?fullEnd:stamp(startYears+years*cumulative/120);
     const lo=Math.max(start,subStart),hi=Math.min(end,subEnd);
-    if(hi>lo)antardashas.push({lord:LORDS[a],startMs:lo,endMs:hi,fullStartMs:subStart,fullEndMs:subEnd});
+    if(hi>lo){
+     // Subdivide the full antardasha, not the birth-clipped interval.
+     // Use the same unrounded origin as the parent to avoid accumulated rounding.
+     const pratyantardashas=[];
+     let pc=0;
+     const adOrigin=startYears+years*(cumulative-YEARS[a])/120;
+     const adYears=years*YEARS[a]/120;
+     for(let z=0;z<9;z++){
+      const lord=(a+z)%9;
+      const ps=z===0?subStart:stamp(adOrigin+adYears*pc/120);
+      pc+=YEARS[lord];
+      const pe=z===8?subEnd:stamp(adOrigin+adYears*pc/120);
+      const clippedStart=Math.max(lo,ps),clippedEnd=Math.min(hi,pe);
+      if(clippedEnd>clippedStart)pratyantardashas.push({lord:LORDS[lord],startMs:clippedStart,endMs:clippedEnd,fullStartMs:ps,fullEndMs:pe});
+     }
+     antardashas.push({lord:LORDS[a],startMs:lo,endMs:hi,fullStartMs:subStart,fullEndMs:subEnd,pratyantardashas});
+    }
    }
    periods.push({lord:LORDS[i],years,startMs:start,endMs:end,fullStartMs:fullStart,fullEndMs:fullEnd,antardashas});
   }
@@ -59,7 +75,9 @@ export function activeDashaPeriods(timeline,instant){
  if(!m)return null;
  const a=m.antardashas.find(p=>p.startMs<=t&&t<p.endMs);
  if(!a)throw new RangeError("Incomplete antardasha coverage");
- return {mahadasha:m,antardasha:a,asOfMs:t};
+ const p=a.pratyantardashas.find(p=>p.startMs<=t&&t<p.endMs);
+ if(!p)throw new RangeError("Incomplete pratyantardasha coverage");
+ return {mahadasha:m,antardasha:a,pratyantardasha:p,asOfMs:t};
 }
 export function activeDasha(timeline,instant){
  const active=activeDashaPeriods(timeline,instant);
