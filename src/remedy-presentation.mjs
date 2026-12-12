@@ -1,9 +1,14 @@
 // Categories organize evidence; they do not authorize a remedy.
+// Only categories with a checked classical basis. Specific remedies still
+// need their own source, eligibility, context and safety review.
 export const REMEDY_CATEGORIES=Object.freeze([
- ["mantra","मन्त्र, जप एवं स्तोत्र"],["dana","दान एवं जीव-सेवा"],["puja","व्रत एवं देवपूजन"],
- ["herbal","औषधिस्नान एवं वनस्पति"],["gem","रत्न एवं उपरत्न"],["yantra","यन्त्र एवं कवच"],
- ["ritual","हवन एवं अनुष्ठान"],["conduct","सदाचार एवं जीवनशैली"],["vastu","वास्तु एवं दिशा"]
-].map(([id,label])=>Object.freeze({id,label})));
+ ["mantra","मन्त्र, जप एवं स्तोत्र","याज्ञवल्क्य स्मृति 1.300–301; बृहत्संहिता 104.48"],
+ ["dana","दान एवं दक्षिणा","याज्ञवल्क्य स्मृति 1.304–306; बृहत्संहिता 104.47–48"],
+ ["puja","देवपूजन एवं नियम","याज्ञवल्क्य स्मृति 1.295, 1.297–299, 1.307; बृहत्संहिता 104.48"],
+ ["herbal","प्रसंगविशेष में औषधिस्नान","मत्स्यपुराण 67.2; 93.24, 49–50"],
+ ["ritual","ग्रहयज्ञ एवं हवन","याज्ञवल्क्य स्मृति 1.295, 1.302–303"],
+ ["conduct","संयम एवं सत्संग (गोचरशान्ति)","बृहत्संहिता 104.48"]
+].map(([id,label,source])=>Object.freeze({id,label,source})));
 export const REMEDY_LEVELS=Object.freeze([
  {id:"daily",label:"सरल दैनिक उपासना"},
  {id:"observance",label:"व्रत, दान एवं साधना"},
