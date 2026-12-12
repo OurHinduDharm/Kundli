@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveBirthTime,selectBirthInstant,validateBirthObserver} from '../src/birth-time.mjs';
+import {resolveBirthTime,selectBirthInstant,validateBirthObserver,normalizeBirthEntry} from '../src/birth-time.mjs';
 const birth=(date,time,timeZone='Asia/Kolkata')=>resolveBirthTime({date,time,timeZone});
 test('IST birth time crossing UTC date boundary',()=>{
  const r=birth('2000-01-01','00:15:42');
@@ -53,4 +53,30 @@ test('IANA Kolkata historical offset transitions preserve gaps and folds',()=>{
   assert.throws(()=>selectBirthInstant(r));
  }
  assert.equal(birth('1945-10-15','00:00:00').candidates[0].offsetSeconds,19800);
+});
+
+test("explicit previous-night entry matches civil next day, including midnight and Gregorian edges",()=>{
+ const fixtures=[
+ ["1996-07-28","12:55","1996-07-29","00:55:00"],
+ ["1999-12-31","12:00","2000-01-01","00:00:00"],
+ ["2000-02-28","1:30:42","2000-02-29","01:30:42"],
+ ["2000-02-29","5:45","2000-03-01","05:45:00"],
+ ["1900-02-28","11:59","1900-03-01","11:59:00"]
+ ];
+ for(const [date,time,next,clock] of fixtures){
+  const entry=normalizeBirthEntry({date,time,notation:"next-morning"});
+  assert.equal(entry.date,next);assert.equal(entry.time,clock);
+  assert.equal(entry.enteredDate,date);assert.equal(entry.enteredTime,time);
+  assert.deepEqual(birth(entry.date,entry.time).candidates,birth(next,clock).candidates);
+ }
+ assert.equal(normalizeBirthEntry({date:"1996-07-28",time:"00:55"}).date,"1996-07-28");
+ for(const [date,time] of [["2023-02-29","1:30"],["2000-01-01","0:55"],["2000-01-01","13:55"],["2000-01-01","12:60"],["2040-12-31","12:00"]]){
+  assert.throws(()=>normalizeBirthEntry({date,time,notation:"next-morning"}));
+ }
+});
+test("rollover precedes timezone gap/fold resolution",()=>{
+ const gap=normalizeBirthEntry({date:"2024-03-09",time:"2:30",notation:"next-morning"});
+ assert.equal(birth(gap.date,gap.time,"America/New_York").status,"nonexistent");
+ const fold=normalizeBirthEntry({date:"2024-11-02",time:"1:30",notation:"next-morning"});
+ assert.equal(birth(fold.date,fold.time,"America/New_York").status,"ambiguous");
 });
