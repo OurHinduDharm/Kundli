@@ -164,6 +164,14 @@ try{
  const beforeClassical=await page.locator("#grahas").innerHTML();
  assert.equal(await page.locator("#classical-yogas-output").textContent(),"");
  const preYoga=await page.locator("#grahas").innerHTML();
+ assert.equal(await page.locator("#devotion-output").textContent(),"");
+ const preDevotion=await page.locator("#grahas").innerHTML();
+ await page.locator("#devotion-run").click();
+ assert.match(await page.locator("#devotion-status").textContent(),/चरकारक/);
+ assert.match(await page.locator("#devotion-output").textContent(),/7 कारक मत/);
+ assert.match(await page.locator("#devotion-output").textContent(),/8 कारक मत/);
+ assert.equal(await page.locator("#grahas").innerHTML(),preDevotion);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"devotion mobile overflow");
  await page.locator("#classical-yogas-run").click();
  assert.match(await page.locator("#classical-yogas-status").textContent(),/फलदीपिका/);
  assert.ok((await page.locator("#classical-yogas-output").textContent()).length>0);
@@ -235,6 +243,7 @@ try{
 
  // Historical birth date: the TT offset was different from today's.
  await page.locator("#date").fill("1985-01-01");
+ assert.equal(await page.locator("#devotion-output").textContent(),"");
  assert.equal(await page.locator("#classical-yogas-output").textContent(),"");
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
  assert.equal(await page.locator("#birth-panchang-output dd").count(),0);
