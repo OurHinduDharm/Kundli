@@ -83,6 +83,29 @@ try{
  assert.equal(await page.locator("#lat").inputValue(),"");
  assert.equal(await page.locator("#lon").inputValue(),"");
  assert.equal(await page.locator("#place-results-label").isVisible(),false);
+ // Manual birthplace edits must invalidate stale observer and zone data.
+ await page.locator("#place").fill("Delhi");
+ await page.locator("#lat").fill("28.61");
+ await page.locator("#lon").fill("77.21");
+ await page.locator("#zone").fill("Asia/Kolkata");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ await page.locator("#place").fill("London");
+ for(const id of ["lat","lon","zone"])assert.equal(await page.locator("#"+id).inputValue(),"");
+ await page.locator('button[type="submit"]').click();
+ assert.equal(await page.locator("#results").isVisible(),false);
+ assert.equal(await page.locator("#summary").textContent(),"");
+ // Coordinates-first input must remain usable before the initial submission.
+ await page.locator("#place").fill("");
+ await page.locator("#lat").fill("51.5");
+ await page.locator("#lon").fill("-0.12");
+ await page.locator("#zone").fill("Europe/London");
+ await page.locator("#place").pressSequentially("London");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ await page.locator("#place").fill("Delhi");
+ assert.equal(await page.locator("#lon").inputValue(),"");
+ await page.locator("#clear-birth").click();
  await page.locator("#example").click();
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
