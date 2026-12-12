@@ -200,6 +200,7 @@ try{
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
  assert.equal(await page.locator("#birth-form").isVisible(),false);
  assert.equal(await page.locator("#print-kundli").isVisible(),false);
+ assert.equal(await page.locator(".kundli-jump").isVisible(),false);
  assert.equal(await page.locator("#d1 svg").isVisible(),true);
  assert.equal(await page.locator("#d9 svg").isVisible(),true);
  assert.equal(await page.locator("#grahas tr:visible").count(),9);
@@ -347,10 +348,10 @@ try{
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  await page.locator("#sensitivity-run").click();
  assert.match(await page.locator("#sensitivity-status").textContent(),/31 जन्मक्षण/);
- await page.locator("#dasha-run").click();
- assert.match(await page.locator("#dasha-status").textContent(),/अवधि चुनें/);
+ assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
- await page.locator("#dasha-year").selectOption("365.25");
+ assert.equal(await page.locator(".kundli-jump a").count(),11);
+ assert.equal(await page.locator(".kundli-back-top").isVisible(),true);
  // Public preview must not contain the development report export.
  assert.equal(await page.locator("#export-report-data, #report-data-status").count(),0);
  assert.equal(await page.locator("button").filter({hasText:"गणना डेटा सहेजें"}).count(),0);
