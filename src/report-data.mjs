@@ -11,7 +11,7 @@ import {conditionalDashaStotras} from "./dasha-stotra.mjs";
 
 // Generic calculation-data transfer only; no private report template,
 // contact/payment information, storage, network, or access control.
-export function buildReportData({chart,observer,localBirth,place,zone,panchang,vara,gandanta=null,timeline,asOf}){
+export function buildReportData({chart,observer,localBirth,place,zone,panchang,vara,gandanta=null,eclipseBirth=null,timeline,asOf}){
  if(!chart?.lagna||chart.graha?.length!==9||!Number.isFinite(Date.parse(chart.utc)))throw new TypeError("Calculated chart required");
  if(!observer||!Number.isFinite(observer.latitude)||!Number.isFinite(observer.longitude))throw new TypeError("Calculated observer required");
  if(typeof localBirth?.date!=="string"||typeof localBirth?.time!=="string"||typeof zone!=="string"||typeof place!=="string")throw new TypeError("Resolved local birth fields required");
@@ -34,6 +34,7 @@ export function buildReportData({chart,observer,localBirth,place,zone,panchang,v
   kartari:analyzeKartari(chart),
   doshas:analyzeClassicalDoshas(chart),
   gandanta,
+  eclipseBirth,
   devotional:analyzeDevotionalIndications(chart),
   dasha:{yearDays:timeline.yearDays,balanceMethod:timeline.balanceMethod,birthLord:timeline.birthLord,balanceYears:timeline.balanceYears,asOfMs:+asOf,periods:timeline.periods.map(p=>({...period(p),antardashas:p.antardashas.map(period)})),active:active?{mahadasha:period(active.mahadasha),antardasha:period(active.antardasha),pratyantardasha:period(active.pratyantardasha)}:null},
   dashaDevotion:dashaDevotionalChoices(timeline,asOf),
