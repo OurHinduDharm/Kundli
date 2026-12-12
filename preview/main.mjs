@@ -12,6 +12,7 @@ import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
+import {dashaDevotionalChoices} from "../src/dasha-devotion.mjs";
 import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
 import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
@@ -307,6 +308,15 @@ $("dasha-run").addEventListener("click",()=>{
     grid.append(item);
    }
    activeCard.append(grid,el("p","अवधि जन्म से प्रदर्शित मॉडल तिथियों के अनुसार है।"));
+   const worship=el("details");worship.id="dasha-devotion";worship.append(el("summary","वर्तमान दशा के अनुसार उपासना"));
+   const suggestions=dashaDevotionalChoices(r,asOf);
+   worship.append(el("p",suggestions.scope));
+   for(const v of suggestions.choices){
+    const item=el("div");item.append(el("strong",v.name),el("p",v.reasons.map(z=>(z.level==="mahadasha"?"महादशा":"अन्तर्दशा")+" — "+lordLabels[z.lord]+" ("+(z.kind==="avatara-association"?"अवतार-संबंध":"अधिदेवता-संबंध")+", "+z.source+")").join(" • ")));
+    worship.append(item);
+   }
+   worship.append(el("p","इनमें से अपनी श्रद्धा के अनुसार नामस्मरण या सुलभ स्तोत्रपाठ चुन सकते हैं। कोई अनिवार्य उपाय नहीं।"));
+   activeCard.append(worship);
   }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
   out.append(activeCard);
   if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
