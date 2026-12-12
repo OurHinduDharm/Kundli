@@ -7,6 +7,7 @@ import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/bi
 import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
 import {analyzeEclipseBirth} from "../src/eclipse-birth.mjs";
 import {analyzeGandanta} from "../src/gandanta.mjs";
+import {analyzeRemedyGuidance} from "../src/remedy-guidance.mjs";
 import {analyzeNodeContext} from "../src/node-context.mjs";
 import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
@@ -454,6 +455,18 @@ $("dasha-run").addEventListener("click",()=>{
    }
    worship.append(el("p","इनमें से अपनी श्रद्धा के अनुसार नामस्मरण या सुलभ स्तोत्रपाठ चुन सकते हैं। कोई अनिवार्य उपाय नहीं।"));
    activeCard.append(worship);
+   const remedies=analyzeRemedyGuidance(chart,r,asOf),panel=el("details");
+   panel.id="remedy-guidance";panel.append(el("summary","ग्रहशान्ति एवं बलवर्धन विचार"));
+   for(const v of remedies.shanti){
+    panel.append(el("h4",lordLabels[v.graha]+" की शान्ति"),el("p",v.reason));
+    for(const option of v.options)panel.append(el("p",option.name+" — "+option.scope+(option.source?" ("+option.source+")":"")));
+    panel.append(el("p","प्रमाण: "+v.sources.join("; ")));
+   }
+   if(!remedies.shanti.length)panel.append(el("p","अभी लागू परीक्षित नियम से विशेष शान्ति का सुझाव नहीं मिला; यह सभी ग्रहों के अनुकूल होने का निर्णय नहीं है।"));
+   if(remedies.rahuRule.status==="exception")panel.append(el("p","राहु के निर्दिष्ट दशा-नियम में शुभ दृष्टि अथवा युति का अपवाद मिला है।"));
+   panel.append(el("h4","ग्रहबल-वृद्धि"),el("p","समग्र ग्रहबल और भावाधिपत्य की समीक्षा पूर्ण हुए बिना रत्न या अन्य बलवर्धक उपाय निर्धारित नहीं किए गए हैं।"));
+   panel.append(makeTable(["ग्रह","स्थिति (राशि-भाव)","स्वामित्व के भाव"],remedies.planets.map(v=>row([lordLabels[v.id],String(v.house),v.ownedHouses.join(", ")||"—"]))));
+   panel.append(el("p",remedies.scope));activeCard.append(panel);
   }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
   out.append(activeCard);
   if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
