@@ -376,7 +376,8 @@ try{
    assert.equal(await page.locator(".active-dasha-grid strong").count(),3);
   }
  }
- await page.locator("#date").fill("1899-12-31");
+ // The adjacent civil date is valid input; earlier dates remain disallowed.
+ await page.locator("#date").fill("1899-12-30");
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.equal(await page.locator("#date").evaluate(e=>e.validity.rangeUnderflow),true);
  await page.locator("#example").click();
