@@ -1,3 +1,4 @@
+import {analyzeBhavaContext} from "./bhava-context.mjs";
 import {chartHouses} from "./chart-layout.mjs";
 import {analyzeClassicalPlacements} from "./graha-classical.mjs";
 import {analyzeRemedyGuidance} from "./remedy-guidance.mjs";
@@ -31,6 +32,7 @@ export function buildReportData({chart,observer,localBirth,place,zone,panchang,v
   houses:{D1:chartHouses(chart,"D1"),D9:chartHouses(chart,"D9")},
   panchang,vara:vara?.available?{available:true,varaName:vara.varaName,localDate:vara.localDate,sunriseMs:vara.sunriseMs,model:"standard horizon, sea-level reference, native Astronomy Engine time model"}:{available:false},
   sripati:{method:bhava.method,houses:bhava.houses,placements:chart.graha.map(g=>({id:g.id,...sripatiPlacement(bhava,g.longitude)}))},
+  bhavaContext:analyzeBhavaContext(chart),
   classical:analyzeClassicalPlacements(chart),
   yogas:analyzeClassicalYogas(chart),
   kartari:analyzeKartari(chart),
