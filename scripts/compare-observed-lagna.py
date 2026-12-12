@@ -13,6 +13,7 @@ def summarize(values):
     ordered=sorted(abs(x) for x in values)
     return dict(medianArcsec=statistics.median(ordered),p95Arcsec=ordered[math.ceil(.95*len(ordered))-1],maxArcsec=ordered[-1])
 
+swe.set_sid_mode(swe.SIDM_LAHIRI)
 samples=json.load(open(sys.argv[1],encoding="utf-8"))
 assert len(samples)>=1200
 report=[]
@@ -27,6 +28,17 @@ for s in samples:
     rashi=int(expected//30)+1
     d9=int(expected*108/360)%12+1
     item=dict(utc=s["utc"],city=s["city"],group=s["group"],gast=diff(s["greenwichApparentSiderealDegrees"],gast),obliquity=diff(s["trueObliquityDegrees"],eps),lagna=diff(s["lagna"]["longitude"],expected),sameFrame=diff(s["lagna"]["longitude"],same_sidereal),rashiMatch=s["lagna"]["rashi"]==rashi,d9Match=s["lagna"]["navamshaRashi"]==d9)
+    # Swiss mean Lahiri evaluated at TT; add independent IAU 2000A
+    # nutation to match the shared core's effective true-equinox convention.
+    swiss_mean=swe.get_ayanamsa(2451545.+tt)
+    reference_nutation=math.degrees(erfa.nut06a(2451545.,tt)[0])
+    reference_ayanamsa=swiss_mean+reference_nutation
+    independent_sidereal=(ref-reference_ayanamsa)%360
+    item.update(meanAyanamsa=diff(s["meanAyanamsa"],swiss_mean),
+                effectiveAyanamsa=diff(s["ayanamsaDegrees"],reference_ayanamsa),
+                independentSiderealLagna=diff(s["lagna"]["longitude"],independent_sidereal),
+                independentRashiMatch=s["lagna"]["rashi"]==int(independent_sidereal//30)+1,
+                independentD9Match=s["lagna"]["navamshaRashi"]==int(independent_sidereal*108/360)%12+1)
     item["distanceToD9BoundaryArcsec"]=abs(expected*108/360-round(expected*108/360))*12000
     assert all(math.isfinite(item[k]) for k in ("gast","obliquity","lagna","sameFrame"))
     assert abs(item["sameFrame"])<.01, item
@@ -37,6 +49,19 @@ for group in sorted(set(r["group"] for r in report)):
     subset=[r for r in report if r["group"]==group]
     groups[group]=dict(samples=len(subset),lagna=summarize([r["lagna"] for r in subset]),rashiMismatches=sum(not r["rashiMatch"] for r in subset),d9Mismatches=sum(not r["d9Match"] for r in subset))
 summary["groups"]=groups
+# Deduplicate site repetitions when measuring the geocentric ayanamsa.
+unique=list({r["utc"]:r for r in report}.values())
+for k in ("meanAyanamsa","effectiveAyanamsa","independentSiderealLagna"):
+    assert all(math.isfinite(r[k]) for r in report)
+summary["ayanamsaAudit"]=dict(uniqueEpochs=len(unique),
+    reference="Swiss mean Lahiri at TT + ERFA IAU 2006/2000A nutation in longitude",
+    mean=summarize([r["meanAyanamsa"] for r in unique]),
+    effective=summarize([r["effectiveAyanamsa"] for r in unique]),
+    worstMean=max(unique,key=lambda r:abs(r["meanAyanamsa"])),
+    lagna=summarize([r["independentSiderealLagna"] for r in report]),
+    rashiMismatches=sum(not r["independentRashiMatch"] for r in report),
+    d9Mismatches=sum(not r["independentD9Match"] for r in report))
+summary["limitations"]="Geometry baseline shares ayanamsa; separate Lahiri comparison uses Swiss mean plus ERFA nutation. No independent planetary ephemeris or civil-clock certification."
 summary["boundaryDisagreements"]=[r for r in report if r["group"]=="boundary" and (not r["rashiMatch"] or not r["d9Match"])]
 # Regression guard on the original baseline only; boundary disagreements
 # must be visible, not suppressed or treated as an exact-crossing guarantee.
