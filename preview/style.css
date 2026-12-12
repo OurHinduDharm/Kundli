@@ -62,8 +62,8 @@ table{font-size:16px}
 @media print{.large-charts .chart-viewport svg{width:100%;min-width:0;max-width:400px}.chart-viewport{overflow:visible}#chart-zoom,#chart-zoom-note{display:none!important}}
 
 .birth-clock{min-width:0;display:grid;gap:6px}
-.birth-clock-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,auto);gap:8px}
-.birth-clock-row input,.birth-clock-row select{font-size:18px;width:100%;min-height:48px}
+.birth-clock-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:6px}
+.birth-clock-row select,.birth-seconds select{font-size:16px;width:100%;min-height:48px;padding:6px}.birth-clock-row label{min-width:0;font-size:14px}.birth-seconds{display:flex;align-items:center;justify-content:space-between;gap:8px}.birth-seconds select{width:92px}
 .birth-next-day{display:flex;align-items:flex-start;gap:10px;line-height:1.5;font-weight:500;min-height:44px;padding:8px 0;cursor:pointer}
 .birth-next-day input[type=checkbox]{appearance:auto;flex:none;min-height:0;width:22px;height:22px;padding:0;margin:1px 0 0;accent-color:#a8521a;cursor:pointer}
 .birth-next-day input:disabled{cursor:default}.birth-next-day input:disabled+span{color:#705b45;cursor:default}
