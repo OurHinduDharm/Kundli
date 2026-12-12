@@ -21,3 +21,12 @@ export function freeDashaPeriods(timeline,asOf){
  const overlaps=p=>p.endMs>start&&p.startMs<end;
  return timeline.periods.filter(overlaps).map(p=>({...p,antardashas:p.antardashas.filter(overlaps).map(a=>({...a,pratyantardashas:a.pratyantardashas.filter(overlaps)}))}));
 }
+
+// Nearest arcsecond within the already-selected rashi, never round across it.
+export function formatRashiDms(longitude){
+ if(!Number.isFinite(longitude)||longitude<0||longitude>=360)throw new RangeError("Invalid sidereal longitude");
+ const local=longitude-Math.floor(longitude/30)*30;
+ const seconds=Math.min(107999,Math.round(local*3600));
+ const degree=Math.floor(seconds/3600),minute=Math.floor(seconds%3600/60),second=seconds%60;
+ return degree+"°"+String(minute).padStart(2,"0")+"′"+String(second).padStart(2,"0")+"″";
+}
