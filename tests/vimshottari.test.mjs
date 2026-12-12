@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {LORDS,YEARS,lunarArcBalance,buildVimshottari,activeDasha} from "../src/vimshottari.mjs";
+import {LORDS,YEARS,lunarArcBalance,buildVimshottari,activeDasha,activeDashaPeriods} from "../src/vimshottari.mjs";
 const utc=new Date("2000-01-01T00:00:00Z"),day=86400000;
 const build=x=>buildVimshottari({utc,moonLongitude:0,yearDays:365.25,balanceMethod:"lunar-arc",...x});
 test("all 27 nakshatra boundaries and 120-year lord sequence",()=>{
@@ -48,4 +48,15 @@ test("incoming lord owns exact boundary; horizon excluded",()=>{
 });
 test("invalid or unspecified conventions and inputs rejected",()=>{
  for(const x of [{yearDays:undefined},{yearDays:0},{moonLongitude:360},{moonLongitude:-1},{balanceMethod:undefined},{balanceMethod:"nakshatra-time"},{elapsedFraction:0.2},{utc:new Date(NaN)}])assert.throws(()=>build(x));
+});
+
+test("active interval lookup preserves clipped birth start and exact subperiod boundaries",()=>{
+ const t=build({moonLongitude:20}),m=t.periods[0],a=m.antardashas[0];
+ const initial=activeDashaPeriods(t,utc);
+ assert.equal(initial.mahadasha,m);assert.equal(initial.antardasha,a);
+ assert.equal(initial.asOfMs,+utc);
+ assert.equal(activeDashaPeriods(t,new Date(a.endMs-1)).antardasha,a);
+ assert.equal(activeDashaPeriods(t,new Date(a.endMs)).antardasha,m.antardashas[1]);
+ assert.equal(activeDashaPeriods(t,new Date(+utc-1)),null);
+ assert.equal(activeDashaPeriods(t,new Date(t.horizonMs)),null);
 });
