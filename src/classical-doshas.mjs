@@ -32,10 +32,9 @@ export function analyzeClassicalDoshas(chart){
   scope:"पाराशरी नियम में लग्न से पाँच भाव और शुभ दृष्टि/युति का अपवाद है। छह भावों की प्रचलित प्रारम्भिक जाँच अलग है; उसका पूर्ण परिहार या विवाह-मिलान अभी नहीं किया गया है।"
  };
  // 83.20: Saturn's navamsha, not merely any malefic navamsha.
- const q=Math.floor(sun.longitude*108/360);
- const n=Math.floor(q/4)+1,p=q%4+1;
- // Derive the navamsha from the already validated unrounded lunar sector.
- if(sun.nakshatra!==n||sun.pada!==p||sun.navamshaRashi!==navamshaRashi(n,p))throw new RangeError("Inconsistent Sun navamsha");
+ const n=sun.nakshatra,p=sun.pada,q=(n-1)*4+p-1;
+ // Retain the shared engine sector; check its exact half-open interval.
+ if(sun.navamshaRashi!==navamshaRashi(n,p)||sun.longitude<q*360/108||sun.longitude>=(q+1)*360/108)throw new RangeError("Inconsistent Sun navamsha");
  const maleficsIn=r=>planets.filter(g=>g.rashi===r&&nature(g)==="malefic").map(g=>g.id);
  const uncertainIn=r=>planets.filter(g=>g.rashi===r&&nature(g)==="uncertain").map(g=>g.id);
  const occupancy=r=>({rashi:r,malefics:maleficsIn(r),uncertain:uncertainIn(r)});
