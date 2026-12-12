@@ -68,7 +68,7 @@ try{
     })};
   });
   assert.equal(metrics.count,9,id+" grahas");
-  assert.ok(metrics.minSize>=11,id+" legible rendered graha size");
+  assert.ok(metrics.minSize>=13,id+" legible rendered graha size");
   assert.ok(metrics.bold,id+" stronger text weight");
   assert.ok(metrics.noOverlap,id+" text stays separated");
  }
@@ -92,6 +92,29 @@ try{
  await page.locator("#chart-style").selectOption("north");
  assert.deepEqual(await snapshot("d1"),north[0]);
  assert.deepEqual(await snapshot("d9"),north[1]);
+ // Check actual rendered font size at common small phone widths.
+ for(const width of [320,360,412]){
+  await page.setViewportSize({width,height:800});
+  for(const style of ["north","south"]){
+   await page.locator("#chart-style").selectOption(style);
+   for(const id of ["d1","d9"]){
+    const size=await page.locator("#"+id+" svg").evaluate(s=>Math.min(...[...s.querySelectorAll("[data-graha-label]")].map(e=>parseFloat(getComputedStyle(e).fontSize)*s.getBoundingClientRect().width/400)));
+    assert.ok(size>=12,width+"px "+style+" "+id+" glyph size "+size);
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"small phone overflow "+width+" "+style);
+  }
+ }
+ await page.setViewportSize({width:360,height:800});
+ await page.locator("#chart-style").selectOption("north");
+ await page.locator("#chart-zoom").click();
+ assert.equal(await page.locator("#chart-zoom").getAttribute("aria-pressed"),"true");
+ assert.ok(await page.locator("#chart-zoom-note").isVisible());
+ assert.ok(await page.locator("#d1").evaluate(e=>e.scrollWidth>e.clientWidth));
+ assert.ok(await page.locator("#d1 svg").evaluate(s=>Math.min(...[...s.querySelectorAll("[data-graha-label]")].map(e=>parseFloat(getComputedStyle(e).fontSize)*s.getBoundingClientRect().width/400)))>=23);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"large chart scroll stays inside panel");
+ assert.ok(await page.locator("#grahas").evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=16);
+ await page.locator("#chart-zoom").click();
+ assert.equal(await page.locator("#chart-zoom").getAttribute("aria-pressed"),"false");
  await page.locator("#birth-panchang-run").click();
  assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म तिथि","नक्षत्र","योग","करण"]);
  assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[2],(await page.locator("#birth-identity dd").allTextContents())[2]);
