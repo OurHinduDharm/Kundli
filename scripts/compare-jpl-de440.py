@@ -22,16 +22,19 @@ swe.set_sid_mode(swe.SIDM_LAHIRI)
 bodies={"Sun":10,"Moon":301,"Mercury":199,"Venus":299,"Mars":4,"Jupiter":5,"Saturn":6}
 earth=eph[399]
 rows=[]
+limb_rows=[]
 def diff(a,b):return ((a-b+180)%360-180)*3600
 for s in unique:
     tt=s["ttDaysSinceJ2000"]
     t=ts.tt_jd(2451545.,tt)
     aya=swe.get_ayanamsa(2451545.+tt)+math.degrees(erfa.nut06a(2451545.,tt)[0])
     observer=earth.at(t)
+    reference_angles={}
     for name,target in bodies.items():
         lat,lon,distance=observer.observe(eph[target]).apparent().frame_latlon(ecliptic_frame)
         tropical=lon.degrees%360
         sidereal=(tropical-aya)%360
+        reference_angles[name]=(tropical,sidereal)
         p=s["positions"][name]
         q=int(sidereal*108/360)
         row=dict(utc=s["utc"],body=name,naifId=target,tropicalErrorArcsec=diff(p["tropical"],tropical),
@@ -40,6 +43,12 @@ for s in unique:
             distanceToPadaBoundaryArcsec=abs(sidereal*108/360-round(sidereal*108/360))*12000)
         assert math.isfinite(row["tropicalErrorArcsec"]) and math.isfinite(row["siderealErrorArcsec"])
         rows.append(row)
+    sun,moon=reference_angles["Sun"],reference_angles["Moon"]
+    elongation=(moon[0]-sun[0])%360
+    q=int(moon[1]*108/360)
+    ref=dict(tithi=int(elongation/12)+1,karanaIndex=int(elongation/6)+1,nakshatra=q//4+1,pada=q%4+1,yoga=int(((sun[1]+moon[1])%360)*27/360)+1)
+    actual={k:s["birthPanchang"][k] for k in ref}
+    limb_rows.append(dict(utc=s["utc"],reference=ref,actual=actual,mismatches=[k for k in ref if ref[k]!=actual[k]]))
 def summarize(rr):
     errors=sorted(abs(r["siderealErrorArcsec"]) for r in rr)
     return dict(samples=len(rr),maxTropicalArcsec=max(abs(r["tropicalErrorArcsec"]) for r in rr),
@@ -53,7 +62,8 @@ summary=dict(source="NASA NAIF DE440s",kernelSha256=sha,kernelBytes=kernel.stat(
     reference="Earth-centre apparent ecliptic/equinox of date; independent Swiss mean Lahiri + ERFA nutation",
     bodies={name:summarize([r for r in rows if r["body"]==name]) for name in bodies},
     limitations="Shared TT input; Skyfield apparent reduction; Mars/Jupiter/Saturn system barycentres, not separate planet centres. Lunar nodes, stations, speeds, future births and exact transitions require separate tests.")
+summary["birthPanchang"]=dict(samples=len(limb_rows),mismatches={k:sum(k in r["mismatches"] for r in limb_rows) for k in ("tithi","karanaIndex","nakshatra","pada","yoga")},limitations="Independent DE440s angular sectors at shared TT; sunrise vara not included.")
 assert len(rows)==7*len(unique)
 print(json.dumps(summary,indent=2))
-Path(report_path).write_text(json.dumps(dict(summary=summary,records=rows),indent=2),encoding="utf-8")
+Path(report_path).write_text(json.dumps(dict(summary=summary,records=rows,birthPanchang=limb_rows),indent=2),encoding="utf-8")
 eph.close()
