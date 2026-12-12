@@ -44,6 +44,17 @@ export function normalizeBirthEntry({date,time,notation="civil"}){
  nominal({year:next.getUTCFullYear(),month:next.getUTCMonth()+1,day:next.getUTCDate(),hour,minute,second});
  return {date:resultDate,time:resultTime,notation,enteredDate:date,enteredTime:time.trim()};
 }
+// Single 12-hour UI entry. Rollover is an explicit AM-only choice.
+export function normalizeBirthClock({date,time,period,nextDay=false}){
+ if(!["AM","PM"].includes(period)||typeof nextDay!=="boolean")throw new RangeError("AM या PM चुनें।");
+ if(nextDay&&period!=="AM")throw new RangeError("अगली दिनांक का विकल्प केवल AM के लिए है।");
+ const m=typeof time==="string"?/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim()):null;
+ if(!m||Number(m[1])<1||Number(m[1])>12||Number(m[2])>59||Number(m[3]??0)>59)throw new RangeError("समय 1:00 से 12:59 के बीच HH:mm या HH:mm:ss में भरें।");
+ const raw=time.trim(),hour=Number(m[1])%12+(period==="PM"?12:0);
+ const civil=String(hour).padStart(2,"0")+":"+m[2]+":"+(m[3]??"00");
+ const entry=normalizeBirthEntry({date,time:nextDay?raw:civil,notation:nextDay?"next-morning":"civil"});
+ return {...entry,enteredTime:raw,period,nextDay};
+}
 export function resolveBirthTime({date,time,timeZone}){
   if(typeof date!=='string'||typeof time!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))
     throw new TypeError('Use YYYY-MM-DD and HH:mm[:ss]');
