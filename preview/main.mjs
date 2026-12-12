@@ -146,7 +146,7 @@ $("classical-yogas-run").addEventListener("click",()=>{
    for(const v of entries){
     const d=el("details"),summary=el("summary",v.name);d.append(summary,el("p",v.meaning+"।"));
     const e=v.evidence;
-    const reason=v.group==="mahapurusha"?v.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में "+(e.exalted?"उच्च राशि":"स्वराशि")+" में "+lordLabels[e.graha]:"गुरु से चन्द्रमा "+e.moonFromJupiter+"वें भाव में।";
+    const reason=v.group==="mahapurusha"?v.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में "+(e.exalted?"उच्च राशि":"स्वराशि")+" में "+lordLabels[e.graha]:v.group==="lunar"?["चन्द्र से द्वितीय: "+(e.second.map(id=>lordLabels[id]).join(", ")||"कोई पात्र ग्रह नहीं"),"चन्द्र से द्वादश: "+(e.twelfth.map(id=>lordLabels[id]).join(", ")||"कोई पात्र ग्रह नहीं")].join("। ")+"।":"गुरु से चन्द्रमा "+e.moonFromJupiter+"वें भाव में।";
     d.append(el("p",reason),el("p",v.scope),el("p","प्रमाण: "+v.source));section.append(d);
    }
    out.append(section);
@@ -157,8 +157,14 @@ $("classical-yogas-run").addEventListener("click",()=>{
    for(const v of cancelled){const d=el("details");d.append(el("summary",v.name+" — नहीं बनता"),el("p",v.exception),el("p","प्रमाण: "+v.source));section.append(d);}
    out.append(section);
   }
+  const uncertain=applicable.filter(v=>v.status==="indeterminate");
+  if(uncertain.length){
+   const section=el("section");section.className="yoga-group";section.append(el("h4","मतभेद"));
+   for(const v of uncertain){const d=el("details");d.append(el("summary",v.name+" — मतभेद"),el("p",v.review),el("p","प्रमाण: "+v.source));section.append(d);}
+   out.append(section);
+  }
   if(!applicable.length)out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
-  $("classical-yogas-status").textContent="फलदीपिका के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
+  $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
  }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
 });
 $("graha-classical-run").addEventListener("click",()=>{
