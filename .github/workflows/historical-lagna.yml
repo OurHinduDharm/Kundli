@@ -6,6 +6,7 @@ on:
       - 'scripts/lagna-observed-samples.mjs'
       - 'scripts/compare-observed-lagna.py'
       - 'scripts/compare-nakshatra-time.py'
+      - 'scripts/compare-jpl-de440.py'
       - 'scripts/audit-pre1972-time.mjs'
       - 'scripts/compare-pre1972-time.py'
       - 'scripts/audit-historical-delta-t.mjs'
@@ -17,7 +18,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,6 +57,11 @@ jobs:
           python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
       - name: Compare birth nakshatra crossing and elapsed fraction
         run: python scripts/compare-nakshatra-time.py "$RUNNER_TEMP/lagna-samples.json.dasha.json" "$RUNNER_TEMP/nakshatra-time-report.json"
+      - name: Compare numerical JPL DE440s ephemeris (research only)
+        run: |
+          python -m pip install 'skyfield==1.49' 'jplephem==2.22' 'sgp4==2.23'
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 --proto '=https' --proto-redir '=https' https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp -o "$RUNNER_TEMP/de440s.bsp"
+          python scripts/compare-jpl-de440.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/de440s.bsp" "$RUNNER_TEMP/jpl-de440-report.json"
       - uses: actions/upload-artifact@v4
         with:
           name: historical-lagna-audit
@@ -64,4 +70,5 @@ jobs:
             ${{ runner.temp }}/lagna-report.json
             ${{ runner.temp }}/historical-delta-t-report.json
             ${{ runner.temp }}/nakshatra-time-report.json
+            ${{ runner.temp }}/jpl-de440-report.json
           retention-days: 30
