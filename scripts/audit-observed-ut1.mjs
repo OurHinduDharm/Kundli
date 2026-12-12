@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {parseC04Daily,createObservedUt1Provider} from "../src/observed-ut1.mjs";
+import {encodeDailyDut1,decodeDailyDut1} from "../src/compact-dut1.mjs";
 import {LEAP_HISTORY} from "../src/time-scales.mjs";
 
-const [file,source]=process.argv.slice(2);
+const [file,source,compactOutput]=process.argv.slice(2);
 if(!file||!source)throw new Error("Usage: node scripts/audit-observed-ut1.mjs FILE SOURCE");
 const bytes=readFileSync(file);
 const sha256=createHash("sha256").update(bytes).digest("hex");
@@ -42,4 +43,8 @@ for(const entry of LEAP_HISTORY.slice(1)){
 }
 assert.equal(leaps.length,27);
 assert.throws(()=>provider.at(new Date(Date.parse(provider.lastUtc)+1)));
-console.log(JSON.stringify({source,sha256,bytes:bytes.length,observedRows:rows.length,firstUtc:provider.firstUtc,lastUtc:provider.lastUtc,maxAbsDut1,maxDailyDeltaTChange,leapBoundaries:leaps,limitations:"Source ingestion and continuity sanity checks only; not independent lagna or subdaily precision validation."},null,2));
+const compact=encodeDailyDut1(rows);
+assert.deepEqual(decodeDailyDut1(compact),rows,"Lossless source round-trip");
+const compactSha256=createHash("sha256").update(compact).digest("hex");
+if(compactOutput)writeFileSync(compactOutput,compact);
+console.log(JSON.stringify({source,sha256,compactBytes:compact.byteLength,compactSha256,compactFormat:"OHD1 daily DUT1 signed 1e-7 seconds",bytes:bytes.length,observedRows:rows.length,firstUtc:provider.firstUtc,lastUtc:provider.lastUtc,maxAbsDut1,maxDailyDeltaTChange,leapBoundaries:leaps,limitations:"Source ingestion and continuity sanity checks only; not independent lagna or subdaily precision validation."},null,2));
