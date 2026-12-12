@@ -21,7 +21,12 @@ jobs:
           for file in annual-tara-place-search.mjs annual-tara-locations.mjs data/tara-india-places.json research/drik-ganita-time-separation.mjs; do
             curl --fail --location --retry 3 "$base/$file" -o ".provider/$file"
           done
-      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --outfile=preview/bundle.js
+      - name: Audit and embed compact IERS observed UT1 snapshot
+        run: |
+          source=https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$source" -o "$RUNNER_TEMP/iers-c04.txt"
+          node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" "$source" .provider/data/observed-dut1.bin > .provider/data/observed-dut1.json
+      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --loader:.bin=binary --outfile=preview/bundle.js
       - run: node tests/browser-preview.mjs
       - uses: actions/upload-artifact@v4
         with:
