@@ -29,9 +29,16 @@ function draw(target,chart,kind){
   const [x,y]=HOUSE_CENTERS[h.house-1];
   const group=svg("g",{"data-house":h.house,"data-rashi":h.rashi});
   group.append(svg("title",{},`भाव ${h.house}, ${h.rashiName}: ${h.grahas.map(g=>g.name).join(", ")||"कोई ग्रह नहीं"}`));
-  group.append(svg("text",{x,y:y-12,"text-anchor":"middle","font-size":14,fill:"#9b4d1a","font-weight":700},(h.house===1?"ल ":"")+h.rashi));
-  for(let i=0;i<h.grahas.length;i+=3){
-   group.append(svg("text",{x,y:y+3+Math.floor(i/3)*13,"text-anchor":"middle","font-size":11,fill:"#38281b"},h.grahas.slice(i,i+3).map(g=>g.short).join(" ")));
+  // Use larger, medium-bold Devanagari labels; keep crowded triangles readable.
+  const side=x===33||x===367, top=y===33, bottom=y===367;
+  const perRow=side?2:3, count=h.grahas.length;
+  const rows=Math.ceil(count/perRow), font=count>4?17:20, step=count>4?19:24;
+  const signY=rows===0?y:(top?(rows>=3?15:19):bottom?(rows>=3?337:rows===2?350:355):y-12-Math.max(0,rows-1)*step/2);
+  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":15,fill:"#9b4d1a","font-weight":700},(h.house===1?"ल ":"")+h.rashi));
+  for(let i=0;i<count;i+=perRow){
+   const row=Math.floor(i/perRow);
+   const baseline=signY+(rows>=3?20:23)+row*step;
+   group.append(svg("text",{x,y:baseline,"data-graha-label":"","text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b"},h.grahas.slice(i,i+perRow).map(g=>g.short).join(" ")));
   }
   s.append(group);
  }
@@ -39,7 +46,13 @@ function draw(target,chart,kind){
 }
 function render(chart){
  draw($("d1"),chart,"D1");draw($("d9"),chart,"D9");
- $("summary").textContent=[$("place").value.trim(), "लग्न: "+RASHI[chart.lagna.rashi-1],"नवांश लग्न: "+RASHI[chart.lagna.navamshaRashi-1]].filter(Boolean).join(" • ");
+ const moon=chart.graha.find(g=>g.id==="Moon");
+ $("summary").textContent=$("place").value.trim()||"चयनित जन्मस्थान";
+ const identity=[["लग्न",RASHI[chart.lagna.rashi-1]],["जन्म राशि",moon.rashiName],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],["नवांश लग्न",RASHI[chart.lagna.navamshaRashi-1]]];
+ $("birth-identity").replaceChildren(...identity.map(([label,value])=>{
+  const item=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+  dt.textContent=label;dd.textContent=value;item.append(dt,dd);return item;
+ }));
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
   for(const v of [g.name,g.rashiName,g.longitude.toFixed(4),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
@@ -108,7 +121,7 @@ $("dasha-run").addEventListener("click",()=>{
 function clearResults(){
  current=null;resetFeature("sensitivity");resetFeature("dasha");
  $("results").hidden=true;
- for(const id of ["d1","d9","grahas","details","summary"])$(id).replaceChildren();
+ for(const id of ["d1","d9","grahas","details","summary","birth-identity"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
