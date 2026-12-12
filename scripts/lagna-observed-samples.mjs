@@ -2,16 +2,18 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {createObservedUt1Provider,parseC04Daily} from "../src/observed-ut1.mjs";
 import {createHistoricalUt1Provider} from "../src/pre1972-time.mjs";
+import {parseHistoricalDeltaT,createHistoricalDeltaTProvider} from "../src/historical-delta-t.mjs";
 import {LEAP_HISTORY} from "../src/time-scales.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 const require=createRequire(import.meta.url);
 const astronomy=require("astronomy-engine"),panchang=require("@ishubhamx/panchangam-js");
-const [input,output]=process.argv.slice(2);
-if(!input||!output)throw new Error("Usage: node scripts/lagna-observed-samples.mjs C04_FILE OUTPUT");
+const [input,output,deltaFile]=process.argv.slice(2);
+if(!input||!output||!deltaFile)throw new Error("Usage: node scripts/lagna-observed-samples.mjs C04_FILE OUTPUT HISTORIC_DELTAT");
 const observed=createObservedUt1Provider(parseC04Daily(readFileSync(input,"utf8")),{source:"IERS observed C04"});
 const historical=createHistoricalUt1Provider(parseC04Daily(readFileSync(input,"utf8"),{firstYear:1962,lastYear:1972}).filter(r=>r.mjd<=41317),{source:"IERS C04 historical + USNO drift"});
-const timeAt=utc=>+utc<Date.UTC(1972,0,1)?historical.at(utc):observed.at(utc);
+const reconstructed=createHistoricalDeltaTProvider(parseHistoricalDeltaT(readFileSync(deltaFile,"utf8")),{source:"USNO historical Delta T reconstruction"});
+const timeAt=utc=>+utc<Date.UTC(1962,0,1)?reconstructed.at(utc):+utc<Date.UTC(1972,0,1)?historical.at(utc):observed.at(utc);
 const core=createSphutaCore(astronomy,panchang);
 const calculate=createChartEngine({astronomy,core});
 const cities=[
@@ -73,5 +75,10 @@ for(const y of [1972,1990,2000,2026]){
 // Preserve original baseline and independently group pre-1972 actual charts.
 for(let y=1962;y<=1971;y++)for(const m of [0,3,6,9])for(const h of [0,12])
  for(const city of cities)sample(Date.UTC(y,m,1,h,17,23),city,"pre1972");
+// Older civil-time labels use reconstructed Delta T; independently compare
+// frame and ephemeris at the same supplied TT/UT1, not an independent clock.
+for(const y of [...Array.from({length:13},(_,i)=>1900+5*i),1961])
+ for(const m of [0,3,6,9])for(const h of [0,12])
+  for(const city of cities)sample(Date.UTC(y,m,1,h,17,23),city,"reconstructed");
 writeFileSync(output,JSON.stringify(samples));
 console.log("Actual chart-engine samples:",samples.length);
