@@ -7,6 +7,7 @@ on:
       - 'scripts/compare-observed-lagna.py'
       - 'scripts/compare-nakshatra-time.py'
       - 'scripts/compare-jpl-de440.py'
+      - 'scripts/compare-sripati.py'
       - 'scripts/audit-pre1972-time.mjs'
       - 'scripts/compare-pre1972-time.py'
       - 'scripts/audit-historical-delta-t.mjs'
@@ -55,6 +56,8 @@ jobs:
         run: |
           node scripts/lagna-observed-samples.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/historic-deltat.data"
           python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
+      - name: Compare independent Sripati bhava geometry
+        run: python scripts/compare-sripati.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/sripati-report.json"
       - name: Compare birth nakshatra crossing and elapsed fraction
         run: python scripts/compare-nakshatra-time.py "$RUNNER_TEMP/lagna-samples.json.dasha.json" "$RUNNER_TEMP/nakshatra-time-report.json"
       - name: Compare numerical JPL DE440s ephemeris (research only)
@@ -71,4 +74,5 @@ jobs:
             ${{ runner.temp }}/historical-delta-t-report.json
             ${{ runner.temp }}/nakshatra-time-report.json
             ${{ runner.temp }}/jpl-de440-report.json
+            ${{ runner.temp }}/sripati-report.json
           retention-days: 30
