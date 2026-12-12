@@ -6,7 +6,7 @@ import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
-import {chartHouses,HOUSE_CENTERS,SHORT} from "../src/chart-layout.mjs";
+import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
@@ -55,8 +55,35 @@ function draw(target,chart,kind,houses=chartHouses(chart,kind)){
  }
  target.replaceChildren(s);
 }
+function drawSouth(target,chart,kind){
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":kind==="D1"?"दक्षिण भारतीय जन्म कुण्डली":"दक्षिण भारतीय नवांश कुण्डली"});
+ s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
+ s.append(svg("rect",{x:100,y:100,width:200,height:200,fill:"#fffdf7",stroke:"#a8521a"}));
+ s.append(svg("text",{x:200,y:190,"text-anchor":"middle","font-size":20,"font-weight":700,fill:"#803614"},kind==="D1"?"जन्म कुण्डली":"नवांश कुण्डली"));
+ s.append(svg("text",{x:200,y:216,"text-anchor":"middle","font-size":16,fill:"#705b45"},kind));
+ for(const h of southChartSigns(chart,kind)){
+  const [col,r]=h.cell,x=col*100,y=r*100;
+  const g=svg("g",{"data-house":h.house,"data-rashi":h.rashi,"data-cell":h.cell.join(",")});
+  g.append(svg("title",{},h.rashiName+" · भाव "+h.house+": "+(h.grahas.map(p=>p.name).join(", ")||"कोई ग्रह नहीं")));
+  g.append(svg("rect",{x:x+1,y:y+1,width:98,height:98,fill:h.house===1?"#f8e4be":"#fff9ee",stroke:"#a8521a","stroke-width":1}));
+  g.append(svg("text",{x:x+7,y:y+18,"font-size":15,"font-weight":700,fill:"#9b4d1a","data-rashi-label":""},String(h.rashi)));
+  if(h.house===1)g.append(svg("text",{x:x+91,y:y+18,"text-anchor":"end","font-size":15,"font-weight":700,fill:"#803614","data-asc-label":""},"ल"));
+  const count=h.grahas.length,perRow=3,font=count>6?17:20;
+  for(let i=0;i<count;i+=perRow){
+   g.append(svg("text",{x:x+50,y:y+43+Math.floor(i/perRow)*23,"text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b","data-graha-label":""},h.grahas.slice(i,i+perRow).map(p=>p.short).join(" ")));
+  }
+  s.append(g);
+ }
+ target.replaceChildren(s);
+}
+function renderChartStyle(chart){
+ const south=$("chart-style").value==="south",drawChart=south?drawSouth:draw;
+ drawChart($("d1"),chart,"D1");drawChart($("d9"),chart,"D9");
+ $("chart-style-note").textContent=south?"राशियों के स्थान स्थिर हैं; ल = लग्न।":"भावों के स्थान स्थिर हैं; अंक राशि संख्या हैं।";
+}
+$("chart-style").addEventListener("change",()=>{if(current)renderChartStyle(current.chart);});
 function render(chart){
- draw($("d1"),chart,"D1");draw($("d9"),chart,"D9");
+ renderChartStyle(chart);
  const moon=chart.graha.find(g=>g.id==="Moon");
  $("summary").textContent=$("place").value.trim()||"चयनित जन्मस्थान";
  const identity=[["लग्न",RASHI[chart.lagna.rashi-1]],["जन्म राशि",moon.rashiName],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],["नवांश लग्न",RASHI[chart.lagna.navamshaRashi-1]]];
