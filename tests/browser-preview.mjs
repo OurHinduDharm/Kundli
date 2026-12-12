@@ -229,6 +229,13 @@ try{
  await page.locator("#fold").selectOption("1");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ assert.match(await page.locator("#lagna-degree").textContent(),/लग्न स्फुट: \d+\.\d{4}°/);
+ await page.locator("#clear-birth").click();
+ assert.equal(await page.locator("#results").isVisible(),false);
+ for(const id of ["date","time","place","lat","lon"])assert.equal(await page.locator("#"+id).inputValue(),"");
+ assert.equal(await page.locator("#lagna-degree").textContent(),"");
+ assert.equal(await page.locator("#fold-label").isVisible(),false);
+ assert.equal(await page.locator("#birth-identity dd").count(),0);
  assert.deepEqual(external,[]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
