@@ -7,7 +7,7 @@ import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
 import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
-import {buildVimshottari} from "../src/vimshottari.mjs";
+import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
 import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
 import cityIndex from "../.provider/data/tara-india-places.json";
@@ -113,6 +113,19 @@ $("dasha-run").addEventListener("click",()=>{
   const fmt=ms=>new Date(ms).toISOString().slice(0,10).split("-").reverse().join("-");
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" मॉडल वर्ष";
   const out=$("dasha-output");
+  const asOf=new Date(),active=activeDashaPeriods(r,asOf);
+  const activeCard=el("section");activeCard.className="active-dasha";
+  activeCard.setAttribute("aria-label","वर्तमान दशा");
+  activeCard.append(el("h4","वर्तमान दशा"),el("p","गणना दिनांक (UTC): "+fmt(+asOf)));
+  if(active){
+   const grid=el("div");grid.className="active-dasha-grid";
+   for(const [label,period] of [["महादशा",active.mahadasha],["अन्तर्दशा",active.antardasha]]){
+    const item=el("div");item.append(el("span",label),el("strong",lordLabels[period.lord]),el("small",fmt(period.startMs)+" से "+fmt(period.endMs)));
+    grid.append(item);
+   }
+   activeCard.append(grid,el("p","अवधि जन्म से प्रदर्शित मॉडल तिथियों के अनुसार है।"));
+  }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
+  out.append(activeCard);
   if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
   for(const p of r.periods){
    const d=el("details");d.className="dasha-period";
