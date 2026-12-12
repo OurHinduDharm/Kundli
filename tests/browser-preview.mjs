@@ -203,6 +203,10 @@ try{
  assert.match(await page.locator("#dosha-output").textContent(),/माङ्गलिक दोष/);
  assert.match(await page.locator("#dosha-output").textContent(),/पितृदोष/);
  for(const d of await page.locator("#dosha-output details").all())assert.equal(await d.getAttribute("open"),null);
+ assert.equal(await page.locator("#bhava-context-output").textContent(),"");
+ await page.locator("#bhava-context-run").click();
+ assert.equal(await page.locator("#bhava-context-output h4").count(),4);
+ assert.match(await page.locator("#bhava-context-status").textContent(),/पाराशरी भाव-विवेक/);
  await page.locator("#classical-yogas-run").click();
  assert.match(await page.locator("#classical-yogas-status").textContent(),/फलदीपिका/);
  assert.ok((await page.locator("#classical-yogas-output").textContent()).length>0);
@@ -253,6 +257,8 @@ try{
  assert.equal(data.houses.D9.length,12);
  assert.equal(data.sripati.placements.length,9);
  assert.equal(data.yogas.rules.length,11);
+ assert.equal(data.bhavaContext.houses.length,12);
+ assert.equal(data.bhavaContext.houses.flatMap(h=>h.occupants).length,9);
  assert.equal(data.doshas.pitri.rules.length,2);
  assert.equal(data.doshas.mangala.popularScreen.length,3);
  assert.equal(data.doshas.pitri.coverage,"partial");
