@@ -1,0 +1,11 @@
+# First classical yoga rule catalogue — draft
+
+Source: Mantresvara, Phaladeepika chapter 6, V. Subrahmanya Sastri edition/translation (1950), https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621578.html . Sanskrit of verse 14 cross-checked at https://www.siva.sh/phaladeepika/6/14 . Online transcription/translation and numbering are edition-dependent. No unverified Sanskrit quotations.
+
+- 6.1–4: Ruchaka (Mars), Bhadra (Mercury), Hamsa (Jupiter), Malavya (Venus), Shasha (Saturn), own/exaltation sign in a kendra. Verse 4 explicitly allows reckoning from Moon too. Report both bases on one result; do not duplicate the yoga. Sign-based rule is not full assessment of strength or an unconditional prediction; further context and other textual variants remain to be reviewed.
+- 6.14,16: Kesari, Moon in a kendra from Jupiter. Use this precise name/definition rather than silently treating it as all Gajakesari definitions.
+- 6.14,17: Sakata, Moon sixth, eighth or twelfth from Jupiter; if Moon is in a kendra from lagna the rule explicitly excludes Sakata. Show as excluded, not an adverse present yoga. Traditional interpretation is fluctuation of circumstances, not a guaranteed life or financial outcome.
+
+Use D1 whole-sign relative counts. Seven classical grahas required; no node-based extension, fabricated strength, or generic cancellation. These are the first seven named definitions, not an exhaustive chart judgment. User-facing summaries are short paraphrases of traditional indications, not scientific predictions. Present applicable formations and explicit exceptions only, details collapsed, no automatic negative life verdict. Next research: lunar yoga variants (Kemadruma exceptions especially), natural benefic/malefic classification and mixed kartari conditions, then contextual strength/bhanga. Do not prematurely equate presence of any yoga with its full traditional effects.
+
+Tests enumerate 5 × 12³ Mahapurusha parameter cases and 12³ joint Kesari/Sakata cases, all reference-frame choices, exact exception status, invalid input and immutability. Browser tests cover lazy output, hidden detail, no changes to graha data and stale result clearing. No Panchang changes, payment or additional dependency.
