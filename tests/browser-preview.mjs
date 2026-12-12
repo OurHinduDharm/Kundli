@@ -87,6 +87,24 @@ try{
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
+ // Basic export is browser-local; never request payment or an external report.
+ assert.equal(await page.locator("#print-kundli").isVisible(),true);
+ assert.equal(await page.locator("#print-metadata").isVisible(),false);
+ await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
+ await page.locator("#print-kundli").click();
+ assert.equal(await page.evaluate(()=>window.__printCalls),1);
+ await page.emulateMedia({media:"print"});
+ assert.equal(await page.locator("#print-metadata").isVisible(),true);
+ assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
+ assert.equal(await page.locator("#birth-form").isVisible(),false);
+ assert.equal(await page.locator("#print-kundli").isVisible(),false);
+ assert.equal(await page.locator("#d1 svg").isVisible(),true);
+ assert.equal(await page.locator("#d9 svg").isVisible(),true);
+ assert.equal(await page.locator("#grahas tr:visible").count(),9);
+ assert.equal(await page.locator("#results>.feature:visible").count(),0);
+ await page.emulateMedia({media:"screen"});
+ assert.equal(await page.locator("#print-metadata").isVisible(),false);
+
  const identity=page.locator("#birth-identity");
  assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न"]);
  const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
@@ -337,6 +355,9 @@ try{
  const before=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.offsetHeight);
  await frame.locator('button[type="submit"]').click();
  await frame.locator("#results").waitFor({state:"visible"});
+ assert.equal(await frame.locator("#print-kundli").isVisible(),false);
+ assert.equal(await frame.locator("#print-embed-note").isVisible(),true);
+
  await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
  const after=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height);
  await embed.evaluate(()=>window.postMessage({type:"ohd-kundli-height",height:9999},"*"));
