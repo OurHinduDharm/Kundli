@@ -18,7 +18,7 @@ import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
-import {formatLongitude,formatDashaTime} from "./display.mjs";
+import {formatLongitude,formatDashaTime,freeDashaPeriods} from "./display.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
 import {dashaDevotionalChoices} from "../src/dasha-devotion.mjs";
@@ -477,7 +477,9 @@ $("dasha-run").addEventListener("click",()=>{
   }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
   out.append(activeCard);
   if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
-  for(const p of r.periods){
+  const freePeriods=freeDashaPeriods(r,asOf);
+  if(freePeriods.length)out.append(el("h4","वर्तमान एवं आगामी 365 दिनों की दशाएँ"));
+  for(const p of freePeriods){
    const d=el("details");d.className="dasha-period";
    d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs).slice(0,10)+" से "+fmt(p.endMs).slice(0,10)),el("p",fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ","समाप्ति"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
    // Render third-level tables only when requested.
@@ -493,6 +495,7 @@ $("dasha-run").addEventListener("click",()=>{
    d.append(picker);
    out.append(d);
   }
+  if(freePeriods.length)out.append(el("p","इस संक्षिप्त सारणी में केवल वर्तमान और अगले 365 दिनों में लागू दशाएँ हैं। उनकी वास्तविक आरम्भ और समाप्ति तिथियाँ दिखाई गई हैं।"));
  }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
 });
 
