@@ -91,6 +91,30 @@ try{
  await page.locator("#fold").selectOption("1");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ // Local calendar dates can fall one day outside the supported UTC range.
+ await page.locator("#example").click();
+ await page.locator("#date").fill("2026-12-13");
+ await page.locator("#time").fill("05:29:00");
+ await page.locator('button[type="submit"]').click();
+ assert.match(await page.locator("#details").textContent(),/2026-12-12T23:59:00/);
+ await page.locator("#sensitivity-radius").selectOption("5");
+ await page.locator("#sensitivity-run").click();
+ assert.match(await page.locator("#sensitivity-status").textContent(),/11 में से 6/);
+ assert.doesNotMatch(await page.locator("#sensitivity-output").textContent(),/नमूनों में परिवर्तन नहीं/);
+ await page.locator("#time").fill("05:30:00");
+ await page.locator('button[type="submit"]').click();
+ assert.equal(await page.locator("#results").isVisible(),false);
+ assert.match(await page.locator("#status").textContent(),/UTC/);
+
+ await page.locator("#date").fill("2016-12-31");
+ await page.locator("#time").fill("19:00:00");
+ await page.locator("#place").fill("A".repeat(100));
+ await page.locator("#zone").fill("America/New_York");
+ await page.locator("#lat").fill("40.7");
+ await page.locator("#lon").fill("-74");
+ await page.locator('button[type="submit"]').click();
+ assert.match(await page.locator("#details").textContent(),/2017-01-01T00:00:00/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"long birthplace overflow");
  assert.deepEqual(external,[]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
