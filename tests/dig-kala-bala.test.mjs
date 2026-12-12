@@ -40,3 +40,22 @@ test("Tribhaga: rejects missing interval, wrong period, nodes, invalid times",()
   assert.throws(()=>tribhagaBala("Sun",0,opt));
  assert.throws(()=>tribhagaBala("Rahu",0,{period:"day",start:0,end:1}));
 });
+
+test("Sripati III.7–8 worked example, printed p35: Sun Digbala",()=>{
+ const sun=17+43/60+30/3600;
+ const ic=90+7+42/60+11/3600;
+ // Only the source's H4 is needed; opposite and other centres synthetic.
+ const asc=5;
+ const anchors=[asc,ic,asc+180,ic+180,asc+360];
+ const houses=Array.from({length:12},(_,i)=>{
+  const q=Math.floor(i/3),j=i%3;
+  return {house:i+1,madhya:norm(anchors[q]+j*(anchors[q+1]-anchors[q])/3)};
+ });
+ const expected=(79+58/60+41/3600)/3;
+ assert.ok(Math.abs(digBala("Sun",sun,{method:"sripati-madhya-sandhi",houses}).virupas-expected)<1e-10);
+});
+test("Sripati III.13 worked example, printed pp2 and 39: late night birth",()=>{
+ const night={period:"night",start:0,end:29*60+5};
+ const instant=night.end-30;
+ for(const id of ids)assert.equal(tribhagaBala(id,instant,night).virupas,["Mars","Jupiter"].includes(id)?60:0);
+});
