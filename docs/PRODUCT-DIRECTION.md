@@ -38,6 +38,15 @@ First public release must be useful and reliable; do not delay it solely for Bha
 - Natal-relative Gochar, Navatara/Tarabala, Chandrabala and birth observances using shared Panchang rules. Ashtakavarga then Shadbala only after independent rule/table audits.
 - No bulk life-area prediction generator in early releases. A verified rule catalogue and click-to-explain cards are preferred; results are traditional readings, not scientifically established forecasts.
 
+### Balanced traditional yoga interpretation — owner confirmed
+
+- Show both favorable and unfavorable classical combinations when their source-defined conditions are met; do not selectively display only pleasing results or hide supported adverse interpretations.
+- Prioritize usefulness, verifiable primary sources and clear reasoning, not the number of yoga cards. A classical combination has a definition, evidence from the calculated chart, context, relevant strength/conditions, and documented bhanga/mitigating rules. Keep each tradition separate.
+- Use explicit states: present, present with mitigating conditions, absent (when explicitly queried), or indeterminate if required data/rules are not validated. Do not equate a partially mitigated combination with an unconditional cancellation, or classify missing evidence as absence.
+- Explain traditional favorable or challenging indications plainly, with scope and uncertainty; distinguish an objectively calculated placement from a traditional interpretation that is not scientifically established. Never infer a guaranteed future event, disease, death, fertility, relationship failure, or financial outcome. No fear, upsell, fabricated remedy, or arbitrary "luck" score. Do not claim one combination overrides the entire chart without a source.
+- Default view shows only applicable, reviewed combinations with concise Hindi explanations; detailed source, reasoning and exceptions expand on request. Test favorable, adverse, mixed, canceled, boundary and insufficient-data cases before releasing a rule. Omit disputed popular doshas unless justified by separately documented sources.
+- User-approved scope rule: add a feature only if its practical purpose, validation, simplicity, mobile performance and maintenance cost justify it. No gratuitous features or duplicated data.
+
 ## Milestone 3 — separate marriage matching page and reports
 
 - Ashtakoota 36-point calculation, explicit regional/traditional convention, eight components and explanations; full source-backed tables and exception tests. Check directional scoring and same/different nakshatra/pada cases. Distinguish raw scores from separately documented cancellation considerations.
@@ -49,22 +58,23 @@ First public release must be useful and reliable; do not delay it solely for Bha
 
 Sukshma and deeper dashas, D60 and other sensitive vargas, Yogini, Tajika/Varshaphala, Prashna, full long-form Phalit, saved client profiles, multi-chart comparison, transit alerts, API and Android app. Not release blockers.
 
-## Current evidence (not production status)
+## Current evidence (not production status) — 2026-12-12
 
-- PR #1 merged. PR #2 (historical time + preview + dasha) and PR #3 (mobile design) draft.
-- 1900–2026 time model integrated in PR #2: pre-1962 reconstructed Delta T, 1962–1971 observed C04 and historical atomic drift, 1972 onward reviewed atomic offsets and observed C04 with bounded recent approximation. Historical civil-time validation still open.
-- Independent historical frame/lagna/planet audit run 48954070745: 2,985 chart samples, including 896 reconstructed historical and 640 observed pre-1972 samples. Historical sampled D1/D9 lagna agree; near-boundary cases in the original modern grid disagree and require treatment. Moshier analytical baseline, not numerical Swiss/JPL certification.
-- Dasha crossing audit run 48955827536: 40 epochs, max start/end difference 8.143/6.829 seconds at shared TT; maximum balance difference 0.608 day against reference for chosen 365.25-day illustration, arc vs elapsed-time maximum 14.229 days. Year length and source edition not finalized.
-- PR #2 head 9f5b38c157418fff28015f96dead6b0454e6ae9b had all five workflow checks pass, including current-dasha card. PR #3 previously passed mobile checks. No merge or public deployment authorized by this planning update.
-- Keep each future benchmark/release claim tied to exact commit and run, distinguish numerical agreement from physical uncertainty, and do not advertise unverified precision.
+- PR #1 merged; PR #2 draft integrates PR #3 design, historical time model and new calculation modules. PR #3 remains open; no merge or publication authorized.
+- Historical IANA fixtures cover 1906, 1941–1945 transitions, ambiguous/skipped times. Real historical local clock practice remains uncertain; 1900–2026 preview uses reconstructed Delta T before 1962, observed C04 after 1962 with historical drift/leaps, bounded recent approximation. Future date extension remains separate.
+- Historical frame/lagna audit: 2,985 charts; near-boundary modern D9 disagreements remain; no guarantee for every instant. See run 48954070745.
+- JPL DE440s numerical audit: 570 epochs, 3,990 comparisons, max sidereal discrepancy 15.3593 arcsec (Venus), zero sampled sign/nakshatra/pada differences for seven bodies; outer planet and Mars system barycentres, shared TT, not exhaustive or Swiss numerical-file certification. See run 48958963880. Separate node and station/transition audits still needed.
+- Dasha crossing audit: 40 epochs, max start/end discrepancy 8.143/6.829 s, balance difference up to 0.608 day at illustrative 365.25-day year; arc vs elapsed-time difference up to 14.229 days. All three period levels tested; year convention, source edition and independent calendar-date comparison remain open. Runs 48955827536 and 48959767427.
+- Sripati audit: 2,985 charts; 35,820 centres and 35,820 sandhis; independent max 0.915824 arcsec; 32,835 placements with shared graha longitudes and zero mismatches. UI passed. Runs 48960490198, 48960609455.
+- Birth Panchang: 570 epochs, zero differences for tithi, karana, nakshatra, pada, yoga vs JPL. Sunrise vara independent verification pending. Run 48961017108.
+- North/South D1/D9 styles, optional enlarged chart and mobile typography 320/360/412px passed; all five workflows successful at 52a2ab03a1c68f34f55e8a2751a8bddff88f5c64. Run 48962407466. New clear birth details control and lagna longitude pending latest CI.
+- Keep every benchmark tied to its commit/run and distinguish numerical agreement from physical uncertainty.
 
 ## Immediate next implementation order
 
-1. Review current-dasha UI and merge readiness; reconcile PR #2 and #3 without losing the historical provider or the concise design.
-2. Historical Indian civil-time regressions and immutable provenance; golden benchmark corpus and actual Swiss numerical/JPL audit, documenting model differences and boundary risks.
-3. Dasha year-convention review and validated third level; independently benchmark Sripati and implement birth-time boundary brackets.
-4. Owner-approved basic public release after applicable checks, then remaining high-priority features and milestones. Keep public page light; no additional research clutter.
-
+1. Complete basic preview release review: privacy, real phone, browser/iframe regression, documented bounds and provenance, stable shared engine coordination. Update stale README and PR description. No publication without owner approval.
+2. Golden boundary/station/node suite, historical sunrise vara policy, and birth-time boundary brackets. Review year-length convention with classical sources; avoid invented defaults. First release may omit independently unverified optional features rather than delaying indefinitely.
+3. Then add useful source-backed graha dignity/aspects and a small balanced catalog of favorable and unfavorable classical yogas with cancellation/context tests. No speculative long-form phalit. Matching and Android reuse the same verified engine.
 
 ## Cost and distribution constraint — owner confirmed
 
