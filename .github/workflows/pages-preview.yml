@@ -32,7 +32,20 @@ jobs:
           done
       - run: npm test
       - run: KUNDLI_PROVIDER_INTEGRATION=1 node --test tests/provider-integration.test.mjs
-      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --outfile=preview/bundle.js
+      - name: Audit and embed compact IERS observed UT1 snapshot
+        run: |
+          source=https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$source" -o "$RUNNER_TEMP/iers-c04.txt"
+          node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" "$source" .provider/data/observed-dut1.bin > .provider/data/observed-dut1.json
+      - name: Audit and package early historical time sources
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/historic_deltat.data -o "$RUNNER_TEMP/historic-deltat.data"
+          node scripts/audit-pre1972-time.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/tai-utc.dat" "$RUNNER_TEMP/pre1972-samples.json"
+          node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
+          node scripts/prepare-historical-preview.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historic-deltat.data" .provider/data
+      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --loader:.bin=binary --outfile=preview/bundle.js --metafile="$RUNNER_TEMP/kundli-public-meta.json"
+      - run: node scripts/check-public-build.mjs "$RUNNER_TEMP/kundli-public-meta.json"
       - run: node tests/browser-preview.mjs
       - name: Prepare preview-only site
         run: |
@@ -40,6 +53,7 @@ jobs:
           cp preview/index.html preview/style.css preview/bundle.js _site/
           printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
           touch _site/.nojekyll
+      - run: node scripts/check-public-build.mjs "$RUNNER_TEMP/kundli-public-meta.json" _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -3,16 +3,38 @@ import {getAyanamsa} from "@ishubhamx/panchangam-js/dist/ephemeris/ayanamsa.js";
 import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
-import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
-import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
-import {formatLongitude,formatDashaTime} from "./display.mjs";
+import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
+import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
+import {analyzeEclipseBirth} from "../src/eclipse-birth.mjs";
+import {analyzeGandanta} from "../src/gandanta.mjs";
+import {analyzeRemedyGuidance} from "../src/remedy-guidance.mjs";
+import {analyzeNodeContext} from "../src/node-context.mjs";
+import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
+import {analyzeKartari} from "../src/kartari-yogas.mjs";
+import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
+import {analyzeBhavaContext,publicBhavaSummary} from "../src/bhava-context.mjs";
+import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
+import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
+import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
+import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
+import {formatLongitude,formatDashaTime} from "./display.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
-import {buildVimshottari} from "../src/vimshottari.mjs";
+import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
+import {dashaDevotionalChoices} from "../src/dasha-devotion.mjs";
+import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
+import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
 import cityIndex from "../.provider/data/tara-india-places.json";
 import {locations} from "../.provider/annual-tara-locations.mjs";
-const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,{getAyanamsa,getRahuPosition})});
+import {createPreviewTimeProvider} from "../src/preview-timescales.mjs";
+import dut1Bytes from "../.provider/data/observed-dut1.bin";
+import dut1Manifest from "../.provider/data/observed-dut1.json";
+import earlyBytes from "../.provider/data/early-dut1.bin";
+import earlyManifest from "../.provider/data/early-time.json";
+const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest,earlyBytes,earlyManifest);
+const core=createSphutaCore(astronomy,{getAyanamsa,getRahuPosition});
+const calculate=createChartEngine({astronomy,core});
 const $=id=>document.getElementById(id);
 const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
 const svgNS="http://www.w3.org/2000/svg";
@@ -22,25 +44,74 @@ function svg(tag,attrs={},text){
  if(text!==undefined)e.textContent=text;
  return e;
 }
-function draw(target,chart,kind){
- const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
+function draw(target,chart,kind,houses=chartHouses(chart,kind)){
+ const bhava=kind==="Sripati";
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"श्रीपति भाव चलित":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
  s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
  s.append(svg("path",{d:"M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z",fill:"none",stroke:"#a8521a","stroke-width":1.5}));
- for(const h of chartHouses(chart,kind)){
+ for(const h of houses){
   const [x,y]=HOUSE_CENTERS[h.house-1];
-  const group=svg("g",{"data-house":h.house,"data-rashi":h.rashi});
-  group.append(svg("title",{},`भाव ${h.house}, ${h.rashiName}: ${h.grahas.map(g=>g.name).join(", ")||"कोई ग्रह नहीं"}`));
-  group.append(svg("text",{x,y:y-12,"text-anchor":"middle","font-size":14,fill:"#9b4d1a","font-weight":700},(h.house===1?"ल ":"")+h.rashi));
-  for(let i=0;i<h.grahas.length;i+=3){
-   group.append(svg("text",{x,y:y+3+Math.floor(i/3)*13,"text-anchor":"middle","font-size":11,fill:"#38281b"},h.grahas.slice(i,i+3).map(g=>g.short).join(" ")));
+  const group=svg("g",bhava?{"data-house":h.house}:{"data-house":h.house,"data-rashi":h.rashi});
+  group.append(svg("title",{},`भाव ${h.house}${bhava?"":", "+h.rashiName}: ${h.grahas.map(g=>g.name).join(", ")||"कोई ग्रह नहीं"}`));
+  // Use larger, medium-bold Devanagari labels; keep crowded triangles readable.
+  const side=x===33||x===367, top=y===33, bottom=y===367;
+  const perRow=side?2:3, count=h.grahas.length;
+  const rows=Math.ceil(count/perRow), font=count>4?18:22, step=count>4?21:25;
+  const signY=rows===0?y:(top?(rows>=3?15:19):bottom?(rows>=3?337:rows===2?350:355):y-12-Math.max(0,rows-1)*step/2);
+  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":18,fill:"#9b4d1a","font-weight":700},bhava?String(h.house):(h.house===1?"ल ":"")+h.rashi));
+  for(let i=0;i<count;i+=perRow){
+   const row=Math.floor(i/perRow);
+   const baseline=signY+(rows>=3?20:23)+row*step;
+   group.append(svg("text",{x,y:baseline,"data-graha-label":"","text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b"},h.grahas.slice(i,i+perRow).map(g=>g.short).join(" ")));
   }
   s.append(group);
  }
  target.replaceChildren(s);
 }
+function drawSouth(target,chart,kind){
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":kind==="D1"?"दक्षिण भारतीय जन्म कुण्डली":"दक्षिण भारतीय नवांश कुण्डली"});
+ s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
+ s.append(svg("rect",{x:100,y:100,width:200,height:200,fill:"#fffdf7",stroke:"#a8521a"}));
+ s.append(svg("text",{x:200,y:190,"text-anchor":"middle","font-size":20,"font-weight":700,fill:"#803614"},kind==="D1"?"जन्म कुण्डली":"नवांश कुण्डली"));
+ s.append(svg("text",{x:200,y:216,"text-anchor":"middle","font-size":16,fill:"#705b45"},kind));
+ for(const h of southChartSigns(chart,kind)){
+  const [col,r]=h.cell,x=col*100,y=r*100;
+  const g=svg("g",{"data-house":h.house,"data-rashi":h.rashi,"data-cell":h.cell.join(",")});
+  g.append(svg("title",{},h.rashiName+" · भाव "+h.house+": "+(h.grahas.map(p=>p.name).join(", ")||"कोई ग्रह नहीं")));
+  g.append(svg("rect",{x:x+1,y:y+1,width:98,height:98,fill:h.house===1?"#f8e4be":"#fff9ee",stroke:"#a8521a","stroke-width":1}));
+  g.append(svg("text",{x:x+7,y:y+18,"font-size":18,"font-weight":700,fill:"#9b4d1a","data-rashi-label":""},String(h.rashi)));
+  if(h.house===1)g.append(svg("text",{x:x+91,y:y+18,"text-anchor":"end","font-size":18,"font-weight":700,fill:"#803614","data-asc-label":""},"ल"));
+  const count=h.grahas.length,perRow=3,font=count>6?18:22;
+  for(let i=0;i<count;i+=perRow){
+   g.append(svg("text",{x:x+50,y:y+43+Math.floor(i/perRow)*24,"text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b","data-graha-label":""},h.grahas.slice(i,i+perRow).map(p=>p.short).join(" ")));
+  }
+  s.append(g);
+ }
+ target.replaceChildren(s);
+}
+function renderChartStyle(chart){
+ const south=$("chart-style").value==="south",drawChart=south?drawSouth:draw;
+ drawChart($("d1"),chart,"D1");drawChart($("d9"),chart,"D9");
+ $("chart-style-note").textContent=south?"राशियों के स्थान स्थिर हैं; ल = लग्न।":"भावों के स्थान स्थिर हैं; अंक राशि संख्या हैं।";
+}
+$("chart-style").addEventListener("change",()=>{if(current)renderChartStyle(current.chart);});
+$("chart-zoom").addEventListener("click",()=>{
+ const zoom=$("chart-zoom").getAttribute("aria-pressed")!=="true";
+ $("results").classList.toggle("large-charts",zoom);
+ $("chart-zoom").setAttribute("aria-pressed",String(zoom));
+ $("chart-zoom").textContent=zoom?"सामान्य आकार":"बड़ा चित्र देखें";
+ $("chart-zoom-note").hidden=!zoom;
+});
+
 function render(chart){
- draw($("d1"),chart,"D1");draw($("d9"),chart,"D9");
- $("summary").textContent=[$("place").value.trim(), "लग्न: "+RASHI[chart.lagna.rashi-1],"नवांश लग्न: "+RASHI[chart.lagna.navamshaRashi-1]].filter(Boolean).join(" • ");
+ renderChartStyle(chart);
+ const moon=chart.graha.find(g=>g.id==="Moon");
+ $("summary").textContent=$("place").value.trim()||"चयनित जन्मस्थान";
+ const identity=[["लग्न",RASHI[chart.lagna.rashi-1]],["जन्म राशि",moon.rashiName],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],["नवांश लग्न",RASHI[chart.lagna.navamshaRashi-1]]];
+ $("birth-identity").replaceChildren(...identity.map(([label,value])=>{
+  const item=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+  dt.textContent=label;dd.textContent=value;item.append(dt,dd);return item;
+ }));
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
   for(const v of [g.name,g.rashiName,formatLongitude(g.longitude),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
@@ -49,19 +120,24 @@ function render(chart){
   return tr;
  });
  $("grahas").replaceChildren(...rows);
- const entries=[["UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT–UTC (सेकंड)",chart.ttMinusUtcSeconds],["UT1–UTC (परीक्षण अनुमान)",chart.frames.ut1MinusUtcSeconds],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"]];
+ $("lagna-degree").textContent="लग्न स्फुट: "+formatLongitude(chart.lagna.longitude)+"° (निरयण देशान्तर)";
+ const entries=[[+new Date(chart.utc)<Date.UTC(1961,0,1)?"ऐतिहासिक सार्वत्रिक समय (UT1 अनुमान)":"UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT − आधार समय (सेकंड)",chart.ttMinusUtcSeconds],["UT1 − आधार समय (सेकंड)",chart.frames.ut1MinusUtcSeconds],["समयमान का आधार",chart.frames.timeSource],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"],["लग्न स्फुट (°)",formatLongitude(chart.lagna.longitude)]];
  $("details").replaceChildren(...entries.flatMap(([k,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;return [dt,dd]}));
  $("results").hidden=false;
 }
 
-const RANGE_START=Date.UTC(2017,0,1),RANGE_END=Date.UTC(2026,11,13);
+
 let current=null;
+const embedded=window.parent!==window;
+$("print-kundli").hidden=embedded;
+$("print-embed-note").hidden=!embedded;
+$("print-kundli").addEventListener("click",()=>{if(current&&!$("results").hidden&&!embedded)window.print();});
 function inPreviewRange(utc){
- return +utc>=RANGE_START && +utc<RANGE_END;
+ return +utc>=Date.parse(timeProvider.firstUtc)&&+utc<Date.parse(timeProvider.endUtcExclusive);
 }
 function computePreview(utc,observer,nodeModel,speed=false){
- if(!inPreviewRange(utc))throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
- return calculate({utc,ttMinusUtcSeconds:69.184,ut1MinusUtcSeconds:0,timeSource:"preview only; UT1 approximated by UTC",observer,nodeModel,speed});
+ const time=timeProvider.at(utc);
+ return calculate({utc,...time,observer,nodeModel,speed});
 }
 const featureLabels={lagnaRashi:"लग्न राशि",lagnaNavamsha:"लग्न नवांश",moonRashi:"जन्म राशि",moonNakshatra:"जन्म नक्षत्र",moonPada:"नक्षत्र चरण",moonNavamsha:"चन्द्र नवांश"};
 const statusLabels={"variation-observed":"परिवर्तन मिला","no-variation-observed":"नमूनों में परिवर्तन नहीं","unavailable":"गणना अनुपलब्ध"};
@@ -75,8 +151,245 @@ function makeTable(headers,rows){
  head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
 }
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("devotion-run").addEventListener("click",()=>{
+ resetFeature("devotion");if(!current)return;
+ try{
+  const results=analyzeDevotionalIndications(current.chart),out=$("devotion-output");
+  const grouped=new Map();
+  for(const r of results)for(const v of r.indications){
+   if(!grouped.has(v.id))grouped.set(v.id,{name:v.name,reasons:[]});
+   grouped.get(v.id).reasons.push(r.count+" कारक मत: "+v.required.map(id=>lordLabels[id]).join(" एवं ")+" · "+v.source);
+  }
+  for(const v of grouped.values()){
+   const d=el("details");d.append(el("summary",v.name),el("p","श्रद्धानुसार नामस्मरण या सुलभ स्तोत्रपाठ कर सकते हैं।"));
+   for(const reason of v.reasons)d.append(el("p",reason));
+   out.append(d);
+  }
+  if(!grouped.size)out.append(el("p","अभी सम्मिलित पाराशरी नियमों से कोई निश्चित देवता-संकेत नहीं मिला। अपनी श्रद्धा के अनुसार उपासना करें।"));
+  const basis=el("details");basis.append(el("summary","कारकांश एवं शास्त्रीय आधार"));
+  for(const r of results){
+   if(r.status==="ambiguous"){basis.append(el("p",r.count+" कारक मत: आत्मकारक के अंश लगभग समान हैं — "+r.tied.map(id=>lordLabels[id]).join(", ")));continue;}
+   basis.append(el("p",r.count+" कारक मत: आत्मकारक "+lordLabels[r.atmakaraka.id]+"; कारकांश "+RASHI[r.karakamsha-1]+"; द्वादश "+RASHI[r.twelfth-1]+" ("+(r.occupants.map(id=>lordLabels[id]).join(", ")||"रिक्त")+")।"));
+  }
+  basis.append(el("p","बृहत्पाराशर होराशास्त्र 32.1–5 तथा 33.68–72 (अन्य पाठ में अध्याय 34)। ग्रहयुति वाले नियमों में युति अनिवार्य है। रिक्त द्वादश के लिए अप्रमाणित अनुमान नहीं लगाया गया है।"));
+  out.append(basis,el("p","कुलदेवता, गुरु-प्रदत्त उपासना तथा अपनी श्रद्धा यथावत रखें।"));
+  $("devotion-status").textContent="सात एवं आठ चरकारक मतों के पाराशरी संकेत; उपासना का चयन आपका है।";
+ }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार उपलब्ध नहीं: "+e.message;}
+});
+function currentGandanta(){
+ const {chart,observer,zone}=current;
+ return analyzeGandanta({chart,sampleAt:(date,kind)=>{
+  const t=timeProvider.at(date);
+  const longitude=kind==="lagna"?(+date===Date.parse(chart.utc)?chart.lagna.longitude:computePreview(date,observer,chart.nodeModel,false).lagna.longitude):core.at(date,t.ttMinusUtcSeconds).angle(kind==="moon"?"Nakshatra":"Tithi");
+  return {longitude,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
+ }});
+}
+$("dosha-run").addEventListener("click",()=>{
+ resetFeature("dosha");if(!current)return;
+ try{
+  const {mangala:m,pitri}=analyzeClassicalDoshas(current.chart),out=$("dosha-output");
+  const status={"absent":"इस पाराशरी नियम की भाव-शर्त नहीं मिली",exception:"शुभ दृष्टि/युति का परिहार मिला","conditions-match":"परीक्षित पाराशरी शर्तें मिलीं",indeterminate:"शुभ ग्रह का वर्गीकरण अनिर्णीत"};
+  const d=el("details");d.append(el("summary","माङ्गलिक दोष — "+status[m.status]),el("p","लग्न से मंगल "+m.house+"वें राशि-भाव में है।"));
+  if(m.benefics.length)d.append(el("p","शुभ संबंध: "+m.benefics.map(g=>lordLabels[g.id]+" ("+[g.conjunction?"युति":null,g.aspect?"पूर्ण दृष्टि":null].filter(Boolean).join(" एवं ")+")").join(", ")));
+  const refs={lagna:"लग्न",moon:"चन्द्र",venus:"शुक्र"};
+  d.append(el("p","प्रचलित छह-भाव पद्धति की प्रारम्भिक जाँच: "+m.popularScreen.map(g=>refs[g.base]+" से "+g.house+"वाँ भाव — "+(g.flag?"भाव-शर्त मिली":"भाव-शर्त नहीं मिली")).join("। ")+"।"),el("p",m.scope),el("p","प्रमाण: "+m.source));out.append(d);
+  const p=el("details"),matches=pitri.rules.filter(r=>r.status==="conditions-match"),unknown=pitri.rules.some(r=>r.status==="indeterminate");
+  p.append(el("summary","पितृदोष — "+(matches.length?"परीक्षित शास्त्रीय संयोजन मिला":unknown?"एक शर्त अनिर्णीत":"दो परीक्षित संयोजन नहीं मिले")));
+  for(const rule of pitri.rules){
+   p.append(el("h4",rule.source));
+   const ul=el("ul");for(const check of rule.checks)ul.append(el("li",check.label+" — "+({yes:"हाँ",no:"नहीं",uncertain:"अनिर्णीत"}[check.status])));p.append(ul);
+  }
+  p.append(el("p",pitri.scope));out.append(p);
+  const gandanta=currentGandanta(),g=el("details"),gm=gandanta.gandamula;
+  g.append(el("summary","गण्डमूल एवं गण्डान्त"),el("p","जन्म नक्षत्र: "+NAK[gm.nakshatra-1]+" · चरण "+gm.pada+" — "+(gm.member?"गण्डमूल नक्षत्र समूह में":"गण्डमूल नक्षत्र समूह में नहीं")));
+  const names={tithi:"तिथि गण्डान्त",nakshatra:"नक्षत्र गण्डान्त",lagna:"लग्न गण्डान्त",abhuktamula:"अभुक्तमूल"};
+  const states={present:"काल-शर्त मिली",absent:"काल-शर्त नहीं मिली",boundary:"गणितीय सीमा के निकट",unavailable:"समय गणना उपलब्ध नहीं"};
+  const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+  for(const rule of gandanta.rules){
+   g.append(el("h4",names[rule.id]+" — "+states[rule.status]),el("p","सन्धि से पूर्व "+rule.beforeMinutes+" मिनट एवं पश्चात् "+rule.afterMinutes+" मिनट।"));
+   if(rule.junctionMs!==null)g.append(el("p","गणितीय सन्धि (स्थानीय समय): "+fmt.format(new Date(rule.junctionMs))));
+   g.append(el("p","प्रमाण: "+rule.source));
+  }
+  g.append(el("p",gm.convention),el("p",gandanta.scope));out.append(g);
+  const eclipse=analyzeEclipseBirth({chart:current.chart,observer:current.observer,astronomy}),e=el("details");
+  e.append(el("summary","ग्रहणजन्म विचार"));
+  const es={present:"ग्रहणकाल एवं मानक क्षितिज की शर्त मिली",absent:"ग्रहणकाल की शर्त नहीं मिली","below-horizon":"ग्रहणकाल, परन्तु खगोलीय पिण्ड क्षितिज के नीचे",boundary:"समय अथवा क्षितिज की सीमा के निकट",unavailable:"गणना उपलब्ध नहीं"};
+  for(const [label,r] of [["सूर्यग्रहण",eclipse.solar],["चन्द्रग्रहण (मुख्य छाया)",eclipse.lunar]]){
+   e.append(el("h4",label+" — "+es[r.status]));
+   if(Number.isFinite(r.startMs)&&Number.isFinite(r.endMs))e.append(el("p","गणितीय संपर्क (स्थानीय समय, मानक मॉडल): "+fmt.format(new Date(r.startMs))+" से "+fmt.format(new Date(r.endMs))+"।"));
+   if(r.penumbral&&r.status==="absent")e.append(el("p","उपच्छाया काल अलग है; मुख्य छाया की शर्त नहीं मिली।"));
+  }
+  e.append(el("p",eclipse.scope),el("p","प्रमाण: "+eclipse.source),el("p","मानक समुद्रतल क्षितिज और प्रदाता का ग्रहण समय मॉडल; ऐतिहासिक संपर्कों का स्वतंत्र सत्यापन शेष है।"));out.append(e);
+  const nc=analyzeNodeContext(current.chart),nd=el("details");
+  nd.append(el("summary","राहु–केतु की स्थिति एवं ग्रहयुति"));
+  for(const n of nc.placements)nd.append(el("p",lordLabels[n.id]+" — "+n.house+"वाँ राशि-भाव, "+RASHI[n.rashi-1]+" राशि। (भावाश्रयफल: "+n.source+")"));
+  const rr=nc.rahuDashaRule,rs={absent:"षष्ठ, अष्टम अथवा द्वादश भाव की शर्त नहीं मिली",exception:"शुभ दृष्टि/युति का शास्त्रोक्त अपवाद मिला",indeterminate:"शुभ संबंध का वर्गीकरण अनिर्णीत","conditions-match":"राहु की अपनी दशा के लिए निर्दिष्ट कष्ट-सूचक शर्त मिली"};
+  nd.append(el("h4","राहु दशा विचार — "+rs[rr.status]));
+  const relationText=r=>lordLabels[r.id]+" ("+[r.conjunction?"युति":null,r.aspect?"पूर्ण दृष्टि":null].filter(Boolean).join(" एवं ")+")";
+  if(rr.benefics.length)nd.append(el("p","शुभ संबंध: "+rr.benefics.map(relationText).join(", ")));
+  if(rr.uncertain.length)nd.append(el("p","अनिर्णीत संबंध: "+rr.uncertain.map(relationText).join(", ")));
+  nd.append(el("p",rr.scope),el("p","प्रमाण: "+rr.source));
+  const mk=nc.conjunctions.find(x=>x.node==="Ketu"&&x.graha==="Moon");
+  const pairs=nc.conjunctions.filter(x=>x.sameSign||x===mk);
+  nd.append(el("h4","राशिगत युतियाँ और देशान्तर का अंतर"));
+  for(const x of pairs){
+   nd.append(el("p",lordLabels[x.graha]+"–"+lordLabels[x.node]+": "+(x.sameSign?"एक राशि में":"अलग राशियों में")+"; अंशात्मक अंतर "+x.separationDegrees.toFixed(4)+"°।"));
+   if(x.sameSign){
+    const a=x.grahaRelations.filter(r=>r.nature==="benefic"),b=x.nodeRelations.filter(r=>r.nature==="benefic");
+    nd.append(el("p",lordLabels[x.graha]+" के शुभ संबंध: "+(a.map(relationText).join(", ")||"इस पद्धति में नहीं मिले")+"। "+lordLabels[x.node]+" के शुभ संबंध: "+(b.map(relationText).join(", ")||"इस पद्धति में नहीं मिले")+"।"));
+   }
+  }
+  nd.append(el("p",nc.scope));
+  if(nc.worship)nd.append(el("h4","सुलभ स्तोत्रात्मक उपासना"),el("p",nc.worship.name+" — संबंधित श्लोक: "+nc.worship.verses.map(x=>lordLabels[x.id]+" ("+x.verse+")").join(", ")+"।"),el("p",nc.worship.scope));
+  out.append(nd);
+  $("dosha-status").textContent="पारंपरिक ग्रह-संयोजन और उनके अपवाद; विवाह, आयु या सन्तान का निश्चित फलादेश नहीं।";
+ }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष विचार उपलब्ध नहीं: "+e.message;}
+});
+$("classical-yogas-run").addEventListener("click",()=>{
+ resetFeature("classical-yogas");if(!current)return;
+ try{
+  const result=analyzeClassicalYogas(current.chart),out=$("classical-yogas-output");
+  const applicable=result.rules.filter(v=>v.status!=="absent");
+  const labels={lagna:"लग्न से",moon:"चन्द्र से"};
+  for(const group of [["favorable","शुभ योग"],["challenging","अशुभ योग"]]){
+   const entries=applicable.filter(v=>v.nature===group[0]&&v.status==="present");
+   if(!entries.length)continue;
+   const section=el("section");section.className="yoga-group";section.append(el("h4",group[1]));
+   for(const v of entries){
+    const d=el("details"),summary=el("summary",v.name);d.append(summary,el("p",v.meaning+"।"));
+    const e=v.evidence;
+    const reason=v.group==="mahapurusha"?v.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में "+(e.exalted?"उच्च राशि":"स्वराशि")+" में "+lordLabels[e.graha]:v.group==="lunar"?["चन्द्र से द्वितीय: "+(e.second.map(id=>lordLabels[id]).join(", ")||"कोई पात्र ग्रह नहीं"),"चन्द्र से द्वादश: "+(e.twelfth.map(id=>lordLabels[id]).join(", ")||"कोई पात्र ग्रह नहीं")].join("। ")+"।":"गुरु से चन्द्रमा "+e.moonFromJupiter+"वें भाव में।";
+    d.append(el("p",reason),el("p",v.scope),el("p","प्रमाण: "+v.source));section.append(d);
+   }
+   out.append(section);
+  }
+  const cancelled=applicable.filter(v=>v.status==="cancelled");
+  if(cancelled.length){
+   const section=el("section");section.className="yoga-group";section.append(el("h4","योग के अपवाद"));
+   for(const v of cancelled){const d=el("details");d.append(el("summary",v.name+" — नहीं बनता"),el("p",v.exception),el("p","प्रमाण: "+v.source));section.append(d);}
+   out.append(section);
+  }
+  const uncertain=applicable.filter(v=>v.status==="indeterminate");
+  if(uncertain.length){
+   const section=el("section");section.className="yoga-group";section.append(el("h4","मतभेद"));
+   for(const v of uncertain){const d=el("details");d.append(el("summary",v.name+" — मतभेद"),el("p",v.review),el("p","प्रमाण: "+v.source));section.append(d);}
+   out.append(section);
+  }
+  if(result.neechaBhanga.length){
+   const section=el("section");section.className="yoga-group";section.id="neecha-bhanga-results";section.append(el("h4","नीच ग्रह एवं नीचभंग विचार"));
+   for(const v of result.neechaBhanga){
+    const name=lordLabels[v.graha],d=el("details");
+    d.append(el("summary",name+" — "+(v.status==="present"?"नीचभंग राजयोग की शर्त मिली":"परीक्षित नीचभंग शर्त नहीं मिली")),el("p",name+" "+RASHI[v.rashi-1]+" राशि में है।"));
+    for(const r of v.conditions){
+     const text=r.id==="mutual-kendra"?r.lords.map(id=>lordLabels[id]).join(" एवं ")+" परस्पर केन्द्र में हैं।":r.id==="dispositor-aspect"?lordLabels[r.lord]+" की "+r.distance+"वीं पूर्ण राशिगत दृष्टि नीच ग्रह पर है।":(r.id==="neecha-lord-kendra"?"नीच राशि का स्वामी ":"ग्रह की उच्च राशि का स्वामी ")+lordLabels[r.lord]+" "+r.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में है।";
+     d.append(el("p",text+" ("+r.source+")"));
+    }
+    if(!v.conditions.length)d.append(el("p","इन निर्दिष्ट नियमों में कोई शर्त नहीं मिली; अन्य शास्त्रीय मत और सम्पूर्ण ग्रहबल का विचार अलग है।"));
+    d.append(el("p",v.scope));section.append(d);
+   }
+   out.append(section);
+  }
+  const kartari=analyzeKartari(current.chart);
+  if(["shubha","papa","mixed"].includes(kartari.status)){
+   const section=el("section");section.className="yoga-group";section.id="kartari-results";
+   section.append(el("h4","कर्तरी योग विचार"));
+   const d=el("details"),names={benefic:"शुभ",malefic:"पाप",uncertain:"अनिर्णीत"};
+   d.append(el("summary",kartari.status==="shubha"?"शुभकर्तरी योग":kartari.status==="papa"?"पापकर्तरी योग":"मिश्रित कर्तरी स्थिति"));
+   for(const [label,side] of [["लग्न से द्वितीय",kartari.second],["लग्न से द्वादश",kartari.twelfth]]){
+    d.append(el("p",label+": "+side.map(g=>lordLabels[g.id]+" ("+names[g.nature]+")").join(", ")));
+   }
+   if(kartari.status==="mixed")d.append(el("p","दोनों ओर एक ही प्रकार के ग्रह नहीं हैं; शुद्ध शुभ अथवा पापकर्तरी नहीं बताई गई है।"));
+   else d.append(el("p",kartari.status==="shubha"?"पारंपरिक विचार में अनुकूल परिवेश का संकेत।":"पारंपरिक विचार में बाधाओं का संकेत; यह निश्चित प्रतिकूल परिणाम नहीं है।"));
+   d.append(el("p",kartari.scope),el("p","प्रमाण: "+kartari.source));section.append(d);out.append(section);
+  }
+  if(!applicable.length&&!result.neechaBhanga.length&&kartari.status==="absent")out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
+  $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
+ }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
+});
+$("bhava-context-run").addEventListener("click",()=>{
+ resetFeature("bhava-context");if(!current)return;
+ try{
+  const result=analyzeBhavaContext(current.chart),out=$("bhava-context-output");
+  for(const h of publicBhavaSummary(result)){
+   const d=el("section");d.className="yoga-group";
+   d.append(el("h4",h.topic),el("p",h.house+"वें भाव के स्वामी "+lordLabels[h.lord]+" "+h.lordHouse+"वें राशि-भाव में हैं।"),el("p",h.supportiveRelation?"परीक्षित नियम में शुभ ग्रह अथवा भावेश का अनुकूल संबंध मिला।":"इस प्रारम्भिक परीक्षण में निर्दिष्ट शुभ संबंध नहीं मिला।"));
+   out.append(d);
+  }
+  $("bhava-context-status").textContent="पाराशरी भाव-विवेक का संक्षिप्त प्रारम्भिक विचार; पूर्ण भावबल अथवा निश्चित फलादेश नहीं।";
+ }catch(e){resetFeature("bhava-context");$("bhava-context-status").textContent="भाव विचार उपलब्ध नहीं: "+e.message;}
+});
+$("graha-classical-run").addEventListener("click",()=>{
+ resetFeature("graha-classical");if(!current)return;
+ try{
+  const values=analyzeClassicalPlacements(current.chart);
+  const rows=values.map(v=>{
+   const d=v.dignity,labels=[];
+   if(d?.exaltedSign)labels.push("उच्च राशि");
+   if(d?.debilitatedSign)labels.push("नीच राशि");
+   if(d?.moolatrikona?.present)labels.push("मूलत्रिकोण");
+   if(d?.ownSign)labels.push("स्वराशि");
+   if(v.vargottama)labels.push("वर्गोत्तम");
+   const dignity=d?labels.join(" · ")||"—":v.vargottama?"वर्गोत्तम":"—";
+   const aspects=v.aspects?v.aspects.map(a=>a.targetHouse+" ("+RASHI[a.targetRashi-1]+")").join(", "):"—";
+   return row([v.name,dignity,v.relationship?.label??"—",aspects]);
+  });
+  const out=$("graha-classical-output");
+  out.append(makeTable(["ग्रह","राशिगत स्थिति","राशि स्वामी से पंचधा मैत्री","दृष्टि वाले भाव (राशि)"],rows));
+  const source=el("details");
+  source.append(el("summary","शास्त्रीय आधार एवं पद्धति"),el("p","बृहज्जातक 1.6, 1.13–14 तथा 2.13 के अनुसार राशि-स्वामित्व, उच्च-नीच राशि, वर्गोत्तम और पूर्ण ग्रहदृष्टि। ये राशिगत स्थितियाँ हैं, षड्बल या निश्चित फलादेश नहीं। राहु-केतु की विवादित उच्च-नीच और दृष्टि नहीं जोड़ी गई हैं। मूलत्रिकोण और पंचधा मैत्री बृहत्पाराशर होराशास्त्र 3.51–58 के अनुसार हैं। शुक्र के लिए पाराशरी 0–15° तुला का मत लिया है; फलदीपिका में 0–5° का भिन्न मत है। मूलत्रिकोण और उच्च राशि अलग संकेत हैं; मैत्री ग्रह से राशि स्वामी की ओर है।"));
+  out.append(source);
+  $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रह विचार।";
+ }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह विचार उपलब्ध नहीं: "+e.message;}
+});
+$("birth-panchang-run").addEventListener("click",()=>{
+ resetFeature("birth-panchang");if(!current)return;
+ try{
+  const {chart,observer,zone}=current,utc=new Date(chart.utc),t=timeProvider.at(utc);
+  const p=birthLunarLimbs(core.at(utc,t.ttMinusUtcSeconds));
+  const items=[["जन्म तिथि",p.paksha+" "+p.tithiName],["नक्षत्र",NAK[p.nakshatra-1]+" · चरण "+p.pada],["योग",p.yogaName],["करण",p.karanaName]];
+  const birthObserver=new astronomy.Observer(observer.latitude,observer.longitude,0);
+  // Same standard rise/set API as the Panchang provider; its native
+  // Delta T model is not the reviewed historical TT/UT1 chart model.
+  // Keep the local vara explicitly separate from the four lunar limbs.
+  let vara=null;
+  try{vara=birthVara({utc,timeZone:zone,findSunrise:(start,days)=>astronomy.SearchRiseSet("Sun",birthObserver,1,start,days,0)?.date??null});}catch{}
+  items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"]);
+  const out=$("birth-panchang-output"),dl=el("dl");dl.className="birth-identity";
+  for(const [k,v] of items){const div=el("div");div.append(el("dt",k),el("dd",v));dl.append(div);}
+  out.append(dl);
+  if(vara?.available){
+   const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+   const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · मानक क्षितिज, समुद्र-तल संदर्भ एवं Astronomy Engine का समय मॉडल। वास्तविक स्थानीय क्षितिज का स्वतंत्र सत्यापन शेष है।"));out.append(d);
+  }
+  $("birth-panchang-status").textContent="जन्मक्षण के पंचांग अंग; वार पूर्ववर्ती सूर्योदय पर आधारित परीक्षण गणना।";
+ }catch(e){resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;}
+});
+$("bhava-run").addEventListener("click",()=>{
+ resetFeature("bhava");if(!current)return;
+ try{
+  const {chart,observer}=current;
+  const s=calculateSripati({...chart.frames,longitude:observer.longitude,latitude:observer.latitude});
+  const houses=s.houses.map(h=>({...h,grahas:[]}));
+  const placements=chart.graha.map(g=>{
+   const p=sripatiPlacement(s,g.longitude);
+   houses[p.house-1].grahas.push({id:g.id,name:g.name,short:SHORT[g.id]});
+   return {g,p};
+  });
+  const out=$("bhava-output"),figure=el("figure"),target=el("div");
+  target.id="bhava-chart";target.className="chart-viewport";target.tabIndex=0;target.setAttribute("aria-label","भाव चलित चित्र");figure.append(el("figcaption","श्रीपति भाव चलित"),target);
+  out.append(figure,el("p","चित्र में अंक भाव संख्या हैं, राशि संख्या नहीं।"));
+  draw(target,chart,"Sripati",houses);
+  const table=makeTable(["ग्रह","मूल राशि","राशि भाव","चलित भाव"],placements.map(({g,p})=>row([g.name,g.rashiName,String((g.rashi-chart.lagna.rashi+12)%12+1),String(p.house)+(p.onSandhi?" (सन्धि)":"")])));
+  table.id="bhava-placements";out.append(table);
+  const fmt=v=>v.toFixed(4)+"°";
+  const d=el("details");d.append(el("summary","भाव मध्य एवं सन्धि देखें"),makeTable(["भाव","आरम्भ","मध्य","समाप्ति"],s.houses.map(h=>row([h.house,fmt(h.start),fmt(h.madhya),fmt(h.end)]))));
+  out.append(d);
+  $("bhava-status").textContent="भाव-पद्धति: श्रीपति (भाव-मध्य एवं सन्धि)।";
+ }catch(e){resetFeature("bhava");$("bhava-status").textContent="भाव चलित उपलब्ध नहीं: "+e.message;}
+});
 $("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
 $("dasha-year").addEventListener("change",()=>resetFeature("dasha"));
+$("dasha-method").addEventListener("change",()=>resetFeature("dasha"));
 $("sensitivity-run").addEventListener("click",()=>{
  resetFeature("sensitivity");if(!current)return;
  try{
@@ -84,7 +397,6 @@ $("sensitivity-run").addEventListener("click",()=>{
   let outside=0;
   const r=analyzeBirthSensitivity({utc,radiusMinutes,stepMinutes:1,calculateChart(date){
    if(inPreviewRange(date))return computePreview(date,observer,nodeModel);
-   // Missing sectors keep an incomplete window from being reported as stable.
    outside++;
    return {utc:date.toISOString()};
   }});
@@ -106,21 +418,85 @@ $("dasha-run").addEventListener("click",()=>{
  if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
  try{
   const {chart}=current;
-  const r=buildVimshottari({utc:new Date(chart.utc),moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod:"lunar-arc"});
+  const utc=new Date(chart.utc),moonLongitude=chart.graha.find(g=>g.id==="Moon").longitude;
+  const balanceMethod=$("dasha-method").value;
+  const balance=balanceMethod==="nakshatra-time"?nakshatraTimeBalance({utc,sampleAt:date=>{
+   const t=timeProvider.at(date);
+   return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
+  }}):null;
+  const r=buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
   const fmt=formatDashaTime;
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" मॉडल वर्ष";
-  const out=$("dasha-output");for(const p of r.periods){
+  const out=$("dasha-output");
+  const asOf=new Date(),active=activeDashaPeriods(r,asOf);
+  const activeCard=el("section");activeCard.className="active-dasha";
+  activeCard.setAttribute("aria-label","वर्तमान दशा");
+  activeCard.append(el("h4","वर्तमान दशा"),el("p","गणना समय (UTC): "+fmt(+asOf)));
+  if(active){
+   const grid=el("div");grid.className="active-dasha-grid";
+   for(const [label,period] of [["महादशा",active.mahadasha],["अन्तर्दशा",active.antardasha],["प्रत्यन्तर्दशा",active.pratyantardasha]]){
+    const item=el("div");item.append(el("span",label),el("strong",lordLabels[period.lord]),el("small",fmt(period.startMs)+" से "+fmt(period.endMs)));
+    grid.append(item);
+   }
+   activeCard.append(grid,el("p","अवधि जन्म से प्रदर्शित मॉडल तिथियों के अनुसार है।"));
+   const worship=el("details");worship.id="dasha-devotion";worship.append(el("summary","वर्तमान दशा के अनुसार उपासना"));
+   const suggestions=dashaDevotionalChoices(r,asOf);
+   worship.append(el("p",suggestions.scope));
+   for(const v of suggestions.choices){
+    const item=el("div");item.append(el("strong",v.name),el("p",v.reasons.map(z=>(z.level==="mahadasha"?"महादशा":"अन्तर्दशा")+" — "+lordLabels[z.lord]+" ("+(z.kind==="avatara-association"?"अवतार-संबंध":"अधिदेवता-संबंध")+", "+z.source+")").join(" • ")));
+    worship.append(item);
+   }
+   const stotras=conditionalDashaStotras(chart,r,asOf);
+   if(stotras.length){
+    const specific=el("section");specific.id="conditional-dasha-stotra";
+    specific.append(el("h4","दशा एवं ग्रहस्थिति से संबंधित स्तोत्र"));
+    for(const s of stotras)specific.append(el("strong",s.name),el("p",s.reason),el("p","प्रमाण: "+s.source),el("p",s.scope));
+    worship.append(specific);
+   }
+   worship.append(el("p","इनमें से अपनी श्रद्धा के अनुसार नामस्मरण या सुलभ स्तोत्रपाठ चुन सकते हैं। कोई अनिवार्य उपाय नहीं।"));
+   activeCard.append(worship);
+   const remedies=analyzeRemedyGuidance(chart,r,asOf),panel=el("details");
+   panel.id="remedy-guidance";panel.append(el("summary","ग्रहशान्ति एवं बलवर्धन विचार"));
+   for(const level of remedies.presentation.levels){
+    panel.append(el("h4",level.label));
+    for(const category of level.categories){
+     panel.append(el("h5",category.label));
+     for(const v of category.items){
+      panel.append(el("strong",v.name+(v.kind==="reference-only"?" (शास्त्रीय सन्दर्भ)": "")),el("p",v.reason),el("p",v.scope),el("p","प्रमाण: "+v.sources.join("; ")));
+     }
+    }
+   }
+   if(!remedies.shanti.length)panel.append(el("p","अभी लागू परीक्षित नियम से विशेष शान्ति का सुझाव नहीं मिला; यह सभी ग्रहों के अनुकूल होने का निर्णय नहीं है।"));
+   if(remedies.rahuRule.status==="exception")panel.append(el("p","राहु के निर्दिष्ट दशा-नियम में शुभ दृष्टि अथवा युति का अपवाद मिला है।"));
+   panel.append(el("h4","ग्रहबल-वृद्धि"),el("p","समग्र ग्रहबल और भावाधिपत्य की समीक्षा पूर्ण हुए बिना रत्न या अन्य बलवर्धक उपाय निर्धारित नहीं किए गए हैं।"));
+   panel.append(makeTable(["ग्रह","स्थिति (राशि-भाव)","स्वामित्व के भाव"],remedies.planets.map(v=>row([lordLabels[v.id],String(v.house),v.ownedHouses.join(", ")||"—"]))));
+   panel.append(el("p",remedies.scope));activeCard.append(panel);
+  }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
+  out.append(activeCard);
+  if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
+  for(const p of r.periods){
    const d=el("details");d.className="dasha-period";
-   d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (UTC)","समाप्ति (UTC)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
+   d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (मॉडल)","समाप्ति (मॉडल)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
+   // Render third-level tables only when requested.
+   const picker=el("details");picker.className="pratyantar-panel";
+   picker.append(el("summary","प्रत्यन्तर्दशा देखें"));
+   picker.addEventListener("toggle",()=>{
+    if(!picker.open||picker.querySelector("select"))return;
+    const label=el("label","अन्तर्दशा चुनें"),select=el("select"),result=el("div");
+    p.antardashas.forEach((a,i)=>{const option=el("option",lordLabels[a.lord]+" · "+fmt(a.startMs));option.value=String(i);select.append(option);});
+    const show=()=>{const a=p.antardashas[Number(select.value)];result.replaceChildren(makeTable(["प्रत्यन्तर्दशा","आरम्भ (मॉडल)","समाप्ति (मॉडल)"],a.pratyantardashas.map(v=>row([lordLabels[v.lord],fmt(v.startMs),fmt(v.endMs)]))));};
+    label.append(select);picker.append(label,result);select.addEventListener("change",show);show();
+   });
+   d.append(picker);
    out.append(d);
   }
  }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");
+ current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
- for(const id of ["d1","d9","grahas","details","summary"])$(id).replaceChildren();
+ for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
@@ -170,23 +546,45 @@ for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
  manualPlaceBound=Boolean($("place").value.trim());
 });
 
-for(const id of ["date","time","zone","lat","lon","place","node"]){
+function birthEntry(){
+ return normalizeBirthClock({date:$("date").value,time:$("time").value,period:$("clock-period").value,nextDay:$("clock-next-day").checked});
+}
+function formatEntry(entry){
+ const [y,m,d]=entry.date.split("-");
+ return d+"-"+m+"-"+y+" · "+entry.time.slice(0,5)+(entry.time.slice(6)==="00"?"":":"+entry.time.slice(6));
+}
+function updateClockFields(){
+ const isAM=$("clock-period").value==="AM",next=$("clock-next-day");
+ next.disabled=!isAM;if(!isAM)next.checked=false;
+ try{$("clock-normalized").textContent="गणना हेतु स्थानीय दिनांक व समय: "+formatEntry(birthEntry())+(next.checked?" (अगला दिन)":"");}
+ catch{$("clock-normalized").textContent="";}
+}
+for(const id of ["date","time","clock-period","clock-next-day","zone","lat","lon","place","node"]){
  $(id).addEventListener("input",()=>{
   clearResults();$("status").textContent="";
-  if(["date","time","zone"].includes(id)){foldKey="";resetFold();}
+  if(["date","time","clock-period","clock-next-day","zone"].includes(id)){foldKey="";resetFold();updateClockFields();}
  });
 }
 $("example").addEventListener("click",()=>{
- const values={date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ const values={"clock-period":"PM",date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
+ $("clock-next-day").checked=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+});
+$("clear-birth").addEventListener("click",()=>{
+ $("birth-form").reset();updateClockFields();
+ clearResults();foldKey="";resetFold();resetCityList();selectedCity=null;manualPlaceBound=false;
+ $("place-status").textContent="";$("status").textContent="जन्म विवरण हटा दिए गए हैं।";
+ $("date").focus();
 });
 $("birth-form").addEventListener("submit",e=>{
  e.preventDefault();clearResults();$("status").textContent="";
- // Coordinates may have been entered before the manual place name.
+ // Bind manually supplied coordinates to the submitted birthplace.
  if(selectedCity===null)manualPlaceBound=true;
  try{
-  const input={date:$("date").value,time:$("time").value,timeZone:$("zone").value.trim()};
+  const entry=birthEntry();
+  const input={date:entry.date,time:entry.time,timeZone:$("zone").value.trim()};
+  if(input.date<$("date").min||input.date>$("date").max)throw new RangeError("परिवर्तित जन्म दिनांक समर्थित अवधि से बाहर है।");
   const r=resolveBirthTime(input),key=JSON.stringify(input);
   if(r.status==="nonexistent"){resetFold();foldKey="";$("status").textContent="यह स्थानीय समय अस्तित्व में नहीं था। कृपया जन्म समय जाँचें।";return;}
   let choice;
@@ -203,7 +601,9 @@ $("birth-form").addEventListener("submit",e=>{
   const observer={latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel=$("node").value;
   const chart=computePreview(utc,observer,nodeModel,true);
   current={chart,observer,nodeModel,zone:input.timeZone};
-  render(chart);$("status").textContent="परीक्षण गणना पूर्ण।";
+  render(chart);
+  $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश: "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
+  $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime+" "+entry.period:"");$("status").textContent="परीक्षण गणना पूर्ण।";
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
 

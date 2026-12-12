@@ -1,0 +1,19 @@
+# Classical graha placements — first rule layer
+
+Primary Sanskrit transcription: [Varahamihira, Brihajjataka](https://sanskritdocuments.org/doc_z_misc_sociology_astrology/brihajjAtakam.html), 1.6 (sign lords), 1.13 (exaltation signs/points and opposite debilitation), 1.14 (moolatrikona signs and vargottama), 2.13 (graduated aspects and special aspects of Saturn, Jupiter and Mars).
+
+The first implementation reports own-sign, exaltation-sign, debilitation-sign and moolatrikona-sign flags separately. Exaltation points are 10, 3, 28, 15, 5, 27, 20 degrees within their respective signs in Sun-to-Saturn order. These are descriptive sign conditions, not quantitative strength or exclusive dignity ranks. Moon and Mercury have overlapping sign categories. Do not call all of Taurus/Virgo a degree-specific moolatrikona placement. [Phaladeepika 1.7, Sastri translation](https://www.wisdomlib.org/hinduism/book/phaladeepika-by-mantreswara-text-and-translation/d/doc1621573.html) specifies degree portions; edition and endpoints need review before exclusive degree-level labels. No friendship, combustion or Shadbala asserted yet.
+
+Full sign-based aspects: all seven classical visible grahas to seventh sign; Mars additionally fourth/eighth, Jupiter fifth/ninth, Saturn third/tenth. Count from occupied sign inclusively. Do not conflate with continuous angular drishti-bala, Jaimini rashi aspects or disputed node aspects. The result identifies target signs, whole-sign houses and occupants. Nodes do not receive invented dignity/aspect values. D1/D9 remain unchanged.
+
+Vargottama is same D1 and D9 sign. It is not a guarantee of favorable outcomes. Rules for favorable and unfavorable yogas will use separately reviewed definitions, contextual conditions and bhanga; no universal good/bad planet verdict from these flags. No predictive or medical certainty.
+
+Tests enumerate all 84 visible-graha/sign pairs and all corresponding full aspects, overlap, wrap, unsupported node choices, chart integrity and duplicate rejection. This module is internal until CI passes and public labels are reviewed for clarity. No shared Panchang repo modification or additional runtime dependency.
+
+## Parashari degree intervals and directional relationships
+
+Implemented the rule set of [BPHS chapter 3, verses 51–58](https://divyachadhava.com/en/sanatan-sahitya/bphs-chapter-3-grah-characters-and-description) (online translation checked against the chapter's Sanskrit/meaning at https://vedicpupil.in/library/books/brihat-parashara-hora-shastra/chapter-3). Sun Leo 0–20, Moon Taurus after 3–30, Mars Aries 0–12, Mercury Virgo after 15–20, Jupiter Sagittarius 0–10, Venus Libra 0–15, Saturn Aquarius 0–20 degrees. Upper ends exclusive; Moon/Mercury exact exaltation points excluded from moolatrikona; endpoint indexing is our explicit numerical convention, not an assertion of a manuscript's exact-boundary instruction. Phaladeepika 1.7 gives Venus 0–5 degrees (https://www.siva.sh/phaladeepika/1/7); use Parashari consistently instead of mixing traditions. Broad sign dignity flags remain distinct from degree intervals.
+
+Natural relationship is derived directionally from the lords of signs 2,4,5,8,9,12 from the moolatrikona plus exaltation lord; remaining sign lords are enemies, and both indications yield neutrality. Self and nodes excluded. Temporary relationship is symmetric by relative occupied signs 2,3,4,10,11,12; otherwise enemy. Sum natural (-1,0,1) and temporary (-1,1) into five categories. Do not interpret scores as quantitative planetary strength. The compact table shows only the relationship of a planet towards its current sign lord; not a new chart-wide verdict.
+
+Tests compare the derived 42 directed natural relations against the traditional matrix and enumerate 6,048 directed compound placements (42 × 144), plus exact moolatrikona edges. No new dependency; no change to astronomy or Panchang repository. Public phalit remains separate.

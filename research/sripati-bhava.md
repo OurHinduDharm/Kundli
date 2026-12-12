@@ -1,0 +1,11 @@
+# Sripati bhava madhya and sandhi
+
+Source: Sripatipaddhati, first adhyaya (Bhavadhyaya), verses 5–8, Sanskrit with V. Subrahmanya Sastri English translation (1919 edition). Accessible transcription: https://www.ebharatisampat.in/readbook3?bookid=PT1BVVVobVJXdFdOcjFVTVNOVlRXSlZV&bookname=PUFsVkdaVFZ4STFTU1ZVTk5wMVI0VlZUSTEwZFdSbFRUVkdiT2xsVXJaMVRVVlVOWGxsZUNwWFRHWlZlVjVHY1VaRlJzUkVWcmgzVFcxV1QzTm1lQ1pGWkdwa05WRnpaeElWVjEwRVZ0aFhhTmhVVDNaRldLTlZaczVVVlBWbFRQUlZSMWNVVm4xVFA%3D
+
+Verse 5 defines madhyalagna and opposite fourth bhava. Verses 6–7 trisect the four consecutive arcs between the angular bhavas. Verse 8 places the sandhi midway between consecutive bhava centres. Verses 9–10 discuss traditional effects near centres and junctions; the current module computes geometry only, not predictions or bhava strength. The scanned edition/variants should be checked before public Sanskrit quotation.
+
+The module calculates the geometric meridian intersection from local apparent sidereal angle and true obliquity, and rotates it into the same sidereal convention as D1. House 1 madhya is the geometric ascendant; 10 is MC; 4 and 7 are opposite their respective axes. All arcs run forward in longitude. Adjacent madhyas define sandhis. A graha's existing longitude, sign and nakshatra are unchanged. Half-open intervals assign exact sandhi to the incoming house as an indexing convention; exact sandhi is explicitly marked. This is neither an assertion of traditional effects nor a physical precision claim.
+
+No elevation, atmospheric refraction or topocentric graha correction. Reject unsupported polar-circle geometry. Unit tests cover quadrant ordering, 360-degree wrap, boundaries, opposite axes and ayanamsa rotation. CI compares actual historical JS results against Swiss S house starts, O (Porphyry) centres and ERFA reference frames. Placement comparison shares JS graha longitudes to isolate geometry. Full end-to-end independent planetary placements remain a separate gate. UI and first-release status remain pending verified results.
+
+Previous baseline: JPL DE440s run 48958963880 verified 3,990 comparisons across 570 epochs with sampled rashi, nakshatra and pada agreement for seven bodies. Reference uses system barycentres for Mars/Jupiter/Saturn; lunar nodes, exact transitions, stations and future births remain separate tests.

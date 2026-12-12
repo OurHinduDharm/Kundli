@@ -5,9 +5,9 @@ const fields=['year','month','day','hour','minute','second'];
 const HOUR=3600000;
 function nominal(parts){
   const {year,month,day,hour,minute,second}=parts;
-  if(!fields.every(k=>Number.isInteger(parts[k]))||year<1900||year>2040||
+  if(!fields.every(k=>Number.isInteger(parts[k]))||(year<1900&&!(year===1899&&month===12&&day===31))||year>2040||
     month<1||month>12||day<1||day>31||hour<0||hour>23||minute<0||minute>59||second<0||second>59)
-    throw new RangeError('Invalid birth date/time; supported input years 1900–2040; leap seconds require separate handling');
+    throw new RangeError('Invalid birth date/time; supported civil dates 1899-12-31 to 2040-12-31; leap seconds require separate handling');
   const ms=Date.UTC(year,month-1,day,hour,minute,second);
   const d=new Date(ms);
   if(d.getUTCFullYear()!==year||d.getUTCMonth()+1!==month||d.getUTCDate()!==day)throw new RangeError('Invalid Gregorian date');
@@ -22,6 +22,38 @@ function formatter(zone){
 function wallAt(ms,fmt){
   const p=Object.fromEntries(fmt.formatToParts(new Date(ms)).filter(x=>fields.includes(x.type)).map(x=>[x.type,Number(x.value)]));
   return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+}
+// Explicit input notation only. Never infer a date rollover from AM,
+// hour value, device timezone, or a guessed sunrise.
+export function normalizeBirthEntry({date,time,notation="civil"}){
+ if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||typeof time!=="string")throw new TypeError("Valid birth date and time required");
+ const [year,month,day]=date.split("-").map(Number);
+ if(notation==="civil"){
+  if(!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))throw new RangeError("Invalid civil time");
+  const [hour,minute,second=0]=time.split(":").map(Number);
+  nominal({year,month,day,hour,minute,second});
+  return {date,time:time.length===5?time+":00":time,notation,enteredDate:date,enteredTime:time};
+ }
+ if(notation!=="next-morning")throw new RangeError("Unknown birth clock notation");
+ const match=/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim());
+ if(!match)throw new RangeError("Enter a 12-hour after-midnight time, e.g. 12:55");
+ const h=Number(match[1]),minute=Number(match[2]),second=Number(match[3]??0);
+ if(h<1||h>12)throw new RangeError("After-midnight hour must be 1–12");
+ const hour=h%12,wall=nominal({year,month,day,hour,minute,second});
+ const next=new Date(wall+86400000),resultDate=next.toISOString().slice(0,10),resultTime=next.toISOString().slice(11,19);
+ nominal({year:next.getUTCFullYear(),month:next.getUTCMonth()+1,day:next.getUTCDate(),hour,minute,second});
+ return {date:resultDate,time:resultTime,notation,enteredDate:date,enteredTime:time.trim()};
+}
+// Single 12-hour UI entry. Rollover is an explicit AM-only choice.
+export function normalizeBirthClock({date,time,period,nextDay=false}){
+ if(!["AM","PM"].includes(period)||typeof nextDay!=="boolean")throw new RangeError("AM या PM चुनें।");
+ if(nextDay&&period!=="AM")throw new RangeError("अगली दिनांक का विकल्प केवल AM के लिए है।");
+ const m=typeof time==="string"?/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim()):null;
+ if(!m||Number(m[1])<1||Number(m[1])>12||Number(m[2])>59||Number(m[3]??0)>59)throw new RangeError("समय 1:00 से 12:59 के बीच HH:mm या HH:mm:ss में भरें।");
+ const raw=time.trim(),hour=Number(m[1])%12+(period==="PM"?12:0);
+ const civil=String(hour).padStart(2,"0")+":"+m[2]+":"+(m[3]??"00");
+ const entry=normalizeBirthEntry({date,time:nextDay?raw:civil,notation:nextDay?"next-morning":"civil"});
+ return {...entry,enteredTime:raw,period,nextDay};
 }
 export function resolveBirthTime({date,time,timeZone}){
   if(typeof date!=='string'||typeof time!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))

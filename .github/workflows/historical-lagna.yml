@@ -1,0 +1,78 @@
+name: Historical lagna independent audit
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/lagna-observed-samples.mjs'
+      - 'scripts/compare-observed-lagna.py'
+      - 'scripts/compare-nakshatra-time.py'
+      - 'scripts/compare-jpl-de440.py'
+      - 'scripts/compare-sripati.py'
+      - 'scripts/audit-pre1972-time.mjs'
+      - 'scripts/compare-pre1972-time.py'
+      - 'scripts/audit-historical-delta-t.mjs'
+      - 'scripts/compare-historical-delta-t.py'
+      - '.github/workflows/historical-lagna.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned research and runtime providers
+        run: |
+          npm install --no-save --no-package-lock astronomy-engine@2.1.19 @ishubhamx/panchangam-js@3.0.0
+          python -m pip install 'numpy==2.2.6' 'pyerfa==2.0.1.5' 'pyswisseph==2.10.3.2'
+      - name: Fetch immutable shared core and official observed data
+        run: |
+          mkdir -p .provider/core
+          base=https://raw.githubusercontent.com/OurHinduDharm/Panchang/0b51c9a8802a6cad1847e7e128959aba201496e0
+          curl --fail --location --retry 2 "$base/core/sphuta-v1.mjs" -o .provider/core/sphuta-v1.mjs
+          curl --fail --location --retry 2 "$base/mahapata-root-solver.mjs" -o .provider/mahapata-root-solver.mjs
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' 'https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt' -o "$RUNNER_TEMP/iers-c04.txt"
+      - name: Validate source and generate actual JS chart samples
+        run: |
+          node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" 'https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt' > "$RUNNER_TEMP/iers-manifest.json"
+      - name: Audit historical 1961–1971 atomic time and observed UT1 from 1962
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
+          node scripts/audit-pre1972-time.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/tai-utc.dat" "$RUNNER_TEMP/pre1972-samples.json"
+          python scripts/compare-pre1972-time.py "$RUNNER_TEMP/pre1972-samples.json"
+      - name: Audit reconstructed historical Delta T from 1900
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/historic_deltat.data -o "$RUNNER_TEMP/historic-deltat.data"
+          node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
+          python scripts/compare-historical-delta-t.py "$RUNNER_TEMP/historical-delta-t-samples.json" "$RUNNER_TEMP/historical-delta-t-report.json"
+      - name: Compare independent reference frames and ascendant
+        run: |
+          node scripts/lagna-observed-samples.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/historic-deltat.data"
+          python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
+      - name: Compare independent Sripati bhava geometry
+        run: python scripts/compare-sripati.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/sripati-report.json"
+      - name: Compare birth nakshatra crossing and elapsed fraction
+        run: python scripts/compare-nakshatra-time.py "$RUNNER_TEMP/lagna-samples.json.dasha.json" "$RUNNER_TEMP/nakshatra-time-report.json"
+      - name: Compare numerical JPL DE440s ephemeris (research only)
+        run: |
+          python -m pip install 'skyfield==1.49' 'jplephem==2.22' 'sgp4==2.23'
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 180 --proto '=https' --proto-redir '=https' https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp -o "$RUNNER_TEMP/de440s.bsp"
+          python scripts/compare-jpl-de440.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/de440s.bsp" "$RUNNER_TEMP/jpl-de440-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-lagna-audit
+          path: |
+            ${{ runner.temp }}/iers-manifest.json
+            ${{ runner.temp }}/lagna-report.json
+            ${{ runner.temp }}/historical-delta-t-report.json
+            ${{ runner.temp }}/nakshatra-time-report.json
+            ${{ runner.temp }}/jpl-de440-report.json
+            ${{ runner.temp }}/sripati-report.json
+          retention-days: 30

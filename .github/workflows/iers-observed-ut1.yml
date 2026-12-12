@@ -1,0 +1,36 @@
+name: IERS observed UT1 source audit
+on:
+  pull_request:
+    paths:
+      - 'src/observed-ut1.mjs'
+      - 'src/compact-dut1.mjs'
+      - 'tests/compact-dut1.test.mjs'
+      - 'src/time-scales.mjs'
+      - 'scripts/audit-observed-ut1.mjs'
+      - '.github/workflows/iers-observed-ut1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Download official observed C04 source
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' 'https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt' -o "$RUNNER_TEMP/iers-c04.txt"
+      - name: Audit coverage, continuity and source hash
+        run: |
+          set -o pipefail
+          node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" 'https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt' "$RUNNER_TEMP/iers-dut1.bin" | tee "$RUNNER_TEMP/iers-audit.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iers-observed-ut1-audit
+          path: |
+            ${{ runner.temp }}/iers-audit.json
+            ${{ runner.temp }}/iers-dut1.bin
+          retention-days: 14
