@@ -5,9 +5,7 @@
 <p class="notice" role="note">केवल विकास-परीक्षण। 1900–2026 के जन्मवर्षों का विकास-परीक्षण। 1962 से पहले ऐतिहासिक समयमान का पुनर्निर्माण तथा नवीनतम अप्रेक्षित दिनों के लिए अनुमान उपयोग में है। पुराने स्थानीय समय की ऐतिहासिक पुष्टि आवश्यक है।</p>
 <form id="birth-form"><h2>जन्म विवरण</h2><div class="fields">
 <label>जन्म दिनांक <input id="date" type="date" min="1900-01-01" max="2026-12-12" required></label>
-<label>जन्म समय की पद्धति<select id="clock-notation"><option value="civil">कैलेंडर की वास्तविक दिनांक</option><option value="next-morning">दी गई दिनांक की रात, मध्यरात्रि के बाद</option></select></label>
-<label id="civil-time-label">जन्म समय (स्थानीय) <input id="time" type="time" step="1" required></label>
-<label id="night-time-label" hidden>रात का समय (12-घण्टे की घड़ी)<input id="night-time" type="text" inputmode="text" maxlength="8" placeholder="जैसे 12:55 या 1:30" disabled><span class="small">रात 12:55 का अर्थ अगले दिन 00:55 है।</span></label>
+<div class="birth-clock"><label for="time">जन्म समय (स्थानीय)</label><div class="birth-clock-row"><input id="time" type="text" inputmode="text" autocomplete="off" maxlength="8" placeholder="12:55" aria-label="जन्म समय, घण्टा और मिनट" required><select id="clock-period" aria-label="AM या PM" required><option value="">AM/PM</option><option value="AM">AM</option><option value="PM">PM</option></select></div><label class="birth-next-day"><input type="checkbox" id="clock-next-day" disabled><span>दी गई दिनांक की रात, मध्यरात्रि के बाद जन्म हुआ है।</span></label><p class="small">AM = मध्यरात्रि से पूर्वाह्न; PM = दोपहर से रात। अगली दिनांक का विकल्प केवल AM के साथ चुनें।</p></div>
 <p id="clock-normalized" class="small" aria-live="polite"></p>
 <label>जन्मस्थान (भारत में खोजें या नाम स्वयं लिखें) <input id="place" maxlength="100" autocomplete="off" placeholder="जैसे पिथौरागढ़ / Delhi"></label>
 <label id="place-results-label" hidden>मिलते हुए शहर <select id="place-results"><option value="">शहर चुनें</option></select></label>
