@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {grahaDignity,fullGrahaAspects,analyzeClassicalPlacements} from "../src/graha-classical.mjs";
+import {grahaDignity,fullGrahaAspects,analyzeClassicalPlacements,moolatrikonaPosition,naturalRelationship,compoundRelationship} from "../src/graha-classical.mjs";
 const rules=[
  ["Sun",[5],1,10,5,[7]],["Moon",[4],2,3,2,[7]],["Mars",[1,8],10,28,1,[4,7,8]],
  ["Mercury",[3,6],6,15,6,[7]],["Jupiter",[9,12],4,5,9,[5,7,9]],
@@ -40,4 +40,44 @@ test("analysis maps target house and grahas without changing D1 or D9",()=>{
  assert.equal(r[2].aspects,null);
  assert.equal(JSON.stringify(chart),original);
  assert.throws(()=>analyzeClassicalPlacements({...chart,graha:[...chart.graha,chart.graha[0]]}));
+});
+
+test("Parashari moolatrikona intervals and exact boundaries",()=>{
+ const rules=[["Sun",5,0,20],["Moon",2,3,30],["Mars",1,0,12],["Mercury",6,15,20],["Jupiter",9,0,10],["Venus",7,0,15],["Saturn",11,0,20]];
+ for(const [id,sign,lo,hi] of rules){
+  const base=(sign-1)*30;
+  assert.equal(moolatrikonaPosition(id,base+(lo+hi)/2).present,true);
+  assert.equal(moolatrikonaPosition(id,base+lo).present,!["Moon","Mercury"].includes(id));
+  assert.equal(moolatrikonaPosition(id,base+hi-1e-8).present,true);
+  assert.equal(moolatrikonaPosition(id,base+hi).present,false);
+  assert.equal(moolatrikonaPosition(id,base+lo-1e-8<0?360-1e-8:base+lo-1e-8).present,false);
+ }
+ assert.equal(moolatrikonaPosition("MeanRahu",45),null);
+});
+test("derive all 42 directed natural relations from sign lords; compare traditional table",()=>{
+ const ids=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
+ const matrix=[
+  [null,1,1,0,1,-1,-1],
+  [1,null,0,1,0,0,0],
+  [1,1,null,-1,1,0,0],
+  [1,-1,0,null,0,1,0],
+  [1,1,1,-1,null,-1,0],
+  [-1,-1,0,1,0,null,1],
+  [-1,-1,-1,1,0,1,null]
+ ];
+ ids.forEach((from,i)=>ids.forEach((to,j)=>assert.equal(naturalRelationship(from,to),matrix[i][j],from+" → "+to)));
+ assert.equal(naturalRelationship("MeanRahu","Sun"),null);
+});
+test("all relative signs, directional natural and symmetric temporary relations",()=>{
+ const ids=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
+ const labels=["अधिशत्रु","शत्रु","सम","मित्र","अधिमित्र"];
+ for(const from of ids)for(const to of ids)if(from!==to)for(let a=1;a<=12;a++)for(let b=1;b<=12;b++){
+  const v=compoundRelationship(from,to,a,b),distance=(b-a+12)%12+1;
+  assert.equal(v.temporary,[2,3,4,10,11,12].includes(distance)?1:-1);
+  assert.equal(v.temporary,compoundRelationship(to,from,b,a).temporary);
+  assert.equal(v.score,naturalRelationship(from,to)+v.temporary);
+  assert.equal(v.label,labels[v.score+2]);
+ }
+ assert.equal(compoundRelationship("Sun","Sun",1,1),null);
+ assert.throws(()=>compoundRelationship("Sun","Moon",0,1));
 });
