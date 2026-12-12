@@ -4,6 +4,7 @@ import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
+import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
@@ -131,6 +132,28 @@ function makeTable(headers,rows){
  head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
 }
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("graha-classical-run").addEventListener("click",()=>{
+ resetFeature("graha-classical");if(!current)return;
+ try{
+  const values=analyzeClassicalPlacements(current.chart);
+  const rows=values.map(v=>{
+   const d=v.dignity,labels=[];
+   if(d?.exaltedSign)labels.push("उच्च राशि");
+   if(d?.debilitatedSign)labels.push("नीच राशि");
+   if(d?.ownSign)labels.push("स्वराशि");
+   if(v.vargottama)labels.push("वर्गोत्तम");
+   const dignity=d?labels.join(" · ")||"—":v.vargottama?"वर्गोत्तम":"—";
+   const aspects=v.aspects?v.aspects.map(a=>a.targetHouse+" ("+RASHI[a.targetRashi-1]+")").join(", "):"—";
+   return row([v.name,dignity,aspects]);
+  });
+  const out=$("graha-classical-output");
+  out.append(makeTable(["ग्रह","राशिगत स्थिति","दृष्टि वाले भाव (राशि)"],rows));
+  const source=el("details");
+  source.append(el("summary","शास्त्रीय आधार एवं पद्धति"),el("p","बृहज्जातक 1.6, 1.13–14 तथा 2.13 के अनुसार राशि-स्वामित्व, उच्च-नीच राशि, वर्गोत्तम और पूर्ण ग्रहदृष्टि। ये राशिगत स्थितियाँ हैं, षड्बल या निश्चित फलादेश नहीं। राहु-केतु की विवादित उच्च-नीच और दृष्टि नहीं जोड़ी गई हैं। मूलत्रिकोण की अंश-सीमा का विचार अलग से सत्यापनाधीन है।"));
+  out.append(source);
+  $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रह विचार।";
+ }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह विचार उपलब्ध नहीं: "+e.message;}
+});
 $("birth-panchang-run").addEventListener("click",()=>{
  resetFeature("birth-panchang");if(!current)return;
  try{
@@ -245,7 +268,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");
+ current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree"])$(id).replaceChildren();
 }
