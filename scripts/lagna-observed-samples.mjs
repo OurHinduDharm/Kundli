@@ -19,16 +19,40 @@ const epochs=[];
 for(let y=1972;y<=2026;y+=3)for(const m of [0,3,6,9])for(const h of [0,12])epochs.push(Date.UTC(y,m,1,h,17,23));
 epochs.push(Date.UTC(2026,10,10,23,59,59));
 const samples=[];
-function sample(ms,city,group){
+function record(ms,city,group){
  const utc=new Date(ms),[name,latitude,longitude]=city;
  const t=observed.at(utc);
  const chart=calculate({utc,...t,observer:{latitude,longitude},nodeModel:"Mean"});
- samples.push({utc:chart.utc,group,city:name,latitude,longitude,lagna:chart.lagna,...chart.frames});
+ return {utc:chart.utc,group,city:name,latitude,longitude,lagna:chart.lagna,...chart.frames};
 }
+function sample(ms,city,group){samples.push(record(ms,city,group));}
 for(const ms of epochs)if(ms>=Date.parse(observed.firstUtc)&&ms<=Date.parse(observed.lastUtc))
  for(const city of cities)sample(ms,city,"grid");
 for(const e of LEAP_HISTORY.slice(1))if(e.ms<=Date.parse(observed.lastUtc)){
  for(const ms of [e.ms-1000,e.ms,e.ms+1000])sample(ms,cities[0],"leap");
+}
+// Exercise actual chart decisions close to a D9/lagna-sign crossing.
+// Locate the first observed crossing in each bounded scan; not an external date fixture.
+const sector=msRecord=>Math.floor(msRecord.lagna.longitude*108/360);
+for(const y of [1972,1990,2000,2026]){
+ for(const city of [cities[0],cities[2],cities[4],cities[7]]){
+  const start=Date.UTC(y,6,15,6);
+  let lo=start, q=sector(record(lo,city,"scan")),found=false;
+  for(let hi=start+60000;hi<=start+3*3600000;hi+=60000){
+   if(sector(record(hi,city,"scan"))!==q){
+    let a=lo,b=hi;
+    while(b-a>1){
+     const mid=Math.floor((a+b)/2);
+     if(sector(record(mid,city,"scan"))===q)a=mid;else b=mid;
+    }
+    for(const offset of [-30000,-5000,-1000,-100,0,100,1000,5000,30000])
+     sample(b+offset,city,"boundary");
+    found=true;break;
+   }
+   lo=hi;
+  }
+  if(!found)throw new Error("No D9 crossing in bounded scan: "+y+" "+city[0]);
+ }
 }
 writeFileSync(output,JSON.stringify(samples));
 console.log("Actual chart-engine samples:",samples.length);
