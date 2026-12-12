@@ -5,7 +5,10 @@ export function formatLongitude(degrees){
  return rounded;
 }
 
-export function formatDashaTime(ms){
- const iso=new Date(ms).toISOString();
- return iso.slice(0,10).split("-").reverse().join("-")+" "+iso.slice(11,19);
+export function formatDashaTime(ms,timeZone="UTC"){
+ const date=new Date(ms);
+ if(!Number.isFinite(+date))throw new RangeError("Invalid dasha instant");
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone,calendar:"gregory",numberingSystem:"latn",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const p=Object.fromEntries(parts.map(v=>[v.type,v.value]));
+ return p.day+"-"+p.month+"-"+p.year+" "+p.hour+":"+p.minute+":"+p.second;
 }
