@@ -183,6 +183,7 @@ try{
  assert.equal(await page.locator("#classical-yogas-output").textContent(),"");
  const preYoga=await page.locator("#grahas").innerHTML();
  assert.equal(await page.locator("#devotion-output").textContent(),"");
+ assert.equal(await page.locator("#dosha-output").textContent(),"");
  const preDevotion=await page.locator("#grahas").innerHTML();
  await page.locator("#devotion-run").click();
  assert.match(await page.locator("#devotion-status").textContent(),/चरकारक/);
@@ -190,6 +191,13 @@ try{
  assert.match(await page.locator("#devotion-output").textContent(),/8 कारक मत/);
  assert.equal(await page.locator("#grahas").innerHTML(),preDevotion);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"devotion mobile overflow");
+ assert.equal(await page.locator("#dosha-output").textContent(),"");
+ await page.locator("#dosha-run").click();
+ assert.match(await page.locator("#dosha-status").textContent(),/पारंपरिक ग्रह-संयोजन/);
+ assert.equal(await page.locator("#dosha-output details").count(),2);
+ assert.match(await page.locator("#dosha-output").textContent(),/माङ्गलिक दोष/);
+ assert.match(await page.locator("#dosha-output").textContent(),/पितृदोष/);
+ for(const d of await page.locator("#dosha-output details").all())assert.equal(await d.getAttribute("open"),null);
  await page.locator("#classical-yogas-run").click();
  assert.match(await page.locator("#classical-yogas-status").textContent(),/फलदीपिका/);
  assert.ok((await page.locator("#classical-yogas-output").textContent()).length>0);
@@ -240,6 +248,9 @@ try{
  assert.equal(data.houses.D9.length,12);
  assert.equal(data.sripati.placements.length,9);
  assert.equal(data.yogas.rules.length,11);
+ assert.equal(data.doshas.pitri.rules.length,2);
+ assert.equal(data.doshas.mangala.popularScreen.length,3);
+ assert.equal(data.doshas.pitri.coverage,"partial");
  assert.ok(["shubha","papa","mixed","absent"].includes(data.kartari.status));
  assert.ok(Array.isArray(data.kartari.second)&&Array.isArray(data.kartari.twelfth));
  assert.equal(Object.keys(data.kartari.classification).length,9);
