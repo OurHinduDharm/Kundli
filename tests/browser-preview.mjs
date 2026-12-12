@@ -44,6 +44,16 @@ try{
  await page.locator("#dasha-year").selectOption("365.25");
  await page.locator("#dasha-run").click();
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ assert.equal(await page.locator("#dasha-method").inputValue(),"nakshatra-time");
+ assert.equal(await page.locator("#dasha-output details").first().locator("summary").textContent(),"जन्म नक्षत्र का भयात–भभोग");
+ const byTime=await page.locator("#dasha-status").textContent();
+ await page.locator("#dasha-method").selectOption("lunar-arc");
+ assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
+ await page.locator("#dasha-run").click();
+ assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ assert.notEqual(await page.locator("#dasha-status").textContent(),byTime);
+ await page.locator("#dasha-method").selectOption("nakshatra-time");
+ await page.locator("#dasha-run").click();
  await page.locator("#dasha-output .dasha-period summary").first().click();
  assert.ok(await page.locator("#dasha-output .dasha-period").first().locator("tbody tr").count()>0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"feature mobile overflow");
@@ -69,6 +79,11 @@ try{
   const d=await page.locator("#details dd").allTextContents();
   assert.match(d[4],source);
   if(date<"1961-01-01")assert.match(await page.locator("#details dt").first().textContent(),/UT1/);
+  if(date==="1950-01-01"){
+   await page.locator("#dasha-run").click();
+   assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+   assert.match(await page.locator("#dasha-output details").first().locator("summary").textContent(),/भयात/);
+  }
  }
  await page.locator("#date").fill("1899-12-31");
  assert.equal(await page.locator("#results").isVisible(),false);
