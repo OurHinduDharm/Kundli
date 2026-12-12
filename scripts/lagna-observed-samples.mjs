@@ -5,6 +5,7 @@ import {createHistoricalUt1Provider} from "../src/pre1972-time.mjs";
 import {parseHistoricalDeltaT,createHistoricalDeltaTProvider} from "../src/historical-delta-t.mjs";
 import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
+import {birthLunarLimbs} from "../src/birth-panchang.mjs";
 import {LEAP_HISTORY} from "../src/time-scales.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
@@ -44,6 +45,7 @@ function sample(ms,city,group){
   grahaByEpoch.set(ms,Object.fromEntries(bodies.map(body=>[body,instant.position(body)])));
  }
  s.positions=grahaByEpoch.get(ms);
+ s.birthPanchang=birthLunarLimbs(core.at(new Date(ms),timeAt(new Date(ms)).ttMinusUtcSeconds));
  s.sripati=calculateSripati({...s,ayanamsaDegrees:s.ayanamsaDegrees});
  s.sripatiPlacements=Object.fromEntries(bodies.map(body=>[body,sripatiPlacement(s.sripati,s.positions[body].sidereal)]));
  samples.push(s);
