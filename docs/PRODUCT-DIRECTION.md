@@ -65,3 +65,7 @@ Sukshma and deeper dashas, D60 and other sensitive vargas, Yogini, Tajika/Varsha
 3. Dasha year-convention review and validated third level; independently benchmark Sripati and implement birth-time boundary brackets.
 4. Owner-approved basic public release after applicable checks, then remaining high-priority features and milestones. Keep public page light; no additional research clutter.
 
+
+## Cost and distribution constraint — owner confirmed
+
+Blogger and Android are the two target channels. Keep one versioned calculation core, free basic features, and no required paid API, commercial ephemeris licence, always-on server or AI inference service. Build/test with free tooling and within available GitHub quotas; use static hosting and browser-local calculations. The Android client should eventually bundle the same audited JavaScript modules/data for offline calculation, not scrape Blogger pages or maintain a second formula implementation. Assess PWA versus native wrapper after the core release; verify store fees, policies, dependencies and advertising consent before spending. Blogger AdSense and potential app AdMob revenue are separate channels, not guaranteed income. No paid subscriptions or purchases without the owner's explicit decision. Browser print/PDF is the first export option; advanced reports and paid infrastructure are not launch prerequisites.
