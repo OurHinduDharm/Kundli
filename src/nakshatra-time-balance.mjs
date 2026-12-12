@@ -1,6 +1,6 @@
 import {lunarArcBalance} from "./vimshottari.mjs";
 const HOUR=3600000,STEP=3*HOUR,LIMIT=48*HOUR;
-const signed=x=>((x+180)%360+360)%360-180;
+const signed=x=>x>180?x-360:x< -180?x+360:x;
 
 // sampleAt returns unrounded geocentric sidereal Moon longitude and the TT
 // offset from the supplied time label, from the same versioned time provider.
