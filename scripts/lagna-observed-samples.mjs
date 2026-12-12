@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {createObservedUt1Provider,parseC04Daily} from "../src/observed-ut1.mjs";
+import {createHistoricalUt1Provider} from "../src/pre1972-time.mjs";
 import {LEAP_HISTORY} from "../src/time-scales.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
@@ -9,6 +10,8 @@ const astronomy=require("astronomy-engine"),panchang=require("@ishubhamx/panchan
 const [input,output]=process.argv.slice(2);
 if(!input||!output)throw new Error("Usage: node scripts/lagna-observed-samples.mjs C04_FILE OUTPUT");
 const observed=createObservedUt1Provider(parseC04Daily(readFileSync(input,"utf8")),{source:"IERS observed C04"});
+const historical=createHistoricalUt1Provider(parseC04Daily(readFileSync(input,"utf8"),{firstYear:1962,lastYear:1972}).filter(r=>r.mjd<=41317),{source:"IERS C04 historical + USNO drift"});
+const timeAt=utc=>+utc<Date.UTC(1972,0,1)?historical.at(utc):observed.at(utc);
 const core=createSphutaCore(astronomy,panchang);
 const calculate=createChartEngine({astronomy,core});
 const cities=[
@@ -22,7 +25,7 @@ epochs.push(Date.UTC(2026,10,10,23,59,59));
 const samples=[];
 function record(ms,city,group){
  const utc=new Date(ms),[name,latitude,longitude]=city;
- const t=observed.at(utc);
+ const t=timeAt(utc);
  const chart=calculate({utc,...t,observer:{latitude,longitude},nodeModel:"Mean"});
  const instant=core.at(utc,t.ttMinusUtcSeconds);
  return {utc:chart.utc,group,city:name,latitude,longitude,lagna:chart.lagna,meanAyanamsa:instant.meanAyanamsa,...chart.frames};
@@ -32,7 +35,7 @@ const bodies=["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","MeanRahu
 function sample(ms,city,group){
  const s=record(ms,city,group);
  if(!grahaByEpoch.has(ms)){
-  const utc=new Date(ms),t=observed.at(utc);
+  const utc=new Date(ms),t=timeAt(utc);
   const instant=core.at(utc,t.ttMinusUtcSeconds);
   grahaByEpoch.set(ms,Object.fromEntries(bodies.map(body=>[body,instant.position(body)])));
  }
@@ -67,5 +70,8 @@ for(const y of [1972,1990,2000,2026]){
   if(!found)throw new Error("No D9 crossing in bounded scan: "+y+" "+city[0]);
  }
 }
+// Preserve original baseline and independently group pre-1972 actual charts.
+for(let y=1962;y<=1971;y++)for(const m of [0,3,6,9])for(const h of [0,12])
+ for(const city of cities)sample(Date.UTC(y,m,1,h,17,23),city,"pre1972");
 writeFileSync(output,JSON.stringify(samples));
 console.log("Actual chart-engine samples:",samples.length);
