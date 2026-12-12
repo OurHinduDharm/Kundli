@@ -38,6 +38,13 @@ try{
  await page.locator(".birth-next-day span").tap();
  assert.equal(await nextDay.isChecked(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ await page.locator("#time").fill("12.55");
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ assert.equal(await page.locator("#time").getAttribute("inputmode"),"decimal");
+ await page.locator("#time").fill("12.60");
+ assert.equal(await page.locator("#clock-normalized").textContent(),"");
+ await page.locator("#time").fill("12.55.30");
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55:30/);
  await period.evaluate(el=>{el.value="PM";window.dispatchEvent(new Event("pageshow"));});
  assert.equal(await nextDay.isDisabled(),true);
  assert.equal(await nextDay.isChecked(),false);
