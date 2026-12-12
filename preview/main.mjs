@@ -5,6 +5,7 @@ import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
 import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
+import {analyzeGandanta} from "../src/gandanta.mjs";
 import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
@@ -143,7 +144,7 @@ $("export-report-data").addEventListener("click",()=>{
    return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
   }}):null;
   const timeline=buildVimshottari({utc,moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
-  const packet=buildReportData({chart,observer,zone,localBirth:birthEntry(),place:$("place").value.trim(),panchang,vara,timeline,asOf:new Date()});
+  const packet=buildReportData({chart,observer,zone,localBirth:birthEntry(),place:$("place").value.trim(),panchang,vara,gandanta:currentGandanta(),timeline,asOf:new Date()});
   const url=URL.createObjectURL(new Blob([JSON.stringify(packet)],{type:"application/json"}));
   const link=document.createElement("a");link.href=url;link.download="OHD-Kundli-data.json";document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -191,6 +192,14 @@ $("devotion-run").addEventListener("click",()=>{
   $("devotion-status").textContent="सात एवं आठ चरकारक मतों के पाराशरी संकेत; उपासना का चयन आपका है।";
  }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार उपलब्ध नहीं: "+e.message;}
 });
+function currentGandanta(){
+ const {chart,observer,zone}=current;
+ return analyzeGandanta({chart,sampleAt:(date,kind)=>{
+  const t=timeProvider.at(date);
+  const longitude=kind==="lagna"?(+date===Date.parse(chart.utc)?chart.lagna.longitude:computePreview(date,observer,chart.nodeModel,false).lagna.longitude):core.at(date,t.ttMinusUtcSeconds).angle(kind==="moon"?"Nakshatra":"Tithi");
+  return {longitude,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
+ }});
+}
 $("dosha-run").addEventListener("click",()=>{
  resetFeature("dosha");if(!current)return;
  try{
@@ -207,6 +216,17 @@ $("dosha-run").addEventListener("click",()=>{
    const ul=el("ul");for(const check of rule.checks)ul.append(el("li",check.label+" — "+({yes:"हाँ",no:"नहीं",uncertain:"अनिर्णीत"}[check.status])));p.append(ul);
   }
   p.append(el("p",pitri.scope));out.append(p);
+  const gandanta=currentGandanta(),g=el("details"),gm=gandanta.gandamula;
+  g.append(el("summary","गण्डमूल एवं गण्डान्त"),el("p","जन्म नक्षत्र: "+NAK[gm.nakshatra-1]+" · चरण "+gm.pada+" — "+(gm.member?"गण्डमूल नक्षत्र समूह में":"गण्डमूल नक्षत्र समूह में नहीं")));
+  const names={tithi:"तिथि गण्डान्त",nakshatra:"नक्षत्र गण्डान्त",lagna:"लग्न गण्डान्त",abhuktamula:"अभुक्तमूल"};
+  const states={present:"काल-शर्त मिली",absent:"काल-शर्त नहीं मिली",boundary:"गणितीय सीमा के निकट",unavailable:"समय गणना उपलब्ध नहीं"};
+  const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+  for(const rule of gandanta.rules){
+   g.append(el("h4",names[rule.id]+" — "+states[rule.status]),el("p","सन्धि से पूर्व "+rule.beforeMinutes+" मिनट एवं पश्चात् "+rule.afterMinutes+" मिनट।"));
+   if(rule.junctionMs!==null)g.append(el("p","गणितीय सन्धि (स्थानीय समय): "+fmt.format(new Date(rule.junctionMs))));
+   g.append(el("p","प्रमाण: "+rule.source));
+  }
+  g.append(el("p",gm.convention),el("p",gandanta.scope));out.append(g);
   $("dosha-status").textContent="पारंपरिक ग्रह-संयोजन और उनके अपवाद; विवाह, आयु या सन्तान का निश्चित फलादेश नहीं।";
  }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष विचार उपलब्ध नहीं: "+e.message;}
 });
