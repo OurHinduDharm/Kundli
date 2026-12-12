@@ -58,7 +58,19 @@ try{
  assert.match(details[4],/IERS|iers\.org/);
  await page.locator("#sensitivity-run").click();
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
- await page.locator("#date").fill("1971-12-31");
+ for(const [date,source] of [["1971-12-31",/IERS/],["1962-07-01",/IERS/],["1961-07-01",/reconstructed UT1/],["1950-01-01",/historical Delta T/],["1900-01-01",/historical Delta T/]]){
+  await page.locator("#date").fill(date);
+  assert.equal(await page.locator("#results").isVisible(),false);
+  await page.locator('button[type="submit"]').click();
+  await page.locator("#results").waitFor({state:"visible"});
+  assert.equal(await page.locator("#grahas tr").count(),9);
+  assert.equal(await page.locator("#d1 [data-house]").count(),12);
+  assert.equal(await page.locator("#d9 [data-house]").count(),12);
+  const d=await page.locator("#details dd").allTextContents();
+  assert.match(d[4],source);
+  if(date<"1961-01-01")assert.match(await page.locator("#details dt").first().textContent(),/UT1/);
+ }
+ await page.locator("#date").fill("1899-12-31");
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.equal(await page.locator("#date").evaluate(e=>e.validity.rangeUnderflow),true);
  await page.locator("#example").click();
