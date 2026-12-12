@@ -52,10 +52,16 @@ export function buildVimshottari({utc,moonLongitude,yearDays,balanceMethod,elaps
  return {birthMs:birth,yearDays,balanceMethod,nakshatra:arc.nakshatra,birthLord:arc.lord,elapsedFraction:fraction,
   balanceYears:YEARS[first]*(1-fraction),horizonMs:horizon,periods,validation:"draft-convention-explicit"};
 }
-export function activeDasha(timeline,instant){
+// Return the actual clipped intervals, not restarted periods at lookup time.
+export function activeDashaPeriods(timeline,instant){
  if(!(instant instanceof Date)||!Number.isFinite(+instant))throw new TypeError("Valid instant required");
  const t=+instant,m=timeline.periods.find(p=>p.startMs<=t&&t<p.endMs);
  if(!m)return null;
  const a=m.antardashas.find(p=>p.startMs<=t&&t<p.endMs);
- return {mahadasha:m.lord,antardasha:a?.lord??null};
+ if(!a)throw new RangeError("Incomplete antardasha coverage");
+ return {mahadasha:m,antardasha:a,asOfMs:t};
+}
+export function activeDasha(timeline,instant){
+ const active=activeDashaPeriods(timeline,instant);
+ return active?{mahadasha:active.mahadasha.lord,antardasha:active.antardasha.lord}:null;
 }
