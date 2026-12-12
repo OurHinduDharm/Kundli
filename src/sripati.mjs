@@ -25,7 +25,7 @@ export function calculateSripati(frame){
  const boundaries=starts.map(norm);
  const houses=centres.map((m,i)=>{
   const end=i<11?starts[i+1]:starts[0]+360;
-  return {house:i+1,madhya:norm(m),start:boundaries[i],end:boundaries[(i+1)%12],width:end-start};
+  return {house:i+1,madhya:norm(m),start:boundaries[i],end:boundaries[(i+1)%12],width:end-starts[i]};
  });
  return {method:"sripati-madhya-sandhi",ascendant:a,midheaven:mc,houses};
 }
