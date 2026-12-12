@@ -24,6 +24,37 @@ try{
  assert.ok(await guide.locator("blockquote").first().isVisible());
  await guide.locator("summary").click();
 
+ // Same instant via explicit previous-night notation and ordinary civil date.
+ await page.locator("#example").click();
+ await page.locator("#date").fill("1996-07-28");
+ await page.locator("#clock-notation").selectOption("next-morning");
+ assert.equal(await page.locator("#time").isVisible(),false);
+ assert.equal(await page.locator("#time").isDisabled(),true);
+ await page.locator("#night-time").fill("12:55");
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.match(await page.locator("#birth-clock-summary").textContent(),/29-07-1996 · 00:55/);
+ const midnightSnapshot=await Promise.all(["d1","d9","grahas","birth-identity","lagna-degree","details"].map(id=>page.locator("#"+id).innerHTML()));
+ await page.locator("#clock-notation").selectOption("civil");
+ assert.equal(await page.locator("#results").isVisible(),false);
+ assert.equal(await page.locator("#night-time").isDisabled(),true);
+ await page.locator("#date").fill("1996-07-29");
+ await page.locator("#time").fill("00:55");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.deepEqual(await Promise.all(["d1","d9","grahas","birth-identity","lagna-degree","details"].map(id=>page.locator("#"+id).innerHTML())),midnightSnapshot);
+ await page.locator("#clock-notation").selectOption("next-morning");
+ await page.locator("#date").fill("2026-12-12");
+ await page.locator("#night-time").fill("12:55");
+ await page.locator('button[type="submit"]').click();
+ assert.equal(await page.locator("#results").isVisible(),false);
+ assert.match(await page.locator("#status").textContent(),/समर्थित अवधि/);
+ await page.locator("#clear-birth").click();
+ assert.equal(await page.locator("#clock-notation").inputValue(),"civil");
+ assert.equal(await page.locator("#night-time").inputValue(),"");
+ assert.equal(await page.locator("#clock-normalized").textContent(),"");
+ assert.equal(await page.locator("#time").isDisabled(),false);
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
  await page.locator("#place-results-label").waitFor({state:"visible"});
