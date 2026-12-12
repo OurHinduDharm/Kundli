@@ -22,9 +22,10 @@ export function calculateSripati(frame){
  }
  if(Math.abs(u-a-360)>1e-9)throw new RangeError("Invalid quadrant order");
  const starts=centres.map((m,i)=>(m+(i?centres[i-1]:centres[11]-360))/2);
+ const boundaries=starts.map(norm);
  const houses=centres.map((m,i)=>{
   const end=i<11?starts[i+1]:starts[0]+360;
-  return {house:i+1,madhya:norm(m),start:norm(starts[i]),end:norm(end),width:end-start};
+  return {house:i+1,madhya:norm(m),start:boundaries[i],end:boundaries[(i+1)%12],width:end-start};
  });
  return {method:"sripati-madhya-sandhi",ascendant:a,midheaven:mc,houses};
 }
