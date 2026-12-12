@@ -14,10 +14,14 @@ try{
  assert.equal(await page.locator(".knowledge-grid blockquote[lang=sa]").count(),2);
  assert.equal(await page.locator(".verse-source").count(),2);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"knowledge content does not overflow");
- const guide=page.locator(".jyotish-knowledge details").first();
+ const classical=page.locator(".classical-reading");
+ assert.equal(await classical.getAttribute("open"),null,"classical reading collapsed initially");
+ assert.equal(await classical.locator("blockquote").first().isVisible(),false);
+ assert.ok(await page.locator("#kundli-purpose").isVisible());
+ const guide=classical;
  await guide.locator("summary").click();
  assert.equal(await guide.getAttribute("open"),"");
- assert.ok(await guide.locator("p").isVisible());
+ assert.ok(await guide.locator("blockquote").first().isVisible());
  await guide.locator("summary").click();
 
  await page.locator("#example").click();
