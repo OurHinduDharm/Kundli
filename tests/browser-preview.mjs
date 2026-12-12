@@ -74,6 +74,24 @@ try{
  }
 
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile overflow");
+ const snapshot=async(id)=>page.locator("#"+id+" [data-house]").evaluateAll(groups=>groups.map(g=>({house:g.getAttribute("data-house"),rashi:g.getAttribute("data-rashi"),grahas:[...g.querySelectorAll("[data-graha-label]")].flatMap(e=>e.textContent.trim().split(/\s+/))})).sort((a,b)=>Number(a.house)-Number(b.house)));
+ const north=[await snapshot("d1"),await snapshot("d9")],originalRows=await page.locator("#grahas").innerHTML();
+ await page.locator("#chart-style").selectOption("south");
+ for(const [i,id] of ["d1","d9"].entries()){
+  assert.deepEqual(await snapshot(id),north[i]);
+  assert.equal(await page.locator("#"+id+" [data-asc-label]").count(),1);
+  assert.equal(await page.locator("#"+id+" [data-rashi='12']").getAttribute("data-cell"),"0,0");
+  const layout=await page.locator("#"+id+" svg").evaluate(s=>[...s.querySelectorAll("[data-cell]")].every(g=>{
+   const [col,row]=g.dataset.cell.split(",").map(Number);
+   return [...g.querySelectorAll("text")].every(e=>{const b=e.getBBox();return b.x>=col*100&&b.x+b.width<=(col+1)*100&&b.y>=row*100&&b.y+b.height<=(row+1)*100;});
+  }));
+  assert.ok(layout,id+" south chart labels inside cells");
+ }
+ assert.equal(await page.locator("#grahas").innerHTML(),originalRows);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"South Indian chart mobile overflow");
+ await page.locator("#chart-style").selectOption("north");
+ assert.deepEqual(await snapshot("d1"),north[0]);
+ assert.deepEqual(await snapshot("d9"),north[1]);
  await page.locator("#birth-panchang-run").click();
  assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म तिथि","नक्षत्र","योग","करण"]);
  assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[2],(await page.locator("#birth-identity dd").allTextContents())[2]);
