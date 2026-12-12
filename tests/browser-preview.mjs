@@ -357,11 +357,14 @@ try{
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
  const active=page.locator(".active-dasha");
  assert.match(await active.textContent(),/12-12-2026/);
+ assert.match(await active.textContent(),/समय क्षेत्र: भारत/);
+ assert.doesNotMatch(await active.textContent(),/गणना समय \(UTC\)/);
  assert.equal(await active.locator(".active-dasha-grid strong").count(),3);
  const worship=active.locator("#dasha-devotion");
  assert.equal(await worship.getAttribute("open"),null);
  await worship.locator("summary").click();
- assert.match(await worship.textContent(),/अवतार-संबंध/);
+ assert.match(await worship.textContent(),/अवतार-संबंध|अधिदेवता-संबंध/);
+ assert.doesNotMatch(await worship.textContent(),/भगवान् बुद्ध/);
  assert.match(await worship.textContent(),/विशेष दशा-शान्ति का विधान नहीं/);
  const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
  for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
