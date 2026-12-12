@@ -1,0 +1,7 @@
+# Pre-1972 time scales — research, not released
+
+USNO's machine-readable TAI−UTC history (https://maia.usno.navy.mil/ser7/tai-utc.dat) begins 1961-01-01 and includes 13 pre-1972 drift segments. The implementation evaluates their fractional-day MJD formula, with the existing 1972+ leap history untouched. TT = TAI + 32.184 seconds. ERFA dat is an independent implementation check, not an independent historical observation. ERFA also includes a 1960 convention not present in this USNO file; do not silently extrapolate it.
+
+IERS C04 starts 1962-01-01; the research provider interpolates UT1−TAI over elapsed atomic seconds across drift changes and small clock steps. Audit includes every daily row through the 1972 boundary, midpoints and all USNO segment transitions. Source continuity checks are sanity checks, not subdaily uncertainty bounds. Ordinary civil-time labels only: JavaScript Date cannot represent inserted/deleted fractional labels. Historical timezone/clock practice needs separate review.
+
+Release gates: inspect CI results, independently benchmark actual lagna and graha at 1962–1971 epochs, compact source data, verify mobile integration and coverage. For 1900–1961 research published historical Delta T observations/reconstructions and explicit UT1-like civil labels; no retrospective modern UTC assertion. Do not use current offsets for old dates. No preview range change in this step.
