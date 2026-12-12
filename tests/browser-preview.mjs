@@ -11,6 +11,7 @@ try{
  page.on("request",r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
  await page.goto(pathToFileURL(path.resolve("preview/index.html")).href);
  assert.equal(await page.locator(".kundli-hero h1").textContent(),"जन्म कुण्डली");
+ assert.ok(await page.evaluate(async()=>{await document.fonts.ready;const faces=await document.fonts.load('600 18px "OHD Devanagari"',"जन्म कुण्डली");return faces.length>0&&faces.every(f=>f.status==="loaded");}),"self-hosted Devanagari font loads");
  assert.equal(await page.locator(".knowledge-grid blockquote[lang=sa]").count(),2);
  assert.equal(await page.locator(".verse-source").count(),2);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"knowledge content does not overflow");
