@@ -566,7 +566,7 @@ for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
 });
 
 function birthEntry(){
- return normalizeBirthClock({date:$("date").value,time:$("time").value,period:$("clock-period").value,nextDay:$("clock-next-day").checked});
+ return normalizeBirthClock({date:$("date").value,time:$("clock-hour").value+":"+$("clock-minute").value+":"+$("clock-second").value,period:$("clock-period").value,nextDay:$("clock-next-day").checked});
 }
 function formatEntry(entry){
  const [y,m,d]=entry.date.split("-");
@@ -578,19 +578,19 @@ function updateClockFields(){
  try{$("clock-normalized").textContent="गणना हेतु स्थानीय दिनांक व समय: "+formatEntry(birthEntry())+(next.checked?" (अगला दिन)":"");}
  catch{$("clock-normalized").textContent="";}
 }
-for(const id of ["date","time","clock-period","clock-next-day","zone","lat","lon","place","node"]){
+for(const id of ["date","clock-hour","clock-minute","clock-second","clock-period","clock-next-day","zone","lat","lon","place","node"]){
  const onEdit=()=>{
   clearResults();$("status").textContent="";
-  if(["date","time","clock-period","clock-next-day","zone"].includes(id)){foldKey="";resetFold();updateClockFields();}
+  if(["date","clock-hour","clock-minute","clock-second","clock-period","clock-next-day","zone"].includes(id)){foldKey="";resetFold();updateClockFields();}
  };
  $(id).addEventListener("input",onEdit);
  // Native mobile pickers and restored form controls may deliver change only.
- if(["date","time","clock-period","clock-next-day"].includes(id))$(id).addEventListener("change",onEdit);
+ if(["date","clock-hour","clock-minute","clock-second","clock-period","clock-next-day"].includes(id))$(id).addEventListener("change",onEdit);
 }
 updateClockFields();
 window.addEventListener("pageshow",updateClockFields);
 $("example").addEventListener("click",()=>{
- const values={"clock-period":"PM",date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ const values={"clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
  $("clock-next-day").checked=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
