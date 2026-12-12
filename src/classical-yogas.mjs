@@ -42,5 +42,39 @@ export function analyzeClassicalYogas(chart){
  out.push({id:"sakata",name:"शकट योग",nature:"challenging",status:!candidate?"absent":exception?"cancelled":"present",evidence,
   exception:candidate&&exception?"चन्द्रमा लग्न से केन्द्र में है; इस नियम के अनुसार शकट योग नहीं बनता।":null,
   source:"फलदीपिका 6.14, 17",meaning:"पारंपरिक रूप से परिस्थितियों में उतार-चढ़ाव का संकेत",scope:"यह निश्चित आर्थिक या जीवन-घटना का फलादेश नहीं है।"});
- return {method:"phaladeepika-6-whole-sign-v1",rules:out,interpretation:"पारंपरिक ज्योतिषीय संकेत; वैज्ञानिक रूप से प्रमाणित भविष्यवाणी नहीं।"};
+ // Phaladeepika 6.5–7, Brihajjataka 13.3, 5–6.
+ // Five visible non-luminaries for formation; Sun and nodes excluded.
+ const supporting=IDS.filter(id=>id!=="Sun"&&id!=="Moon").map(id=>planets.get(id));
+ const second=supporting.filter(g=>relative(moon.rashi,g.rashi)===2).map(g=>g.id);
+ const twelfth=supporting.filter(g=>relative(moon.rashi,g.rashi)===12).map(g=>g.id);
+ const lunarEvidence={second,twelfth,moonRashi:moon.rashi};
+ for(const [id,name,present,meaning] of [
+  ["sunapha","सुनफा",second.length&&!twelfth.length,"स्वप्रयत्न से अर्जन एवं बुद्धि"],
+  ["anapha","अनफा",twelfth.length&&!second.length,"सदाचार एवं सुख-सुविधा"],
+  ["durudhura","दुरुधरा",second.length&&twelfth.length,"उदारता एवं सुख-साधन"]
+ ]){
+  out.push({id,name:name+" योग",group:"lunar",nature:"favorable",status:present?"present":"absent",evidence:lunarEvidence,
+   source:"फलदीपिका 6.5–7; बृहज्जातक 13.3",meaning,scope:"चन्द्र से राशिगत योग; ग्रहबल एवं सम्पूर्ण कुण्डली का विचार अलग है।"});
+ }
+ const empty=!second.length&&!twelfth.length;
+ const exceptions=[];
+ if(kendra(moonFromLagna))exceptions.push("चन्द्रमा लग्न से केन्द्र में है।");
+ const conjunction=supporting.filter(g=>g.rashi===moon.rashi).map(g=>g.id);
+ const lagnaKendra=supporting.filter(g=>kendra(relative(asc,g.rashi))).map(g=>g.id);
+ const moonKendra=supporting.filter(g=>kendra(relative(moon.rashi,g.rashi))).map(g=>g.id);
+ if(conjunction.length)exceptions.push("चन्द्रमा के साथ अन्य ग्रह है।");
+ if(lagnaKendra.length)exceptions.push("लग्न से केन्द्र में अन्य ग्रह है।");
+ if(moonKendra.length)exceptions.push("चन्द्र से केन्द्र में अन्य ग्रह है।");
+ const sun=planets.get("Sun");
+ // Texts differ on scope of "graha" in exceptions. Do not assert adverse
+ // presence when only the Sun could satisfy a documented exception.
+ const sunOnlyAmbiguity=empty&&!exceptions.length&&(kendra(relative(asc,sun.rashi))||kendra(relative(moon.rashi,sun.rashi)));
+ const kemadrumaStatus=!empty?"absent":exceptions.length?"cancelled":sunOnlyAmbiguity?"indeterminate":"present";
+ out.push({id:"kemadruma",name:"केमद्रुम योग",group:"lunar",nature:"challenging",status:kemadrumaStatus,
+  evidence:{...lunarEvidence,moonFromLagna,conjunction,lagnaKendra,moonKendra,sunOnlyAmbiguity},
+  exception:kemadrumaStatus==="cancelled"?exceptions.join(" "):null,
+  review:kemadrumaStatus==="indeterminate"?"सूर्य के अकेले होने पर अपवाद की व्याख्या में मतभेद है; निश्चित अशुभ योग नहीं बताया गया है।":null,
+  source:"फलदीपिका 6.5–7; बृहज्जातक 13.3",meaning:"पारंपरिक रूप से संसाधनों एवं सहारे में कठिनाई का संकेत",
+  scope:"प्रमुख केन्द्र और युति अपवाद जाँचे गए हैं; अन्य ग्रन्थों के सभी भंग नियम अभी सम्मिलित नहीं हैं।"});
+ return {method:"classical-lunar-phaladeepika-brihajjataka-v2",rules:out,interpretation:"पारंपरिक ज्योतिषीय संकेत; वैज्ञानिक रूप से प्रमाणित भविष्यवाणी नहीं।"};
 }
