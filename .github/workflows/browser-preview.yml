@@ -33,7 +33,8 @@ jobs:
           node scripts/audit-pre1972-time.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/tai-utc.dat" "$RUNNER_TEMP/pre1972-samples.json"
           node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
           node scripts/prepare-historical-preview.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historic-deltat.data" .provider/data
-      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --loader:.bin=binary --outfile=preview/bundle.js
+      - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --loader:.bin=binary --outfile=preview/bundle.js --metafile="$RUNNER_TEMP/kundli-public-meta.json"
+      - run: node scripts/check-public-build.mjs "$RUNNER_TEMP/kundli-public-meta.json"
       - run: node tests/browser-preview.mjs
       - uses: actions/upload-artifact@v4
         with:
