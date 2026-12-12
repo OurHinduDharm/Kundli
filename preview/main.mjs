@@ -457,10 +457,14 @@ $("dasha-run").addEventListener("click",()=>{
    activeCard.append(worship);
    const remedies=analyzeRemedyGuidance(chart,r,asOf),panel=el("details");
    panel.id="remedy-guidance";panel.append(el("summary","ग्रहशान्ति एवं बलवर्धन विचार"));
-   for(const v of remedies.shanti){
-    panel.append(el("h4",lordLabels[v.graha]+" की शान्ति"),el("p",v.reason));
-    for(const option of v.options)panel.append(el("p",option.name+" — "+option.scope+(option.source?" ("+option.source+")":"")));
-    panel.append(el("p","प्रमाण: "+v.sources.join("; ")));
+   for(const level of remedies.presentation.levels){
+    panel.append(el("h4",level.label));
+    for(const category of level.categories){
+     panel.append(el("h5",category.label));
+     for(const v of category.items){
+      panel.append(el("strong",v.name+(v.kind==="reference-only"?" (शास्त्रीय सन्दर्भ)": "")),el("p",v.reason),el("p",v.scope),el("p","प्रमाण: "+v.sources.join("; ")));
+     }
+    }
    }
    if(!remedies.shanti.length)panel.append(el("p","अभी लागू परीक्षित नियम से विशेष शान्ति का सुझाव नहीं मिला; यह सभी ग्रहों के अनुकूल होने का निर्णय नहीं है।"));
    if(remedies.rahuRule.status==="exception")panel.append(el("p","राहु के निर्दिष्ट दशा-नियम में शुभ दृष्टि अथवा युति का अपवाद मिला है।"));
