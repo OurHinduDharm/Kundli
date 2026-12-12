@@ -1,5 +1,6 @@
 import {chartHouses} from "./chart-layout.mjs";
 import {analyzeClassicalPlacements} from "./graha-classical.mjs";
+import {analyzeRemedyGuidance} from "./remedy-guidance.mjs";
 import {analyzeNodeContext} from "./node-context.mjs";
 import {analyzeClassicalDoshas} from "./classical-doshas.mjs";
 import {analyzeKartari} from "./kartari-yogas.mjs";
@@ -35,6 +36,7 @@ export function buildReportData({chart,observer,localBirth,place,zone,panchang,v
   kartari:analyzeKartari(chart),
   doshas:analyzeClassicalDoshas(chart),
   nodeContext:analyzeNodeContext(chart),
+  remedyGuidance:analyzeRemedyGuidance(chart,timeline,asOf),
   gandanta,
   eclipseBirth,
   devotional:analyzeDevotionalIndications(chart),
