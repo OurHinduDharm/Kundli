@@ -39,7 +39,6 @@ jobs:
       - name: Validate source and generate actual JS chart samples
         run: |
           node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" 'https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt' > "$RUNNER_TEMP/iers-manifest.json"
-          node scripts/lagna-observed-samples.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/lagna-samples.json"
       - name: Audit historical 1961–1971 atomic time and observed UT1 from 1962
         run: |
           curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
@@ -51,7 +50,9 @@ jobs:
           node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
           python scripts/compare-historical-delta-t.py "$RUNNER_TEMP/historical-delta-t-samples.json" "$RUNNER_TEMP/historical-delta-t-report.json"
       - name: Compare independent reference frames and ascendant
-        run: python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
+        run: |
+          node scripts/lagna-observed-samples.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/historic-deltat.data"
+          python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
       - uses: actions/upload-artifact@v4
         with:
           name: historical-lagna-audit
