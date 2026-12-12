@@ -278,7 +278,7 @@ try{
   if(date==="1950-01-01"){
    await page.locator("#dasha-run").click();
    assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
-   assert.match(await page.locator("#dasha-output details").first().locator("summary").textContent(),/भयात/);
+   assert.match(await page.locator("#dasha-output > details").first().locator("summary").textContent(),/भयात/);
    assert.equal(await page.locator(".active-dasha-grid strong").count(),3);
   }
  }
