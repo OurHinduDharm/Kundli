@@ -5,6 +5,7 @@ import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
 import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
+import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
@@ -233,7 +234,20 @@ $("classical-yogas-run").addEventListener("click",()=>{
    }
    out.append(section);
   }
-  if(!applicable.length&&!result.neechaBhanga.length)out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
+  const kartari=analyzeKartari(current.chart);
+  if(["shubha","papa","mixed"].includes(kartari.status)){
+   const section=el("section");section.className="yoga-group";section.id="kartari-results";
+   section.append(el("h4","कर्तरी योग विचार"));
+   const d=el("details"),names={benefic:"शुभ",malefic:"पाप",uncertain:"अनिर्णीत"};
+   d.append(el("summary",kartari.status==="shubha"?"शुभकर्तरी योग":kartari.status==="papa"?"पापकर्तरी योग":"मिश्रित कर्तरी स्थिति"));
+   for(const [label,side] of [["लग्न से द्वितीय",kartari.second],["लग्न से द्वादश",kartari.twelfth]]){
+    d.append(el("p",label+": "+side.map(g=>lordLabels[g.id]+" ("+names[g.nature]+")").join(", ")));
+   }
+   if(kartari.status==="mixed")d.append(el("p","दोनों ओर एक ही प्रकार के ग्रह नहीं हैं; शुद्ध शुभ अथवा पापकर्तरी नहीं बताई गई है।"));
+   else d.append(el("p",kartari.status==="shubha"?"पारंपरिक विचार में अनुकूल परिवेश का संकेत।":"पारंपरिक विचार में बाधाओं का संकेत; यह निश्चित प्रतिकूल परिणाम नहीं है।"));
+   d.append(el("p",kartari.scope),el("p","प्रमाण: "+kartari.source));section.append(d);out.append(section);
+  }
+  if(!applicable.length&&!result.neechaBhanga.length&&kartari.status==="absent")out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
   $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा नियम; पूरी कुण्डली का फलादेश नहीं।";
  }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
 });
