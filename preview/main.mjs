@@ -5,6 +5,7 @@ import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
 import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
+import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
@@ -189,6 +190,25 @@ $("devotion-run").addEventListener("click",()=>{
   out.append(basis,el("p","कुलदेवता, गुरु-प्रदत्त उपासना तथा अपनी श्रद्धा यथावत रखें।"));
   $("devotion-status").textContent="सात एवं आठ चरकारक मतों के पाराशरी संकेत; उपासना का चयन आपका है।";
  }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार उपलब्ध नहीं: "+e.message;}
+});
+$("dosha-run").addEventListener("click",()=>{
+ resetFeature("dosha");if(!current)return;
+ try{
+  const {mangala:m,pitri}=analyzeClassicalDoshas(current.chart),out=$("dosha-output");
+  const status={"absent":"इस पाराशरी नियम की भाव-शर्त नहीं मिली",exception:"शुभ दृष्टि/युति का परिहार मिला","conditions-match":"परीक्षित पाराशरी शर्तें मिलीं",indeterminate:"शुभ ग्रह का वर्गीकरण अनिर्णीत"};
+  const d=el("details");d.append(el("summary","माङ्गलिक दोष — "+status[m.status]),el("p","लग्न से मंगल "+m.house+"वें राशि-भाव में है।"));
+  if(m.benefics.length)d.append(el("p","शुभ संबंध: "+m.benefics.map(g=>lordLabels[g.id]+" ("+[g.conjunction?"युति":null,g.aspect?"पूर्ण दृष्टि":null].filter(Boolean).join(" एवं ")+")").join(", ")));
+  const refs={lagna:"लग्न",moon:"चन्द्र",venus:"शुक्र"};
+  d.append(el("p","प्रचलित छह-भाव पद्धति की प्रारम्भिक जाँच: "+m.popularScreen.map(g=>refs[g.base]+" से "+g.house+"वाँ भाव — "+(g.flag?"भाव-शर्त मिली":"भाव-शर्त नहीं मिली")).join("। ")+"।"),el("p",m.scope),el("p","प्रमाण: "+m.source));out.append(d);
+  const p=el("details"),matches=pitri.rules.filter(r=>r.status==="conditions-match"),unknown=pitri.rules.some(r=>r.status==="indeterminate");
+  p.append(el("summary","पितृदोष — "+(matches.length?"परीक्षित शास्त्रीय संयोजन मिला":unknown?"एक शर्त अनिर्णीत":"दो परीक्षित संयोजन नहीं मिले")));
+  for(const rule of pitri.rules){
+   p.append(el("h4",rule.source));
+   const ul=el("ul");for(const check of rule.checks)ul.append(el("li",check.label+" — "+({yes:"हाँ",no:"नहीं",uncertain:"अनिर्णीत"}[check.status])));p.append(ul);
+  }
+  p.append(el("p",pitri.scope));out.append(p);
+  $("dosha-status").textContent="पारंपरिक ग्रह-संयोजन और उनके अपवाद; विवाह, आयु या सन्तान का निश्चित फलादेश नहीं।";
+ }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष विचार उपलब्ध नहीं: "+e.message;}
 });
 $("classical-yogas-run").addEventListener("click",()=>{
  resetFeature("classical-yogas");if(!current)return;
@@ -404,7 +424,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;$("report-data-status").textContent="";resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");
+ current=null;$("report-data-status").textContent="";resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
