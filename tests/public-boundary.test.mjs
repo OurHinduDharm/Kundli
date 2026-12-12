@@ -15,7 +15,7 @@ test("public build excludes detailed report entry point and private material",()
 test("public site permits exactly the reviewed regular files",()=>{
  const dir=mkdtempSync(join(tmpdir(),"ohd-public-"));
  try{
-  for(const f of [".nojekyll","index.html","style.css","bundle.js","robots.txt"])writeFileSync(join(dir,f),"");
+  for(const f of [".nojekyll","index.html","style.css","bundle.js","robots.txt","devanagari-5.3.2.woff2","devanagari-LICENSE.txt"])writeFileSync(join(dir,f),"");
   assert.doesNotThrow(()=>assertSiteFiles(dir));
   writeFileSync(join(dir,"private-report.pdf"),"synthetic");
   assert.throws(()=>assertSiteFiles(dir));

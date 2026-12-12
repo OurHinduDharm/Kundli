@@ -21,7 +21,9 @@ export function dashaDevotionalChoices(timeline,instant){
   if(!LORDS.includes(lord))throw new RangeError("Invalid period lord");
   periods.push({level,lord,startMs:p.startMs,endMs:p.endMs});
   const [id,name,verse]=AVATARA[lord],related=DEITY[lord];
-  const choices=[{id,name,kind:"avatara-association",source:"बृहत्पाराशर होराशास्त्र 2."+verse}];
+  // Owner policy: retain the textual Buddha association above for provenance,
+  // but do not turn it into a worship recommendation. Mercury retains Vishnu.
+  const choices=id==="buddha"?[]:[{id,name,kind:"avatara-association",source:"बृहत्पाराशर होराशास्त्र 2."+verse}];
   if(related)choices.push({id:related[0],name:related[1],kind:"presiding-deity",source:"बृहत्पाराशर होराशास्त्र 3.18"});
   for(const c of choices){
    if(!groups.has(c.id))groups.set(c.id,{id:c.id,name:c.name,reasons:[]});

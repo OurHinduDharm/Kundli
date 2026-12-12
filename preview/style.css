@@ -1,4 +1,6 @@
-*{box-sizing:border-box} [hidden]{display:none!important} :root{color-scheme:light;--ink:#38281b;--accent:#a8521a;--line:#e1c59c;--paper:#fffdf8} body{margin:0;background:#f8f2e6;color:var(--ink);font:16px/1.55 system-ui,sans-serif} main{max-width:960px;margin:auto;padding:16px} header{text-align:center;padding:16px 0} h1,h2,h3,p{margin:0 0 12px} h1{font-size:clamp(28px,5vw,40px);color:var(--accent)} .brand{font-weight:700;color:#87551a;letter-spacing:.04em}.notice{padding:12px;border:1px solid var(--line);background:#fff4d9;border-radius:12px;font-size:14px} form,#results{padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}.fields,.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:grid;gap:5px;font-weight:600;font-size:14px}input,select,button{font:inherit;min-width:0;min-height:44px;border:1px solid #bba689;border-radius:8px;padding:9px;background:white;color:var(--ink)}button{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;cursor:pointer}.secondary{background:#fff8eb;color:#733c16}.actions{display:flex;gap:10px;flex-wrap:wrap}.small{font-size:13px;color:#705b45;margin-top:12px}figure{margin:0;padding:10px;background:#fff8ea;border:1px solid var(--line);border-radius:10px}figcaption{text-align:center;font-weight:700;color:var(--accent);margin-bottom:8px}svg{display:block;width:100%;height:auto;max-width:400px;margin:auto}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{background:#f8e7cc}details{margin-top:12px}dd{margin:0 0 8px;overflow-wrap:anywhere}dt{font-weight:600}#status{color:#8a3515} :focus-visible{outline:3px solid #2b7795;outline-offset:2px}@media(max-width:600px){main{padding:10px}.fields,.charts{grid-template-columns:1fr}form,#results{padding:12px}.actions button{width:100%}}
+/* Noto Sans Devanagari, OFL-1.1, self-hosted pinned Fontsource build. */
+@font-face{font-family:"OHD Devanagari";src:url("./devanagari-5.3.2.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0900-097F,U+1CD0-1CFF,U+A8E0-A8FF,U+11B00-11B09,U+200C-200D,U+25CC}
+*{box-sizing:border-box} [hidden]{display:none!important} :root{color-scheme:light;--ink:#38281b;--accent:#a8521a;--line:#e1c59c;--paper:#fffdf8} body{margin:0;background:#f8f2e6;color:var(--ink);font:16px/1.55 "OHD Devanagari",system-ui,sans-serif} main{max-width:960px;margin:auto;padding:16px} header{text-align:center;padding:16px 0} h1,h2,h3,p{margin:0 0 12px} h1{font-size:clamp(28px,5vw,40px);color:var(--accent)} .brand{font-weight:700;color:#87551a;letter-spacing:.04em}.notice{padding:12px;border:1px solid var(--line);background:#fff4d9;border-radius:12px;font-size:14px} form,#results{padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}.fields,.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:grid;gap:5px;font-weight:600;font-size:14px}input,select,button{font:inherit;min-width:0;min-height:44px;border:1px solid #bba689;border-radius:8px;padding:9px;background:white;color:var(--ink)}button{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;cursor:pointer}.secondary{background:#fff8eb;color:#733c16}.actions{display:flex;gap:10px;flex-wrap:wrap}.small{font-size:13px;color:#705b45;margin-top:12px}figure{margin:0;padding:10px;background:#fff8ea;border:1px solid var(--line);border-radius:10px}figcaption{text-align:center;font-weight:700;color:var(--accent);margin-bottom:8px}svg{display:block;width:100%;height:auto;max-width:400px;margin:auto}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{background:#f8e7cc}details{margin-top:12px}dd{margin:0 0 8px;overflow-wrap:anywhere}dt{font-weight:600}#status{color:#8a3515} :focus-visible{outline:3px solid #2b7795;outline-offset:2px}@media(max-width:600px){main{padding:10px}.fields,.charts{grid-template-columns:1fr}form,#results{padding:12px}.actions button{width:100%}}
 
 .feature{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.feature .actions{align-items:end}.feature .actions label{flex:1;min-width:145px}.feature details{border:1px solid var(--line);padding:10px;border-radius:8px;background:#fffaf0}.feature summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}.feature .table-wrap{margin-top:8px}.feature ul{padding-inline-start:20px;font-size:14px;overflow-wrap:anywhere}
 
@@ -60,8 +62,8 @@ table{font-size:16px}
 @media print{.large-charts .chart-viewport svg{width:100%;min-width:0;max-width:400px}.chart-viewport{overflow:visible}#chart-zoom,#chart-zoom-note{display:none!important}}
 
 .birth-clock{min-width:0;display:grid;gap:6px}
-.birth-clock-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,auto);gap:8px}
-.birth-clock-row input,.birth-clock-row select{font-size:18px;width:100%;min-height:48px}
+.birth-clock-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:6px}
+.birth-clock-row select,.birth-seconds select{font-size:16px;width:100%;min-height:48px;padding:6px}.birth-clock-row label{min-width:0;font-size:14px}.birth-seconds{display:flex;align-items:center;justify-content:space-between;gap:8px}.birth-seconds select{width:92px}
 .birth-next-day{display:flex;align-items:flex-start;gap:10px;line-height:1.5;font-weight:500;min-height:44px;padding:8px 0;cursor:pointer}
 .birth-next-day input[type=checkbox]{appearance:auto;flex:none;min-height:0;width:22px;height:22px;padding:0;margin:1px 0 0;accent-color:#a8521a;cursor:pointer}
 .birth-next-day input:disabled{cursor:default}.birth-next-day input:disabled+span{color:#705b45;cursor:default}
@@ -114,3 +116,21 @@ table{font-size:16px}
 .place-suggestions{display:grid;gap:5px;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
 .place-suggestions .place-choice{width:100%;min-height:44px;text-align:start;white-space:normal;overflow-wrap:anywhere;background:#fff8eb;color:var(--ink);border-color:var(--line);font-size:15px;font-weight:500}
 .place-suggestions .place-choice:hover,.place-suggestions .place-choice:focus-visible{background:#f7e9ce}
+
+/* Secondary technical controls remain available without crowding the birth form. */
+.notice p{margin:0}
+.notice details{margin-top:4px}
+.notice details p{margin-top:6px}
+.notice summary,.advanced-birth summary,.graha-note summary{cursor:pointer;color:#803614;font-weight:600}
+.advanced-birth{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin:0;min-width:0}
+.advanced-birth .small{margin:6px 0 10px}
+.advanced-birth .fields{margin-top:8px}
+.graha-note{margin:4px 0 12px}
+.graha-note p{margin:6px 0 0}
+
+/* Compact, accessible jump links. No sticky overlay on Blogger embeds. */
+.kundli-jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.kundli-jump a,.kundli-back-top{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;color:#803614;background:#fff8eb;font-size:14px;font-weight:600;text-decoration:none}
+.kundli-back-top{margin-top:14px}
+#results h2,#results h3{scroll-margin-top:12px}
+@media print{.kundli-jump,.kundli-back-top{display:none!important}}

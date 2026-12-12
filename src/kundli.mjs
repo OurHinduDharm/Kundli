@@ -48,7 +48,7 @@ export function buildKundli({core,utc,ttMinusUtcSeconds,nodeModel,lagna=null,spe
   const graha=bodies.map(([id,name])=>positionRecord(id,name,instant.position(id,{speed}),asc?.rashi??null,ascD9));
   const year=utc.getUTCFullYear();
   return {version:VERSION,utc:utc.toISOString(),ttMinusUtcSeconds,nodeModel,houseSystem:asc?'whole-sign':null,
-    lagna:asc?{longitude:asc.sidereal,rashi:asc.rashi,navamshaRashi:ascD9}:null,graha,
+    lagna:asc?{longitude:asc.sidereal,rashi:asc.rashi,nakshatra:asc.nakshatra,pada:asc.pada,navamshaRashi:ascD9}:null,graha,
     validation: {withinReferenceAuditYears:year>=2026&&year<=2040,releaseStatus:'draft-not-certified',
       note:'Reference audit covers sampled modern geocentric positions only; birth time, historical ephemeris, lagna and houses require separate validation.'},
     provenance:instant.provenance??core.provenance??null};

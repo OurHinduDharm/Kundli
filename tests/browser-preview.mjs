@@ -11,6 +11,7 @@ try{
  page.on("request",r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
  await page.goto(pathToFileURL(path.resolve("preview/index.html")).href);
  assert.equal(await page.locator(".kundli-hero h1").textContent(),"जन्म कुण्डली");
+ assert.ok(await page.evaluate(async()=>{await document.fonts.ready;const faces=await document.fonts.load('600 18px "OHD Devanagari"',"जन्म कुण्डली");return faces.length>0&&faces.every(f=>f.status==="loaded");}),"self-hosted Devanagari font loads");
  assert.equal(await page.locator(".knowledge-grid blockquote[lang=sa]").count(),2);
  assert.equal(await page.locator(".verse-source").count(),2);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"knowledge content does not overflow");
@@ -26,9 +27,19 @@ try{
 
  // Mobile native change-only events and restored form state must synchronize.
  const period=page.locator("#clock-period"),nextDay=page.locator("#clock-next-day");
+ const chooseTime=async value=>{
+  const [h,m,s="00"]=value.split(":");
+  await page.locator("#clock-hour").selectOption(String(Number(h)));
+  await page.locator("#clock-minute").selectOption(m);
+  await page.locator("#clock-second").selectOption(s);
+ };
+ assert.equal(await page.locator("#clock-hour option").count(),13);
+ assert.equal(await page.locator("#clock-minute option").count(),61);
+ assert.equal(await page.locator("#clock-second option").count(),60);
+ assert.equal(await page.locator("#clock-second").inputValue(),"00");
  assert.equal(await nextDay.isDisabled(),true);
  await page.locator("#date").fill("1996-07-28");
- await page.locator("#time").fill("12:55");
+ await chooseTime("12:55");
  await period.evaluate(el=>{el.value="AM";el.dispatchEvent(new Event("change",{bubbles:true}));});
  assert.equal(await nextDay.isEnabled(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 00:55/);
@@ -38,12 +49,10 @@ try{
  await page.locator(".birth-next-day span").tap();
  assert.equal(await nextDay.isChecked(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
- await page.locator("#time").fill("12.55");
- assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
- assert.equal(await page.locator("#time").getAttribute("inputmode"),"decimal");
- await page.locator("#time").fill("12.60");
+ await page.locator("#clock-minute").selectOption("");
  assert.equal(await page.locator("#clock-normalized").textContent(),"");
- await page.locator("#time").fill("12.55.30");
+ assert.equal(await page.locator("#clock-minute").evaluate(e=>e.validity.valueMissing),true);
+ await chooseTime("12:55:30");
  assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55:30/);
  await period.evaluate(el=>{el.value="PM";window.dispatchEvent(new Event("pageshow"));});
  assert.equal(await nextDay.isDisabled(),true);
@@ -54,8 +63,10 @@ try{
 
  // Single 12-hour clock: noon, midnight, explicit next-day and identical birth instant.
  await page.locator("#example").click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.equal(await page.locator("#grahas tr").count(),9);
  await page.locator("#date").fill("1996-07-28");
- await page.locator("#time").fill("12:55");
+ await chooseTime("12:55");
  assert.equal(await page.locator("#clock-period").inputValue(),"PM");
  assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 12:55/);
@@ -92,11 +103,13 @@ try{
  assert.match(await page.locator("#status").textContent(),/समर्थित अवधि/);
  await page.locator("#clear-birth").click();
  assert.equal(await page.locator("#clock-period").inputValue(),"");
- assert.equal(await page.locator("#time").inputValue(),"");
+ assert.equal(await page.locator("#clock-hour").inputValue(),"");
+ assert.equal(await page.locator("#clock-minute").inputValue(),"");
+ assert.equal(await page.locator("#clock-second").inputValue(),"00");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
  assert.equal(await page.locator("#clock-normalized").textContent(),"");
- assert.equal(await page.locator("#time").isDisabled(),false);
+ assert.equal(await page.locator("#clock-hour").isDisabled(),false);
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
  await page.locator("#place-results").waitFor({state:"visible"});
@@ -108,6 +121,7 @@ try{
  assert.ok((await choices.nth(index).boundingBox()).height>=44);
  await choices.nth(index).tap();
  assert.equal(await page.locator("#place-results").isVisible(),false);
+ assert.equal(await page.locator("#advanced-birth").getAttribute("open"),null);
  assert.equal(await page.locator("#lat").inputValue(),"29.5828");
  assert.equal(await page.locator("#lon").inputValue(),"80.2182");
  assert.equal(await page.locator("#zone").inputValue(),"Asia/Kolkata");
@@ -115,10 +129,19 @@ try{
  assert.equal(await page.locator("#lat").inputValue(),"");
  assert.equal(await page.locator("#lon").inputValue(),"");
  assert.equal(await page.locator("#place-results").isVisible(),false);
+ // Normal city selection keeps advanced inputs out of the way.
+ assert.equal(await page.locator("#advanced-birth").getAttribute("open"),null);
+ assert.equal(await page.locator("#lat").isVisible(),false);
+ await page.locator('button[type="submit"]').click();
+ assert.equal(await page.locator("#advanced-birth").evaluate(el=>el.open),true,"invalid hidden manual location opens settings");
+ assert.equal(await page.locator("#results").isVisible(),false);
  // Manual birthplace edits must invalidate stale observer and zone data.
  await page.locator("#place").fill("Delhi");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("28.61");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lon").fill("77.21");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("Asia/Kolkata");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
@@ -129,8 +152,11 @@ try{
  assert.equal(await page.locator("#summary").textContent(),"");
  // Coordinates-first input must remain usable before the initial submission.
  await page.locator("#place").fill("");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("51.5");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lon").fill("-0.12");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("Europe/London");
  await page.locator("#place").pressSequentially("London");
  await page.locator('button[type="submit"]').click();
@@ -145,7 +171,7 @@ try{
  // Adjacent civil date at the upper edge, and partial sensitivity coverage.
  await page.locator("#date").fill("2026-12-13");
  await page.locator("#clock-period").selectOption("AM");
- await page.locator("#time").fill("5:29:00");
+ await chooseTime("5:29:00");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.match(await page.locator("#details").textContent(),/2026-12-12T23:59:00/);
@@ -153,19 +179,22 @@ try{
  await page.locator("#sensitivity-run").click();
  assert.match(await page.locator("#sensitivity-status").textContent(),/11 में से 6/);
  assert.doesNotMatch(await page.locator("#sensitivity-output").textContent(),/नमूनों में परिवर्तन नहीं/);
- await page.locator("#time").fill("5:30:00");
+ await chooseTime("5:30:00");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.match(await page.locator("#status").textContent(),/समय-सीमा/);
  // Long manually entered birthplace must not overflow.
  await page.locator("#example").click();
  await page.locator("#place").fill("A".repeat(100));
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("40.7");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lon").fill("-74");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("America/New_York");
  await page.locator("#date").fill("1899-12-31");
  await page.locator("#clock-period").selectOption("PM");
- await page.locator("#time").fill("7:00");
+ await chooseTime("7:00");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.match(await page.locator("#details").textContent(),/1900-01-01T00:00:00/);
@@ -184,6 +213,7 @@ try{
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
  assert.equal(await page.locator("#birth-form").isVisible(),false);
  assert.equal(await page.locator("#print-kundli").isVisible(),false);
+ assert.equal(await page.locator(".kundli-jump").isVisible(),false);
  assert.equal(await page.locator("#d1 svg").isVisible(),true);
  assert.equal(await page.locator("#d9 svg").isVisible(),true);
  assert.equal(await page.locator("#grahas tr:visible").count(),9);
@@ -192,13 +222,16 @@ try{
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
  const identity=page.locator("#birth-identity");
- assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न"]);
+ assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न","लग्न नक्षत्र"]);
  const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
  const cells=await moon.locator("td").allTextContents();
  const values=await identity.locator("dd").allTextContents();
  assert.equal(values[1],cells[1]);
  assert.equal(values[2],cells[3]+" · चरण "+cells[4]);
  assert.ok(values.every(Boolean));
+ assert.match(values[4],/चरण [1-4]/);
+ assert.match(cells[2],/\d+°\d{2}′\d{2}″/);
+ assert.match(await page.locator("#details").textContent(),/लाहिड़ी \(चित्रापक्ष\)/);
 
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
@@ -328,24 +361,28 @@ try{
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  await page.locator("#sensitivity-run").click();
  assert.match(await page.locator("#sensitivity-status").textContent(),/31 जन्मक्षण/);
- await page.locator("#dasha-run").click();
- assert.match(await page.locator("#dasha-status").textContent(),/अवधि चुनें/);
+ assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
- await page.locator("#dasha-year").selectOption("365.25");
+ assert.equal(await page.locator(".kundli-jump a").count(),11);
+ assert.equal(await page.locator(".kundli-back-top").isVisible(),true);
  // Public preview must not contain the development report export.
  assert.equal(await page.locator("#export-report-data, #report-data-status").count(),0);
  assert.equal(await page.locator("button").filter({hasText:"गणना डेटा सहेजें"}).count(),0);
 
 
  await page.locator("#dasha-run").click();
- assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
+ assert.match(await page.locator("#dasha-output").textContent(),/आगामी 365 दिनों/);
  const active=page.locator(".active-dasha");
  assert.match(await active.textContent(),/12-12-2026/);
+ assert.match(await active.textContent(),/समय क्षेत्र: भारत/);
+ assert.doesNotMatch(await active.textContent(),/गणना समय \(UTC\)/);
  assert.equal(await active.locator(".active-dasha-grid strong").count(),3);
  const worship=active.locator("#dasha-devotion");
  assert.equal(await worship.getAttribute("open"),null);
  await worship.locator("summary").click();
- assert.match(await worship.textContent(),/अवतार-संबंध/);
+ assert.match(await worship.textContent(),/अवतार-संबंध|अधिदेवता-संबंध/);
+ assert.doesNotMatch(await worship.textContent(),/भगवान् बुद्ध/);
  assert.match(await worship.textContent(),/विशेष दशा-शान्ति का विधान नहीं/);
  const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
  for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
@@ -359,7 +396,7 @@ try{
  assert.equal(await active.count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  await page.locator("#dasha-run").click();
- assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
  assert.notEqual(await page.locator("#dasha-status").textContent(),byTime);
  await page.locator("#dasha-method").selectOption("nakshatra-time");
  await page.locator("#dasha-run").click();
@@ -403,7 +440,7 @@ try{
   if(date<"1961-01-01")assert.match(await page.locator("#details dt").first().textContent(),/UT1/);
   if(date==="1950-01-01"){
    await page.locator("#dasha-run").click();
-   assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+   assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
    assert.match(await page.locator("#dasha-output > details").first().locator("summary").textContent(),/भयात/);
    assert.equal(await page.locator(".active-dasha-grid strong").count(),3);
   }
@@ -415,6 +452,7 @@ try{
  await page.locator("#example").click();
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#node").selectOption("True");
  assert.equal(await identity.locator("dd").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
@@ -422,14 +460,16 @@ try{
  assert.equal(await page.locator("#results").isVisible(),false);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#lat").fill("80");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.match(await page.locator("#status").textContent(),/Polar/);
  await page.locator("#example").click();
  await page.locator("#date").fill("2024-11-03");
- await page.locator("#time").fill("01:30:00");
+ await chooseTime("01:30:00");
  await page.locator("#clock-period").selectOption("AM");
+ if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("America/New_York");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#fold-label").isVisible(),true);
@@ -437,10 +477,10 @@ try{
  await page.locator("#fold").selectOption("1");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
- assert.match(await page.locator("#lagna-degree").textContent(),/लग्न स्फुट: \d+\.\d{4}°/);
+ assert.match(await page.locator("#lagna-degree").textContent(),/लग्न स्फुट: .+ \d+°\d{2}′\d{2}″/);
  await page.locator("#clear-birth").click();
  assert.equal(await page.locator("#results").isVisible(),false);
- for(const id of ["date","time","place","lat","lon"])assert.equal(await page.locator("#"+id).inputValue(),"");
+ for(const id of ["date","clock-hour","clock-minute","place","lat","lon"])assert.equal(await page.locator("#"+id).inputValue(),"");
  assert.equal(await page.locator("#lagna-degree").textContent(),"");
  assert.equal(await page.locator("#fold-label").isVisible(),false);
  assert.equal(await page.locator("#birth-identity dd").count(),0);
@@ -454,20 +494,15 @@ try{
  await embed.route("https://ourhindudharm.blogspot.com/p/janam-kundli.html",route=>route.fulfill({contentType:"text/html; charset=utf-8",body:"<!doctype html><meta name='viewport' content='width=device-width, initial-scale=1'>"+readFileSync("integration/blogger-preview.html","utf8")}));
  await embed.route("https://ourhindudharm.github.io/Kundli/**",route=>{
   const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
-  const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript"};
+  const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
   return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
  });
  await embed.goto("https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  const frame=embed.frameLocator("#ohd-kundli-frame");
- await frame.locator("#example").click();
  await embed.waitForFunction(()=>document.querySelector("#ohd-kundli-frame").style.height!=="1050px");
  const before=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.offsetHeight);
- // Trigger the actual form submission after the parent height has settled.
- // A moving iframe can make a coordinate click miss the submit control.
- await frame.locator("#birth-form").evaluate(form=>{
-  if(!form.reportValidity())throw Error("Embedded example invalid: "+[...form.querySelectorAll(":invalid")].map(e=>e.id).join(","));
-  form.requestSubmit();
- });
+ // Single tap must calculate and resize the embedded preview.
+ await frame.locator("#example").click();
  await frame.locator("#results").waitFor({state:"visible"}).catch(async e=>{throw Error(e.message+"; status: "+await frame.locator("#status").textContent());});
  assert.equal(await frame.locator("#print-kundli").isVisible(),false);
  assert.equal(await frame.locator("#print-embed-note").isVisible(),true);
