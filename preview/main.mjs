@@ -120,6 +120,10 @@ function render(chart){
 
 
 let current=null;
+const embedded=window.parent!==window;
+$("print-kundli").hidden=embedded;
+$("print-embed-note").hidden=!embedded;
+$("print-kundli").addEventListener("click",()=>{if(current&&!$("results").hidden&&!embedded)window.print();});
 function computePreview(utc,observer,nodeModel,speed=false){
  const time=timeProvider.at(utc);
  return calculate({utc,...time,observer,nodeModel,speed});
@@ -350,7 +354,7 @@ $("dasha-run").addEventListener("click",()=>{
 function clearResults(){
  current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");
  $("results").hidden=true;
- for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary"])$(id).replaceChildren();
+ for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
@@ -447,7 +451,9 @@ $("birth-form").addEventListener("submit",e=>{
   const observer={latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel=$("node").value;
   const chart=computePreview(utc,observer,nodeModel,true);
   current={chart,observer,nodeModel,zone:input.timeZone};
-  render(chart);$("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime+" "+entry.period:"");$("status").textContent="परीक्षण गणना पूर्ण।";
+  render(chart);
+  $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश: "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
+  $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime+" "+entry.period:"");$("status").textContent="परीक्षण गणना पूर्ण।";
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
 
