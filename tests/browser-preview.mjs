@@ -41,13 +41,20 @@ try{
  assert.match(await page.locator("#sensitivity-status").textContent(),/31 जन्मक्षण/);
  await page.locator("#dasha-run").click();
  assert.match(await page.locator("#dasha-status").textContent(),/अवधि चुनें/);
+ await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  await page.locator("#dasha-year").selectOption("365.25");
  await page.locator("#dasha-run").click();
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ const active=page.locator(".active-dasha");
+ assert.match(await active.textContent(),/12-12-2026/);
+ assert.equal(await active.locator(".active-dasha-grid strong").count(),2);
+ assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} से \d{2}-\d{2}-\d{4}/.test(v)));
+
  assert.equal(await page.locator("#dasha-method").inputValue(),"nakshatra-time");
  assert.equal(await page.locator("#dasha-output details").first().locator("summary").textContent(),"जन्म नक्षत्र का भयात–भभोग");
  const byTime=await page.locator("#dasha-status").textContent();
  await page.locator("#dasha-method").selectOption("lunar-arc");
+ assert.equal(await active.count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  await page.locator("#dasha-run").click();
  assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
@@ -83,6 +90,7 @@ try{
    await page.locator("#dasha-run").click();
    assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
    assert.match(await page.locator("#dasha-output details").first().locator("summary").textContent(),/भयात/);
+   assert.equal(await page.locator(".active-dasha-grid strong").count(),2);
   }
  }
  await page.locator("#date").fill("1899-12-31");
