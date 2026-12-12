@@ -5,6 +5,7 @@ on:
       - 'src/**'
       - 'scripts/lagna-observed-samples.mjs'
       - 'scripts/compare-observed-lagna.py'
+      - 'scripts/compare-nakshatra-time.py'
       - 'scripts/audit-pre1972-time.mjs'
       - 'scripts/compare-pre1972-time.py'
       - 'scripts/audit-historical-delta-t.mjs'
@@ -53,6 +54,8 @@ jobs:
         run: |
           node scripts/lagna-observed-samples.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/historic-deltat.data"
           python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
+      - name: Compare birth nakshatra crossing and elapsed fraction
+        run: python scripts/compare-nakshatra-time.py "$RUNNER_TEMP/lagna-samples.json.dasha.json" "$RUNNER_TEMP/nakshatra-time-report.json"
       - uses: actions/upload-artifact@v4
         with:
           name: historical-lagna-audit
@@ -60,4 +63,5 @@ jobs:
             ${{ runner.temp }}/iers-manifest.json
             ${{ runner.temp }}/lagna-report.json
             ${{ runner.temp }}/historical-delta-t-report.json
+            ${{ runner.temp }}/nakshatra-time-report.json
           retention-days: 30
