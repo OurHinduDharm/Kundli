@@ -1,5 +1,6 @@
 import {chartHouses} from "./chart-layout.mjs";
 import {analyzeClassicalPlacements} from "./graha-classical.mjs";
+import {analyzeKartari} from "./kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "./classical-yogas.mjs";
 import {analyzeDevotionalIndications} from "./devotional-guidance.mjs";
 import {calculateSripati,sripatiPlacement} from "./sripati.mjs";
@@ -29,6 +30,7 @@ export function buildReportData({chart,observer,localBirth,place,zone,panchang,v
   sripati:{method:bhava.method,houses:bhava.houses,placements:chart.graha.map(g=>({id:g.id,...sripatiPlacement(bhava,g.longitude)}))},
   classical:analyzeClassicalPlacements(chart),
   yogas:analyzeClassicalYogas(chart),
+  kartari:analyzeKartari(chart),
   devotional:analyzeDevotionalIndications(chart),
   dasha:{yearDays:timeline.yearDays,balanceMethod:timeline.balanceMethod,birthLord:timeline.birthLord,balanceYears:timeline.balanceYears,asOfMs:+asOf,periods:timeline.periods.map(p=>({...period(p),antardashas:p.antardashas.map(period)})),active:active?{mahadasha:period(active.mahadasha),antardasha:period(active.antardasha),pratyantardasha:period(active.pratyantardasha)}:null},
   dashaDevotion:dashaDevotionalChoices(timeline,asOf),
