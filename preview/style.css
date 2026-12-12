@@ -105,3 +105,12 @@ table{font-size:16px}
 }
 
 #summary, #status { overflow-wrap: anywhere; }
+
+/* Inline city choices: same tap-to-select pattern as daily Panchang. */
+.birth-place{display:grid;gap:6px;min-width:0;align-content:start}
+.birth-place input{width:100%}
+.birth-place .small{margin:0}
+.birth-place .small:empty{display:none}
+.place-suggestions{display:grid;gap:5px;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
+.place-suggestions .place-choice{width:100%;min-height:44px;text-align:start;white-space:normal;overflow-wrap:anywhere;background:#fff8eb;color:var(--ink);border-color:var(--line);font-size:15px;font-weight:500}
+.place-suggestions .place-choice:hover,.place-suggestions .place-choice:focus-visible{background:#f7e9ce}
