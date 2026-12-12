@@ -34,3 +34,23 @@ test('observer validates coordinates and keeps unknown elevation distinct from z
  assert.equal(validateBirthObserver({latitude:0,longitude:0,elevationMeters:0}).elevationMeters,0);
  for(const x of [{latitude:91,longitude:0},{latitude:0,longitude:181},{latitude:'29',longitude:80},{latitude:29,longitude:80,elevationMeters:NaN}])assert.throws(()=>validateBirthObserver(x));
 });
+
+test('IANA Kolkata historical offset transitions preserve gaps and folds',()=>{
+ // IANA tzdb Asia/Kolkata, asia file. These fixtures verify the model,
+ // not actual historical clock use at every location.
+ assert.deepEqual(birth('1905-12-31','23:59:59').candidates,[{utc:'1905-12-31T18:38:49.000Z',offsetSeconds:19270}]);
+ assert.equal(birth('1906-01-01','00:05:00').status,'nonexistent');
+ assert.deepEqual(birth('1906-01-01','00:08:50').candidates,[{utc:'1905-12-31T18:38:50.000Z',offsetSeconds:19800}]);
+ for(const date of ['1941-10-01','1942-09-01']){
+  assert.equal(birth(date,'00:30:00').status,'nonexistent');
+  assert.equal(birth(date,'01:00:00').candidates[0].offsetSeconds,23400);
+ }
+ for(const date of ['1942-05-14','1945-10-14']){
+  const r=birth(date,'23:30:00');
+  assert.equal(r.status,'ambiguous');
+  assert.deepEqual(r.candidates.map(x=>x.offsetSeconds),[23400,19800]);
+  assert.equal(+selectBirthInstant(r,1)-+selectBirthInstant(r,0),3600000);
+  assert.throws(()=>selectBirthInstant(r));
+ }
+ assert.equal(birth('1945-10-15','00:00:00').candidates[0].offsetSeconds,19800);
+});
