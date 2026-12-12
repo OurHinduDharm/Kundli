@@ -68,3 +68,38 @@ table{font-size:16px}
 .birth-clock .small{margin:0;font-size:14px}
 #clock-normalized{grid-column:1/-1;margin:0;color:#803614;font-weight:600}
 #clock-normalized:empty{display:none}
+
+
+/* Free, local basic report. The print view intentionally excludes optional
+   interactive features and all form controls; it is not a premium report. */
+.print-only{display:none}
+.report-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.report-actions .small{margin:0}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ html,body{background:white!important;color:#211b16;font-size:11pt}
+ main{width:auto;max-width:none;margin:0;padding:0}
+ main> :not(#results){display:none!important}
+ #results{margin:0;padding:0;border:0;border-radius:0;background:white}
+ #results>.feature,#results>details,.report-actions,.chart-style-control,#chart-zoom-note{display:none!important}
+ #results[hidden]{display:none!important}
+ .print-only{display:block}
+ .print-brand{font-size:12pt;font-weight:bold;color:#803614;border-bottom:1px solid #c99b61;padding-bottom:5pt;margin-bottom:6pt}
+ #results>h2{font-size:18pt;margin:0 0 6pt}
+ #summary,#birth-clock-summary,#print-metadata,#lagna-degree{margin:0 0 5pt;padding:0;background:none;border:0;font-size:10pt}
+ .birth-identity{grid-template-columns:repeat(4,minmax(0,1fr));gap:4pt;margin:0 0 8pt}
+ .birth-identity>div{padding:5pt;background:white}
+ .birth-identity dt{font-size:9pt}.birth-identity dd{font-size:12pt}
+ #results .charts,.large-charts #results .charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt;margin:0 0 8pt}
+ #results .charts figure{break-inside:avoid;background:white;box-shadow:none;padding:5pt}
+ #results .charts figcaption{font-size:12pt;margin:0 0 4pt}
+ .chart-kicker{font-size:9pt}
+ #results .chart-viewport svg,.large-charts #results .chart-viewport svg{width:100%;min-width:0;max-width:320px}
+ #results .table-wrap{overflow:visible}
+ #results table{font-size:9pt;white-space:normal;table-layout:auto}
+ #results th,#results td{padding:3pt 4pt;overflow-wrap:anywhere}
+ #results tr{break-inside:avoid}
+ #results thead{display:table-header-group}
+ #results h3{font-size:13pt;break-after:avoid;margin:0 0 4pt}
+ #results>.small{font-size:9pt;margin:4pt 0}
+}
