@@ -26,6 +26,13 @@ jobs:
           source=https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt
           curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$source" -o "$RUNNER_TEMP/iers-c04.txt"
           node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" "$source" .provider/data/observed-dut1.bin > .provider/data/observed-dut1.json
+      - name: Audit and package early historical time sources
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/historic_deltat.data -o "$RUNNER_TEMP/historic-deltat.data"
+          node scripts/audit-pre1972-time.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/tai-utc.dat" "$RUNNER_TEMP/pre1972-samples.json"
+          node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
+          node scripts/prepare-historical-preview.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historic-deltat.data" .provider/data
       - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --loader:.bin=binary --outfile=preview/bundle.js
       - run: node tests/browser-preview.mjs
       - uses: actions/upload-artifact@v4
