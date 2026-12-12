@@ -51,6 +51,13 @@ jobs:
         run: |
           mkdir -p _site
           cp preview/index.html preview/style.css preview/bundle.js _site/
+          # Fingerprint actual asset bytes, including refreshed ephemeris data.
+          # A new HTML document must not reuse an older JS/CSS cache entry.
+          css_hash=$(sha256sum _site/style.css | cut -c1-20)
+          js_hash=$(sha256sum _site/bundle.js | cut -c1-20)
+          sed -i "s|href=\"style.css\"|href=\"style.css?v=$css_hash\"|;s|src=\"bundle.js\"|src=\"bundle.js?v=$js_hash\"|" _site/index.html
+          grep -F "style.css?v=$css_hash" _site/index.html >/dev/null
+          grep -F "bundle.js?v=$js_hash" _site/index.html >/dev/null
           printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
           touch _site/.nojekyll
       - run: node scripts/check-public-build.mjs "$RUNNER_TEMP/kundli-public-meta.json" _site

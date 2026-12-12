@@ -24,6 +24,34 @@ try{
  assert.ok(await guide.locator("blockquote").first().isVisible());
  await guide.locator("summary").click();
 
+ // Mobile native change-only events and restored form state must synchronize.
+ const period=page.locator("#clock-period"),nextDay=page.locator("#clock-next-day");
+ assert.equal(await nextDay.isDisabled(),true);
+ await page.locator("#date").fill("1996-07-28");
+ await page.locator("#time").fill("12:55");
+ await period.evaluate(el=>{el.value="AM";el.dispatchEvent(new Event("change",{bubbles:true}));});
+ assert.equal(await nextDay.isEnabled(),true);
+ assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 00:55/);
+ const box=await nextDay.boundingBox(),label=await page.locator(".birth-next-day").boundingBox();
+ assert.ok(box.width>=20&&box.width<=24&&box.height>=20&&box.height<=24);
+ assert.ok(label.height>=44);
+ await page.locator(".birth-next-day span").tap();
+ assert.equal(await nextDay.isChecked(),true);
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ await page.locator("#time").fill("12.55");
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ assert.equal(await page.locator("#time").getAttribute("inputmode"),"decimal");
+ await page.locator("#time").fill("12.60");
+ assert.equal(await page.locator("#clock-normalized").textContent(),"");
+ await page.locator("#time").fill("12.55.30");
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55:30/);
+ await period.evaluate(el=>{el.value="PM";window.dispatchEvent(new Event("pageshow"));});
+ assert.equal(await nextDay.isDisabled(),true);
+ assert.equal(await nextDay.isChecked(),false);
+ await period.evaluate(el=>{el.value="AM";window.dispatchEvent(new Event("pageshow"));});
+ assert.equal(await nextDay.isEnabled(),true);
+ await page.locator("#clear-birth").click();
+
  // Single 12-hour clock: noon, midnight, explicit next-day and identical birth instant.
  await page.locator("#example").click();
  await page.locator("#date").fill("1996-07-28");
@@ -71,18 +99,22 @@ try{
  assert.equal(await page.locator("#time").isDisabled(),false);
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
- await page.locator("#place-results-label").waitFor({state:"visible"});
- const options=await page.locator("#place-results option").allTextContents();
- assert.ok(options.slice(1).some(x=>/Pithoragarh|पिथौरागढ़/i.test(x)));
- const index=options.slice(1).findIndex(x=>/Pithoragarh|पिथौरागढ़/i.test(x));
- await page.locator("#place-results").selectOption(String(index));
+ await page.locator("#place-results").waitFor({state:"visible"});
+ const choices=page.locator("#place-results button");
+ const options=await choices.allTextContents();
+ assert.ok(options.length<=12&&options.some(x=>/Pithoragarh|पिथौरागढ़/i.test(x)));
+ const index=options.findIndex(x=>/Pithoragarh|पिथौरागढ़/i.test(x));
+ assert.equal(await page.locator("#place-results select").count(),0);
+ assert.ok((await choices.nth(index).boundingBox()).height>=44);
+ await choices.nth(index).tap();
+ assert.equal(await page.locator("#place-results").isVisible(),false);
  assert.equal(await page.locator("#lat").inputValue(),"29.5828");
  assert.equal(await page.locator("#lon").inputValue(),"80.2182");
  assert.equal(await page.locator("#zone").inputValue(),"Asia/Kolkata");
  await page.locator("#place").fill("zzzznotacity");
  assert.equal(await page.locator("#lat").inputValue(),"");
  assert.equal(await page.locator("#lon").inputValue(),"");
- assert.equal(await page.locator("#place-results-label").isVisible(),false);
+ assert.equal(await page.locator("#place-results").isVisible(),false);
  // Manual birthplace edits must invalidate stale observer and zone data.
  await page.locator("#place").fill("Delhi");
  await page.locator("#lat").fill("28.61");
