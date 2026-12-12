@@ -43,9 +43,9 @@ function draw(target,chart,kind,houses=chartHouses(chart,kind)){
   // Use larger, medium-bold Devanagari labels; keep crowded triangles readable.
   const side=x===33||x===367, top=y===33, bottom=y===367;
   const perRow=side?2:3, count=h.grahas.length;
-  const rows=Math.ceil(count/perRow), font=count>4?17:20, step=count>4?19:24;
+  const rows=Math.ceil(count/perRow), font=count>4?18:22, step=count>4?21:25;
   const signY=rows===0?y:(top?(rows>=3?15:19):bottom?(rows>=3?337:rows===2?350:355):y-12-Math.max(0,rows-1)*step/2);
-  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":15,fill:"#9b4d1a","font-weight":700},bhava?String(h.house):(h.house===1?"ल ":"")+h.rashi));
+  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":18,fill:"#9b4d1a","font-weight":700},bhava?String(h.house):(h.house===1?"ल ":"")+h.rashi));
   for(let i=0;i<count;i+=perRow){
    const row=Math.floor(i/perRow);
    const baseline=signY+(rows>=3?20:23)+row*step;
@@ -66,11 +66,11 @@ function drawSouth(target,chart,kind){
   const g=svg("g",{"data-house":h.house,"data-rashi":h.rashi,"data-cell":h.cell.join(",")});
   g.append(svg("title",{},h.rashiName+" · भाव "+h.house+": "+(h.grahas.map(p=>p.name).join(", ")||"कोई ग्रह नहीं")));
   g.append(svg("rect",{x:x+1,y:y+1,width:98,height:98,fill:h.house===1?"#f8e4be":"#fff9ee",stroke:"#a8521a","stroke-width":1}));
-  g.append(svg("text",{x:x+7,y:y+18,"font-size":15,"font-weight":700,fill:"#9b4d1a","data-rashi-label":""},String(h.rashi)));
-  if(h.house===1)g.append(svg("text",{x:x+91,y:y+18,"text-anchor":"end","font-size":15,"font-weight":700,fill:"#803614","data-asc-label":""},"ल"));
-  const count=h.grahas.length,perRow=3,font=count>6?17:20;
+  g.append(svg("text",{x:x+7,y:y+18,"font-size":18,"font-weight":700,fill:"#9b4d1a","data-rashi-label":""},String(h.rashi)));
+  if(h.house===1)g.append(svg("text",{x:x+91,y:y+18,"text-anchor":"end","font-size":18,"font-weight":700,fill:"#803614","data-asc-label":""},"ल"));
+  const count=h.grahas.length,perRow=3,font=count>6?18:22;
   for(let i=0;i<count;i+=perRow){
-   g.append(svg("text",{x:x+50,y:y+43+Math.floor(i/perRow)*23,"text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b","data-graha-label":""},h.grahas.slice(i,i+perRow).map(p=>p.short).join(" ")));
+   g.append(svg("text",{x:x+50,y:y+43+Math.floor(i/perRow)*24,"text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b","data-graha-label":""},h.grahas.slice(i,i+perRow).map(p=>p.short).join(" ")));
   }
   s.append(g);
  }
@@ -82,6 +82,14 @@ function renderChartStyle(chart){
  $("chart-style-note").textContent=south?"राशियों के स्थान स्थिर हैं; ल = लग्न।":"भावों के स्थान स्थिर हैं; अंक राशि संख्या हैं।";
 }
 $("chart-style").addEventListener("change",()=>{if(current)renderChartStyle(current.chart);});
+$("chart-zoom").addEventListener("click",()=>{
+ const zoom=$("chart-zoom").getAttribute("aria-pressed")!=="true";
+ $("results").classList.toggle("large-charts",zoom);
+ $("chart-zoom").setAttribute("aria-pressed",String(zoom));
+ $("chart-zoom").textContent=zoom?"सामान्य आकार":"बड़ा चित्र देखें";
+ $("chart-zoom-note").hidden=!zoom;
+});
+
 function render(chart){
  renderChartStyle(chart);
  const moon=chart.graha.find(g=>g.id==="Moon");
@@ -157,7 +165,7 @@ $("bhava-run").addEventListener("click",()=>{
    return {g,p};
   });
   const out=$("bhava-output"),figure=el("figure"),target=el("div");
-  target.id="bhava-chart";figure.append(el("figcaption","श्रीपति भाव चलित"),target);
+  target.id="bhava-chart";target.className="chart-viewport";target.tabIndex=0;target.setAttribute("aria-label","भाव चलित चित्र");figure.append(el("figcaption","श्रीपति भाव चलित"),target);
   out.append(figure,el("p","चित्र में अंक भाव संख्या हैं, राशि संख्या नहीं।"));
   draw(target,chart,"Sripati",houses);
   const table=makeTable(["ग्रह","मूल राशि","राशि भाव","चलित भाव"],placements.map(({g,p})=>row([g.name,g.rashiName,String((g.rashi-chart.lagna.rashi+12)%12+1),String(p.house)+(p.onSandhi?" (सन्धि)":"")])));
