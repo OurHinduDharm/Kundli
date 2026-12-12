@@ -74,6 +74,17 @@ try{
  }
 
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile overflow");
+ const originalD1=await page.locator("#d1").innerHTML(),originalGrahas=await page.locator("#grahas").innerHTML();
+ assert.equal(await page.locator("#bhava-chart").count(),0);
+ await page.locator("#bhava-run").click();
+ assert.equal(await page.locator("#bhava-chart [data-house]").count(),12);
+ assert.equal(await page.locator("#bhava-chart [data-rashi]").count(),0);
+ assert.equal(await page.locator("#bhava-placements tbody tr").count(),9);
+ assert.equal(await page.locator("#bhava-output details tbody tr").count(),12);
+ assert.equal(await page.locator("#d1").innerHTML(),originalD1);
+ assert.equal(await page.locator("#grahas").innerHTML(),originalGrahas);
+ assert.match(await page.locator("#bhava-status").textContent(),/श्रीपति/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"bhava mobile overflow");
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
@@ -118,6 +129,7 @@ try{
 
  // Historical birth date: the TT offset was different from today's.
  await page.locator("#date").fill("1985-01-01");
+ assert.equal(await page.locator("#bhava-chart").count(),0);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
