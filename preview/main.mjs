@@ -5,6 +5,7 @@ import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
 import {chartHouses,HOUSE_CENTERS} from "../src/chart-layout.mjs";
+import {formatLongitude,formatDashaTime} from "./display.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {buildVimshottari} from "../src/vimshottari.mjs";
@@ -42,7 +43,7 @@ function render(chart){
  $("summary").textContent=[$("place").value.trim(), "लग्न: "+RASHI[chart.lagna.rashi-1],"नवांश लग्न: "+RASHI[chart.lagna.navamshaRashi-1]].filter(Boolean).join(" • ");
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
-  for(const v of [g.name,g.rashiName,g.longitude.toFixed(4),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
+  for(const v of [g.name,g.rashiName,formatLongitude(g.longitude),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
    const td=document.createElement("td");td.textContent=v;tr.append(td);
   }
   return tr;
@@ -55,8 +56,11 @@ function render(chart){
 
 const RANGE_START=Date.UTC(2017,0,1),RANGE_END=Date.UTC(2026,11,13);
 let current=null;
+function inPreviewRange(utc){
+ return +utc>=RANGE_START && +utc<RANGE_END;
+}
 function computePreview(utc,observer,nodeModel,speed=false){
- if(+utc<RANGE_START||+utc>=RANGE_END)throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
+ if(!inPreviewRange(utc))throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
  return calculate({utc,ttMinusUtcSeconds:69.184,ut1MinusUtcSeconds:0,timeSource:"preview only; UT1 approximated by UTC",observer,nodeModel,speed});
 }
 const featureLabels={lagnaRashi:"लग्न राशि",lagnaNavamsha:"लग्न नवांश",moonRashi:"जन्म राशि",moonNakshatra:"जन्म नक्षत्र",moonPada:"नक्षत्र चरण",moonNavamsha:"चन्द्र नवांश"};
@@ -77,7 +81,13 @@ $("sensitivity-run").addEventListener("click",()=>{
  resetFeature("sensitivity");if(!current)return;
  try{
   const {chart,observer,nodeModel}=current,utc=new Date(chart.utc),radiusMinutes=Number($("sensitivity-radius").value);
-  const r=analyzeBirthSensitivity({utc,radiusMinutes,stepMinutes:1,calculateChart:date=>computePreview(date,observer,nodeModel)});
+  let outside=0;
+  const r=analyzeBirthSensitivity({utc,radiusMinutes,stepMinutes:1,calculateChart(date){
+   if(inPreviewRange(date))return computePreview(date,observer,nodeModel);
+   // Missing sectors keep an incomplete window from being reported as stable.
+   outside++;
+   return {utc:date.toISOString()};
+  }});
   const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"shortOffset",hourCycle:"h23"});
   const val=(key,n)=>key==="moonNakshatra"?NAK[n-1]:key==="moonPada"?String(n):RASHI[n-1];
   const rows=Object.entries(r.features).map(([key,f])=>row([featureLabels[key],statusLabels[f.status],f.values.map(n=>val(key,n)).join(" / ")||"—"]));
@@ -86,7 +96,9 @@ $("sensitivity-run").addEventListener("click",()=>{
    const list=el("ul");for(const c of f.changes)list.append(el("li",val(key,c.from)+" → "+val(key,c.to)+": "+fmt.format(new Date(c.bracketStart))+" – "+fmt.format(new Date(c.bracketEnd))));
    const d=el("details");d.append(el("summary",featureLabels[key]+" — परिवर्तन की समय-सीमा"),list);out.append(d);
   }
-  $("sensitivity-status").textContent=r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
+  $("sensitivity-status").textContent=outside
+   ? `आंशिक जाँच — ${r.sampleCount} में से ${r.sampleCount-outside} जन्मक्षण उपलब्ध। ${outside} समय-सीमा से बाहर हैं।`
+   : r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
  }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
 });
 $("dasha-run").addEventListener("click",()=>{
@@ -95,7 +107,7 @@ $("dasha-run").addEventListener("click",()=>{
  try{
   const {chart}=current;
   const r=buildVimshottari({utc:new Date(chart.utc),moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod:"lunar-arc"});
-  const fmt=ms=>new Date(ms).toISOString().slice(0,10).split("-").reverse().join("-");
+  const fmt=formatDashaTime;
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" मॉडल वर्ष";
   const out=$("dasha-output");for(const p of r.periods){
    const d=el("details");d.className="dasha-period";
