@@ -46,7 +46,13 @@ function draw(target,chart,kind){
 }
 function render(chart){
  draw($("d1"),chart,"D1");draw($("d9"),chart,"D9");
- $("summary").textContent=[$("place").value.trim(), "लग्न: "+RASHI[chart.lagna.rashi-1],"नवांश लग्न: "+RASHI[chart.lagna.navamshaRashi-1]].filter(Boolean).join(" • ");
+ const moon=chart.graha.find(g=>g.id==="Moon");
+ $("summary").textContent=$("place").value.trim()||"चयनित जन्मस्थान";
+ const identity=[["लग्न",RASHI[chart.lagna.rashi-1]],["जन्म राशि",moon.rashiName],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],["नवांश लग्न",RASHI[chart.lagna.navamshaRashi-1]]];
+ $("birth-identity").replaceChildren(...identity.map(([label,value])=>{
+  const item=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+  dt.textContent=label;dd.textContent=value;item.append(dt,dd);return item;
+ }));
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
   for(const v of [g.name,g.rashiName,g.longitude.toFixed(4),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
