@@ -14,7 +14,9 @@ import {locations} from "../.provider/annual-tara-locations.mjs";
 import {createPreviewTimeProvider} from "../src/preview-timescales.mjs";
 import dut1Bytes from "../.provider/data/observed-dut1.bin";
 import dut1Manifest from "../.provider/data/observed-dut1.json";
-const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest);
+import earlyBytes from "../.provider/data/early-dut1.bin";
+import earlyManifest from "../.provider/data/early-time.json";
+const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest,earlyBytes,earlyManifest);
 const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,{getAyanamsa,getRahuPosition})});
 const $=id=>document.getElementById(id);
 const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
@@ -52,7 +54,7 @@ function render(chart){
   return tr;
  });
  $("grahas").replaceChildren(...rows);
- const entries=[["UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT–UTC (सेकंड)",chart.ttMinusUtcSeconds],["UT1–UTC (सेकंड)",chart.frames.ut1MinusUtcSeconds],["समयमान का आधार",chart.frames.timeSource],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"]];
+ const entries=[[+new Date(chart.utc)<Date.UTC(1961,0,1)?"ऐतिहासिक सार्वत्रिक समय (UT1 अनुमान)":"UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT − आधार समय (सेकंड)",chart.ttMinusUtcSeconds],["UT1 − आधार समय (सेकंड)",chart.frames.ut1MinusUtcSeconds],["समयमान का आधार",chart.frames.timeSource],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"]];
  $("details").replaceChildren(...entries.flatMap(([k,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;return [dt,dd]}));
  $("results").hidden=false;
 }
