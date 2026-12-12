@@ -560,11 +560,16 @@ function updateClockFields(){
  catch{$("clock-normalized").textContent="";}
 }
 for(const id of ["date","time","clock-period","clock-next-day","zone","lat","lon","place","node"]){
- $(id).addEventListener("input",()=>{
+ const onEdit=()=>{
   clearResults();$("status").textContent="";
   if(["date","time","clock-period","clock-next-day","zone"].includes(id)){foldKey="";resetFold();updateClockFields();}
- });
+ };
+ $(id).addEventListener("input",onEdit);
+ // Native mobile pickers and restored form controls may deliver change only.
+ if(["date","time","clock-period","clock-next-day"].includes(id))$(id).addEventListener("change",onEdit);
 }
+updateClockFields();
+window.addEventListener("pageshow",updateClockFields);
 $("example").addEventListener("click",()=>{
  const values={"clock-period":"PM",date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
