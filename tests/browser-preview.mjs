@@ -115,6 +115,14 @@ try{
  assert.ok(await page.locator("#grahas").evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=16);
  await page.locator("#chart-zoom").click();
  assert.equal(await page.locator("#chart-zoom").getAttribute("aria-pressed"),"false");
+ assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
+ const beforeClassical=await page.locator("#grahas").innerHTML();
+ await page.locator("#graha-classical-run").click();
+ assert.equal(await page.locator("#graha-classical-output tbody tr").count(),9);
+ assert.equal(await page.locator("#graha-classical-output details").getAttribute("open"),null);
+ assert.match(await page.locator("#graha-classical-output details").textContent(),/बृहज्जातक/);
+ assert.equal(await page.locator("#grahas").innerHTML(),beforeClassical);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"graha analysis mobile overflow");
  await page.locator("#birth-panchang-run").click();
  assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म तिथि","नक्षत्र","योग","करण"]);
  assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[2],(await page.locator("#birth-identity dd").allTextContents())[2]);
@@ -174,6 +182,7 @@ try{
 
  // Historical birth date: the TT offset was different from today's.
  await page.locator("#date").fill("1985-01-01");
+ assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
  assert.equal(await page.locator("#birth-panchang-output dd").count(),0);
  assert.equal(await page.locator("#bhava-chart").count(),0);
  await page.locator('button[type="submit"]').click();
