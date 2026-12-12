@@ -1,0 +1,9 @@
+# Birth Panchang — draft
+
+Use the pinned shared Panchang sphuta-v1 module at commit 0b51c9a8802a6cad1847e7e128959aba201496e0, with the same TT offset as the birth chart. Tithi is the Moon–Sun elongation divided into 30 sectors; Karana is its 60-sector division (Kimstughna at index 1, repeating seven movable karanas at indices 2–57, Shakuni, Chatushpada, Naga at 58–60). Nakshatra and pada use unrounded sidereal Moon longitude; nitya yoga uses the sum of sidereal Sun/Moon longitude. Sector boundaries belong to the incoming sector. Birth tithi is the tithi at the instant of birth, not the sunrise observance tithi. Do not infer lunar month or festival observance from these limbs.
+
+Vara uses the civil weekday of the most recent local sunrise, not the weekday of birth after midnight. The prototype uses Astronomy Engine SearchRiseSet with zero observer height as an explicit standard sea-level horizon reference, not a claim about actual elevation or terrain. Its native time model differs from the audited TT/UT1 model used for grahas. No recent sunrise (including polar cases) means unavailable; never silently use the civil weekday. Independent sunrise/time-model and elevation policy review remain release gates; birth close to the modeled sunrise may be uncertain. No Panchang repository change.
+
+Unit tests cover every tithi/karana and nakshatra/pada/yoga boundary, previous sunrise and exact sunrise. Browser tests check five limbs, consistency with Moon's nakshatra and stale result clearing. Existing JPL DE440s audit now compares lunar limbs across 570 epochs independently at shared TT, separately from sunrise vara. The initial five-limb UI is a draft pending results, not a verified release.
+
+Previous Sripati audit: run 48960490198, 2,985 charts, 35,820 centres and 35,820 sandhis, maximum independent angle difference 0.915824 arcsec; 32,835 placements compared at shared graha longitudes with zero mismatches. UI run 48960609455 passed.
