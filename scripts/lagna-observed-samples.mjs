@@ -27,7 +27,18 @@ function record(ms,city,group){
  const instant=core.at(utc,t.ttMinusUtcSeconds);
  return {utc:chart.utc,group,city:name,latitude,longitude,lagna:chart.lagna,meanAyanamsa:instant.meanAyanamsa,...chart.frames};
 }
-function sample(ms,city,group){samples.push(record(ms,city,group));}
+const grahaByEpoch=new Map();
+const bodies=["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","MeanRahu","MeanKetu","TrueRahu","TrueKetu"];
+function sample(ms,city,group){
+ const s=record(ms,city,group);
+ if(!grahaByEpoch.has(ms)){
+  const utc=new Date(ms),t=observed.at(utc);
+  const instant=core.at(utc,t.ttMinusUtcSeconds);
+  grahaByEpoch.set(ms,Object.fromEntries(bodies.map(body=>[body,instant.position(body)])));
+ }
+ s.positions=grahaByEpoch.get(ms);
+ samples.push(s);
+}
 for(const ms of epochs)if(ms>=Date.parse(observed.firstUtc)&&ms<=Date.parse(observed.lastUtc))
  for(const city of cities)sample(ms,city,"grid");
 for(const e of LEAP_HISTORY.slice(1))if(e.ms<=Date.parse(observed.lastUtc)){
