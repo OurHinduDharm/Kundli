@@ -125,3 +125,10 @@ table{font-size:16px}
 .advanced-birth .fields{margin-top:8px}
 .graha-note{margin:4px 0 12px}
 .graha-note p{margin:6px 0 0}
+
+/* Compact, accessible jump links. No sticky overlay on Blogger embeds. */
+.kundli-jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.kundli-jump a,.kundli-back-top{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;color:#803614;background:#fff8eb;font-size:14px;font-weight:600;text-decoration:none}
+.kundli-back-top{margin-top:14px}
+#results h2,#results h3{scroll-margin-top:12px}
+@media print{.kundli-jump,.kundli-back-top{display:none!important}}
