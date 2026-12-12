@@ -23,6 +23,27 @@ function wallAt(ms,fmt){
   const p=Object.fromEntries(fmt.formatToParts(new Date(ms)).filter(x=>fields.includes(x.type)).map(x=>[x.type,Number(x.value)]));
   return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
 }
+// Explicit input notation only. Never infer a date rollover from AM,
+// hour value, device timezone, or a guessed sunrise.
+export function normalizeBirthEntry({date,time,notation="civil"}){
+ if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||typeof time!=="string")throw new TypeError("Valid birth date and time required");
+ const [year,month,day]=date.split("-").map(Number);
+ if(notation==="civil"){
+  if(!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))throw new RangeError("Invalid civil time");
+  const [hour,minute,second=0]=time.split(":").map(Number);
+  nominal({year,month,day,hour,minute,second});
+  return {date,time:time.length===5?time+":00":time,notation,enteredDate:date,enteredTime:time};
+ }
+ if(notation!=="next-morning")throw new RangeError("Unknown birth clock notation");
+ const match=/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim());
+ if(!match)throw new RangeError("Enter a 12-hour after-midnight time, e.g. 12:55");
+ const h=Number(match[1]),minute=Number(match[2]),second=Number(match[3]??0);
+ if(h<1||h>12)throw new RangeError("After-midnight hour must be 1–12");
+ const hour=h%12,wall=nominal({year,month,day,hour,minute,second});
+ const next=new Date(wall+86400000),resultDate=next.toISOString().slice(0,10),resultTime=next.toISOString().slice(11,19);
+ nominal({year:next.getUTCFullYear(),month:next.getUTCMonth()+1,day:next.getUTCDate(),hour,minute,second});
+ return {date:resultDate,time:resultTime,notation,enteredDate:date,enteredTime:time.trim()};
+}
 export function resolveBirthTime({date,time,timeZone}){
   if(typeof date!=='string'||typeof time!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))
     throw new TypeError('Use YYYY-MM-DD and HH:mm[:ss]');
