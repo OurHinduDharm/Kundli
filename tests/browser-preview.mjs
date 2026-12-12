@@ -216,10 +216,18 @@ try{
  const active=page.locator(".active-dasha");
  assert.match(await active.textContent(),/12-12-2026/);
  assert.equal(await active.locator(".active-dasha-grid strong").count(),3);
+ const worship=active.locator("#dasha-devotion");
+ assert.equal(await worship.getAttribute("open"),null);
+ await worship.locator("summary").click();
+ assert.match(await worship.textContent(),/अवतार-संबंध/);
+ assert.match(await worship.textContent(),/विशेष दशा-शान्ति का विधान नहीं/);
+ const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
+ for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
+
  assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} से \d{2}-\d{2}-\d{4}/.test(v)));
 
  assert.equal(await page.locator("#dasha-method").inputValue(),"nakshatra-time");
- assert.equal(await page.locator("#dasha-output details").first().locator("summary").textContent(),"जन्म नक्षत्र का भयात–भभोग");
+ assert.equal(await page.locator("#dasha-output > details").first().locator("summary").textContent(),"जन्म नक्षत्र का भयात–भभोग");
  const byTime=await page.locator("#dasha-status").textContent();
  await page.locator("#dasha-method").selectOption("lunar-arc");
  assert.equal(await active.count(),0);
