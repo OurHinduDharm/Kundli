@@ -18,11 +18,13 @@ test("Rahu shanti gated by actual mahadasha, house condition and benefic excepti
  const c=fixture(),t=timeline(c);
  const v=analyzeRemedyGuidance(c,t,at(t,"Rahu"));
  assert.equal(v.rahuRule.status,"conditions-match");assert.equal(v.shanti.length,1);
+ assert.deepEqual(v.presentation.levels.map(l=>l.id),["daily","observance"]);
+ assert.equal(v.ritualCatalogue.homa.status,"qualified-reference-only");
  assert.equal(v.shanti[0].purpose,"shanti");assert.equal(v.shanti[0].options[1].name,"लौह द्रव्य");
  assert.equal(analyzeRemedyGuidance(c,t,at(t,"Sun","Rahu")).shanti.length,0);
  const ex=fixture(1,225,{Jupiter:105}),te=timeline(ex);
  const e=analyzeRemedyGuidance(ex,te,at(te,"Rahu"));
- assert.equal(e.rahuRule.status,"exception");assert.deepEqual(e.shanti,[]);
+ assert.equal(e.rahuRule.status,"exception");assert.deepEqual(e.shanti,[]);assert.deepEqual(e.presentation.levels,[]);
  const absent=fixture(1,75),ta=timeline(absent);
  assert.equal(analyzeRemedyGuidance(absent,ta,at(ta,"Rahu")).shanti.length,0);
  assert.equal(analyzeRemedyGuidance(c,t,new Date(+utc-1)).rahuRule.status,"outside-timeline");
