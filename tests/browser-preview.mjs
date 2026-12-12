@@ -259,6 +259,9 @@ try{
  assert.equal(data.gandanta.rules.length,4);
  assert.equal(data.eclipseBirth.solar.status,"absent");
  assert.equal(data.nodeContext.conjunctions.length,14);
+ assert.equal(data.remedyGuidance.planets.length,9);
+ assert.equal(data.remedyGuidance.strengthening.status,"withheld");
+ assert.deepEqual(data.remedyGuidance.strengthening.recommendations,[]);
  assert.equal(data.nodeContext.placements.length,2);
  assert.equal(data.nodeContext.rahuDashaRule.house,data.graha.find(g=>g.id.endsWith("Rahu")).house);
  assert.equal(data.eclipseBirth.lunar.status,"absent");
