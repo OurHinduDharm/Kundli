@@ -4,6 +4,7 @@ import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
+import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
@@ -94,6 +95,29 @@ function makeTable(headers,rows){
  head.append(h);body.append(...rows);t.append(head,body);wrap.append(t);return wrap;
 }
 function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").textContent="";}
+$("birth-panchang-run").addEventListener("click",()=>{
+ resetFeature("birth-panchang");if(!current)return;
+ try{
+  const {chart,observer,zone}=current,utc=new Date(chart.utc),t=timeProvider.at(utc);
+  const p=birthLunarLimbs(core.at(utc,t.ttMinusUtcSeconds));
+  const items=[["जन्म तिथि",p.paksha+" "+p.tithiName],["नक्षत्र",NAK[p.nakshatra-1]+" · चरण "+p.pada],["योग",p.yogaName],["करण",p.karanaName]];
+  const birthObserver=new astronomy.Observer(observer.latitude,observer.longitude,0);
+  // Same standard rise/set API as the Panchang provider; its native
+  // Delta T model is not the reviewed historical TT/UT1 chart model.
+  // Keep the local vara explicitly separate from the four lunar limbs.
+  let vara=null;
+  try{vara=birthVara({utc,timeZone:zone,findSunrise:(start,days)=>astronomy.SearchRiseSet("Sun",birthObserver,1,start,days,0)?.date??null});}catch{}
+  items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"]);
+  const out=$("birth-panchang-output"),dl=el("dl");dl.className="birth-identity";
+  for(const [k,v] of items){const div=el("div");div.append(el("dt",k),el("dd",v));dl.append(div);}
+  out.append(dl);
+  if(vara?.available){
+   const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+   const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · मानक क्षितिज, समुद्र-तल संदर्भ एवं Astronomy Engine का समय मॉडल। वास्तविक स्थानीय क्षितिज का स्वतंत्र सत्यापन शेष है।"));out.append(d);
+  }
+  $("birth-panchang-status").textContent="जन्मक्षण के पंचांग अंग; वार पूर्ववर्ती सूर्योदय पर आधारित परीक्षण गणना।";
+ }catch(e){resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;}
+});
 $("bhava-run").addEventListener("click",()=>{
  resetFeature("bhava");if(!current)return;
  try{
@@ -185,7 +209,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");
+ current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity"])$(id).replaceChildren();
 }
