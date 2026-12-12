@@ -354,7 +354,8 @@ try{
 
 
  await page.locator("#dasha-run").click();
- assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
+ assert.match(await page.locator("#dasha-output").textContent(),/आगामी 365 दिनों/);
  const active=page.locator(".active-dasha");
  assert.match(await active.textContent(),/12-12-2026/);
  assert.match(await active.textContent(),/समय क्षेत्र: भारत/);
@@ -378,7 +379,7 @@ try{
  assert.equal(await active.count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  await page.locator("#dasha-run").click();
- assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+ assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
  assert.notEqual(await page.locator("#dasha-status").textContent(),byTime);
  await page.locator("#dasha-method").selectOption("nakshatra-time");
  await page.locator("#dasha-run").click();
@@ -422,7 +423,7 @@ try{
   if(date<"1961-01-01")assert.match(await page.locator("#details dt").first().textContent(),/UT1/);
   if(date==="1950-01-01"){
    await page.locator("#dasha-run").click();
-   assert.ok(await page.locator("#dasha-output .dasha-period").count()>=9);
+   assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
    assert.match(await page.locator("#dasha-output > details").first().locator("summary").textContent(),/भयात/);
    assert.equal(await page.locator(".active-dasha-grid strong").count(),3);
   }
