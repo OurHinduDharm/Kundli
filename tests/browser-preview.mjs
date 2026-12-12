@@ -10,6 +10,16 @@ try{
  page.on("pageerror",e=>errors.push(e.message));
  page.on("request",r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
  await page.goto(pathToFileURL(path.resolve("preview/index.html")).href);
+ assert.equal(await page.locator(".kundli-hero h1").textContent(),"जन्म कुण्डली");
+ assert.equal(await page.locator(".knowledge-grid blockquote[lang=sa]").count(),2);
+ assert.equal(await page.locator(".verse-source").count(),2);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"knowledge content does not overflow");
+ const guide=page.locator(".jyotish-knowledge details").first();
+ await guide.locator("summary").click();
+ assert.equal(await guide.getAttribute("open"),"");
+ assert.ok(await guide.locator("p").isVisible());
+ await guide.locator("summary").click();
+
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
  await page.locator("#place-results-label").waitFor({state:"visible"});
