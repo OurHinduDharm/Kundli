@@ -5,7 +5,7 @@ import {resolveTimeScales} from "./time-scales.mjs";
 // The build audits and packages observed data. A short, explicitly labelled
 // post-observation tail preserves recent preview dates, not historical gaps.
 export function createPreviewTimeProvider(bytes,manifest){
- if(!manifest||typeof manifest.source!=="string"||!/^\w{64}$/.test(manifest.sha256)||!/^\w{64}$/.test(manifest.compactSha256))throw new TypeError("Identified audited DUT1 snapshot required");
+ if(!manifest||typeof manifest.source!=="string"||!/^[a-f0-9]{64}$/i.test(manifest.sha256)||!/^[a-f0-9]{64}$/i.test(manifest.compactSha256))throw new TypeError("Identified audited DUT1 snapshot required");
  const rows=decodeDailyDut1(bytes);
  const observed=createObservedUt1Provider(rows,{source:manifest.source+"; compact sha256="+manifest.compactSha256});
  if(observed.firstUtc!=="1972-01-01T00:00:00.000Z"||observed.firstUtc!==manifest.firstUtc||observed.lastUtc!==manifest.lastUtc||rows.length!==manifest.observedRows||bytes.byteLength!==manifest.compactBytes)throw new RangeError("DUT1 manifest mismatch");
