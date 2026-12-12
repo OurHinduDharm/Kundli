@@ -22,3 +22,21 @@ test("snapshot identity and coverage mismatch rejected",()=>{
  assert.throws(()=>createPreviewTimeProvider(bytes,{...manifest,observedRows:3}));
  assert.throws(()=>createPreviewTimeProvider(bytes,{...manifest,sha256:"z".repeat(64)}));
 });
+
+test("all historical preview time regimes join without silently using modern UTC",()=>{
+ const earlyRows=Array.from({length:3653},(_,i)=>({mjd:37665+i,dut1Seconds:i===3652?0.1:0.05}));
+ const early=encodeDailyDut1(earlyRows,{historical:true});
+ const m={source:"synthetic early fixtures",c04Sha256:manifest.sha256,compactSha256:"c".repeat(64),deltaTSha256:"d".repeat(64),
+  observedRows:earlyRows.length,compactBytes:early.length,
+  deltaTRows:Array.from({length:126},(_,i)=>({year:1899.5+i/2,deltaTSeconds:20+i/10,sourceErrorSeconds:0.2}))};
+ const p=createPreviewTimeProvider(bytes,manifest,early,m);
+ const old=p.at(new Date("1900-01-01T12:00:00Z"));
+ assert.match(old.clockConvention,/treated as UT1/);
+ assert.equal(old.ut1MinusUtcSeconds,0);
+ assert.equal(old.ttMinusUtcSeconds,old.deltaTSeconds);
+ assert.match(p.at(new Date("1961-07-01T12:00:00Z")).clockConvention,/reconstructed UT1/);
+ assert.equal(p.at(new Date("1962-01-01T12:00:00Z")).ut1Approximation,false);
+ assert.equal(p.at(new Date("1971-12-31T23:59:59Z")).ut1Approximation,false);
+ assert.equal(p.at(new Date("1972-01-01T00:00:00Z")).ttMinusUtcSeconds,42.184);
+ assert.throws(()=>createPreviewTimeProvider(bytes,manifest,early,{...m,c04Sha256:"e".repeat(64)}));
+});
