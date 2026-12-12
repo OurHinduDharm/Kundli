@@ -27,9 +27,19 @@ try{
 
  // Mobile native change-only events and restored form state must synchronize.
  const period=page.locator("#clock-period"),nextDay=page.locator("#clock-next-day");
+ const chooseTime=async value=>{
+  const [h,m,s="00"]=value.split(":");
+  await page.locator("#clock-hour").selectOption(String(Number(h)));
+  await page.locator("#clock-minute").selectOption(m);
+  await page.locator("#clock-second").selectOption(s);
+ };
+ assert.equal(await page.locator("#clock-hour option").count(),13);
+ assert.equal(await page.locator("#clock-minute option").count(),61);
+ assert.equal(await page.locator("#clock-second option").count(),60);
+ assert.equal(await page.locator("#clock-second").inputValue(),"00");
  assert.equal(await nextDay.isDisabled(),true);
  await page.locator("#date").fill("1996-07-28");
- await page.locator("#time").fill("12:55");
+ await chooseTime("12:55");
  await period.evaluate(el=>{el.value="AM";el.dispatchEvent(new Event("change",{bubbles:true}));});
  assert.equal(await nextDay.isEnabled(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 00:55/);
@@ -39,12 +49,10 @@ try{
  await page.locator(".birth-next-day span").tap();
  assert.equal(await nextDay.isChecked(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
- await page.locator("#time").fill("12.55");
- assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
- assert.equal(await page.locator("#time").getAttribute("inputmode"),"decimal");
- await page.locator("#time").fill("12.60");
+ await page.locator("#clock-minute").selectOption("");
  assert.equal(await page.locator("#clock-normalized").textContent(),"");
- await page.locator("#time").fill("12.55.30");
+ assert.equal(await page.locator("#clock-minute").evaluate(e=>e.validity.valueMissing),true);
+ await chooseTime("12:55:30");
  assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55:30/);
  await period.evaluate(el=>{el.value="PM";window.dispatchEvent(new Event("pageshow"));});
  assert.equal(await nextDay.isDisabled(),true);
@@ -58,7 +66,7 @@ try{
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
  await page.locator("#date").fill("1996-07-28");
- await page.locator("#time").fill("12:55");
+ await chooseTime("12:55");
  assert.equal(await page.locator("#clock-period").inputValue(),"PM");
  assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
  assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 12:55/);
@@ -95,11 +103,13 @@ try{
  assert.match(await page.locator("#status").textContent(),/समर्थित अवधि/);
  await page.locator("#clear-birth").click();
  assert.equal(await page.locator("#clock-period").inputValue(),"");
- assert.equal(await page.locator("#time").inputValue(),"");
+ assert.equal(await page.locator("#clock-hour").inputValue(),"");
+ assert.equal(await page.locator("#clock-minute").inputValue(),"");
+ assert.equal(await page.locator("#clock-second").inputValue(),"00");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
  assert.equal(await page.locator("#clock-normalized").textContent(),"");
- assert.equal(await page.locator("#time").isDisabled(),false);
+ assert.equal(await page.locator("#clock-hour").isDisabled(),false);
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
  await page.locator("#place-results").waitFor({state:"visible"});
@@ -161,7 +171,7 @@ try{
  // Adjacent civil date at the upper edge, and partial sensitivity coverage.
  await page.locator("#date").fill("2026-12-13");
  await page.locator("#clock-period").selectOption("AM");
- await page.locator("#time").fill("5:29:00");
+ await chooseTime("5:29:00");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.match(await page.locator("#details").textContent(),/2026-12-12T23:59:00/);
@@ -169,7 +179,7 @@ try{
  await page.locator("#sensitivity-run").click();
  assert.match(await page.locator("#sensitivity-status").textContent(),/11 में से 6/);
  assert.doesNotMatch(await page.locator("#sensitivity-output").textContent(),/नमूनों में परिवर्तन नहीं/);
- await page.locator("#time").fill("5:30:00");
+ await chooseTime("5:30:00");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.match(await page.locator("#status").textContent(),/समय-सीमा/);
@@ -184,7 +194,7 @@ try{
  await page.locator("#zone").fill("America/New_York");
  await page.locator("#date").fill("1899-12-31");
  await page.locator("#clock-period").selectOption("PM");
- await page.locator("#time").fill("7:00");
+ await chooseTime("7:00");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.match(await page.locator("#details").textContent(),/1900-01-01T00:00:00/);
@@ -457,7 +467,7 @@ try{
  assert.match(await page.locator("#status").textContent(),/Polar/);
  await page.locator("#example").click();
  await page.locator("#date").fill("2024-11-03");
- await page.locator("#time").fill("01:30:00");
+ await chooseTime("01:30:00");
  await page.locator("#clock-period").selectOption("AM");
  if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#zone").fill("America/New_York");
@@ -470,7 +480,7 @@ try{
  assert.match(await page.locator("#lagna-degree").textContent(),/लग्न स्फुट: .+ \d+°\d{2}′\d{2}″/);
  await page.locator("#clear-birth").click();
  assert.equal(await page.locator("#results").isVisible(),false);
- for(const id of ["date","time","place","lat","lon"])assert.equal(await page.locator("#"+id).inputValue(),"");
+ for(const id of ["date","clock-hour","clock-minute","place","lat","lon"])assert.equal(await page.locator("#"+id).inputValue(),"");
  assert.equal(await page.locator("#lagna-degree").textContent(),"");
  assert.equal(await page.locator("#fold-label").isVisible(),false);
  assert.equal(await page.locator("#birth-identity dd").count(),0);
