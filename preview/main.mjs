@@ -7,6 +7,7 @@ import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/bi
 import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
 import {analyzeEclipseBirth} from "../src/eclipse-birth.mjs";
 import {analyzeGandanta} from "../src/gandanta.mjs";
+import {analyzeNodeContext} from "../src/node-context.mjs";
 import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
@@ -237,6 +238,28 @@ $("dosha-run").addEventListener("click",()=>{
    if(r.penumbral&&r.status==="absent")e.append(el("p","उपच्छाया काल अलग है; मुख्य छाया की शर्त नहीं मिली।"));
   }
   e.append(el("p",eclipse.scope),el("p","प्रमाण: "+eclipse.source),el("p","मानक समुद्रतल क्षितिज और प्रदाता का ग्रहण समय मॉडल; ऐतिहासिक संपर्कों का स्वतंत्र सत्यापन शेष है।"));out.append(e);
+  const nc=analyzeNodeContext(current.chart),nd=el("details");
+  nd.append(el("summary","राहु–केतु की स्थिति एवं ग्रहयुति"));
+  for(const n of nc.placements)nd.append(el("p",lordLabels[n.id]+" — "+n.house+"वाँ राशि-भाव, "+RASHI[n.rashi-1]+" राशि। (भावाश्रयफल: "+n.source+")"));
+  const rr=nc.rahuDashaRule,rs={absent:"षष्ठ, अष्टम अथवा द्वादश भाव की शर्त नहीं मिली",exception:"शुभ दृष्टि/युति का शास्त्रोक्त अपवाद मिला",indeterminate:"शुभ संबंध का वर्गीकरण अनिर्णीत","conditions-match":"राहु की अपनी दशा के लिए निर्दिष्ट कष्ट-सूचक शर्त मिली"};
+  nd.append(el("h4","राहु दशा विचार — "+rs[rr.status]));
+  const relationText=r=>lordLabels[r.id]+" ("+[r.conjunction?"युति":null,r.aspect?"पूर्ण दृष्टि":null].filter(Boolean).join(" एवं ")+")";
+  if(rr.benefics.length)nd.append(el("p","शुभ संबंध: "+rr.benefics.map(relationText).join(", ")));
+  if(rr.uncertain.length)nd.append(el("p","अनिर्णीत संबंध: "+rr.uncertain.map(relationText).join(", ")));
+  nd.append(el("p",rr.scope),el("p","प्रमाण: "+rr.source));
+  const mk=nc.conjunctions.find(x=>x.node==="Ketu"&&x.graha==="Moon");
+  const pairs=nc.conjunctions.filter(x=>x.sameSign||x===mk);
+  nd.append(el("h4","राशिगत युतियाँ और देशान्तर का अंतर"));
+  for(const x of pairs){
+   nd.append(el("p",lordLabels[x.graha]+"–"+lordLabels[x.node]+": "+(x.sameSign?"एक राशि में":"अलग राशियों में")+"; अंशात्मक अंतर "+x.separationDegrees.toFixed(4)+"°।"));
+   if(x.sameSign){
+    const a=x.grahaRelations.filter(r=>r.nature==="benefic"),b=x.nodeRelations.filter(r=>r.nature==="benefic");
+    nd.append(el("p",lordLabels[x.graha]+" के शुभ संबंध: "+(a.map(relationText).join(", ")||"इस पद्धति में नहीं मिले")+"। "+lordLabels[x.node]+" के शुभ संबंध: "+(b.map(relationText).join(", ")||"इस पद्धति में नहीं मिले")+"।"));
+   }
+  }
+  nd.append(el("p",nc.scope));
+  if(nc.worship)nd.append(el("h4","सुलभ स्तोत्रात्मक उपासना"),el("p",nc.worship.name+" — संबंधित श्लोक: "+nc.worship.verses.map(x=>lordLabels[x.id]+" ("+x.verse+")").join(", ")+"।"),el("p",nc.worship.scope));
+  out.append(nd);
   $("dosha-status").textContent="पारंपरिक ग्रह-संयोजन और उनके अपवाद; विवाह, आयु या सन्तान का निश्चित फलादेश नहीं।";
  }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष विचार उपलब्ध नहीं: "+e.message;}
 });
