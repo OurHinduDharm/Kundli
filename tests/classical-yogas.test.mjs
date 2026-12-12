@@ -38,3 +38,30 @@ test("incomplete, duplicate and inconsistent chart fail closed, no mutations",()
  const bad=chart(1);bad.graha[0].longitude=90;
  assert.throws(()=>analyzeClassicalYogas(bad));
 });
+
+test("lunar yoga formation is mutually exclusive and excludes Sun and nodes",()=>{
+ for(let m=1;m<=12;m++)for(let a=1;a<=12;a++)for(let b=1;b<=12;b++){
+  const c=chart(1,{Moon:m,Sun:m%12+1,Mars:a,Mercury:b,Jupiter:m,Venus:m,Saturn:m});
+  c.graha.push({id:"MeanRahu",rashi:m%12+1,longitude:(m%12)*30+7});
+  const r=analyzeClassicalYogas(c).rules.filter(v=>v.group==="lunar");
+  const d=[a,b].map(v=>(v-m+12)%12+1),second=d.includes(2),twelfth=d.includes(12);
+  const expected=second&&twelfth?"durudhura":second?"sunapha":twelfth?"anapha":null;
+  assert.deepEqual(r.filter(v=>v.nature==="favorable"&&v.status==="present").map(v=>v.id),expected?[expected]:[]);
+  assert.equal(r.find(v=>v.id==="kemadruma").status,expected?"absent":"cancelled");
+ }
+});
+test("Kemadruma checks each exception and never labels Sun-only ambiguity as present",()=>{
+ const base={Moon:2,Sun:4,Mars:4,Mercury:4,Jupiter:4,Venus:4,Saturn:4};
+ const fixture=chart(1,base);
+ // Gemini/Aries adjacent to Taurus absent; Cancer is a lagna kendra.
+ assert.equal(get(fixture,"kemadruma").status,"cancelled");
+ assert.match(get(fixture,"kemadruma").exception,/लग्न से केन्द्र/);
+ const plain={Moon:2,Sun:6,Mars:6,Mercury:6,Jupiter:6,Venus:6,Saturn:6};
+ assert.equal(get(chart(1,plain),"kemadruma").status,"present");
+ assert.equal(get(chart(2,plain),"kemadruma").status,"cancelled");
+ assert.match(get(chart(1,{...plain,Mars:2}),"kemadruma").exception,/चन्द्रमा के साथ/);
+ assert.match(get(chart(1,{...plain,Mars:5}),"kemadruma").exception,/चन्द्र से केन्द्र/);
+ assert.equal(get(chart(1,{...plain,Sun:4}),"kemadruma").status,"indeterminate");
+ assert.equal(get(chart(1,{...plain,Sun:2}),"kemadruma").status,"indeterminate");
+ assert.equal(get(chart(1,{...plain,Mars:3}),"kemadruma").status,"absent");
+});
