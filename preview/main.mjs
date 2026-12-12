@@ -11,6 +11,10 @@ import {buildVimshottari} from "../src/vimshottari.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
 import cityIndex from "../.provider/data/tara-india-places.json";
 import {locations} from "../.provider/annual-tara-locations.mjs";
+import {createPreviewTimeProvider} from "../src/preview-timescales.mjs";
+import dut1Bytes from "../.provider/data/observed-dut1.bin";
+import dut1Manifest from "../.provider/data/observed-dut1.json";
+const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest);
 const calculate=createChartEngine({astronomy,core:createSphutaCore(astronomy,{getAyanamsa,getRahuPosition})});
 const $=id=>document.getElementById(id);
 const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
@@ -48,16 +52,16 @@ function render(chart){
   return tr;
  });
  $("grahas").replaceChildren(...rows);
- const entries=[["UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT–UTC (सेकंड)",chart.ttMinusUtcSeconds],["UT1–UTC (परीक्षण अनुमान)",chart.frames.ut1MinusUtcSeconds],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"]];
+ const entries=[["UTC जन्मक्षण",chart.utc],["अयनांश (°)",chart.frames.ayanamsaDegrees.toFixed(6)],["TT–UTC (सेकंड)",chart.ttMinusUtcSeconds],["UT1–UTC (सेकंड)",chart.frames.ut1MinusUtcSeconds],["समयमान का आधार",chart.frames.timeSource],["भाव पद्धति","राशि आधारित (whole sign)"],["इंजन",chart.provenance?.version??"draft"]];
  $("details").replaceChildren(...entries.flatMap(([k,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;return [dt,dd]}));
  $("results").hidden=false;
 }
 
-const RANGE_START=Date.UTC(2017,0,1),RANGE_END=Date.UTC(2026,11,13);
+
 let current=null;
 function computePreview(utc,observer,nodeModel,speed=false){
- if(+utc<RANGE_START||+utc>=RANGE_END)throw new RangeError("इस परीक्षण की UTC समय-सीमा 2017–12 दिसंबर 2026 है।");
- return calculate({utc,ttMinusUtcSeconds:69.184,ut1MinusUtcSeconds:0,timeSource:"preview only; UT1 approximated by UTC",observer,nodeModel,speed});
+ const time=timeProvider.at(utc);
+ return calculate({utc,...time,observer,nodeModel,speed});
 }
 const featureLabels={lagnaRashi:"लग्न राशि",lagnaNavamsha:"लग्न नवांश",moonRashi:"जन्म राशि",moonNakshatra:"जन्म नक्षत्र",moonPada:"नक्षत्र चरण",moonNavamsha:"चन्द्र नवांश"};
 const statusLabels={"variation-observed":"परिवर्तन मिला","no-variation-observed":"नमूनों में परिवर्तन नहीं","unavailable":"गणना अनुपलब्ध"};
