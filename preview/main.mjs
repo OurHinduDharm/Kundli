@@ -12,6 +12,7 @@ import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
+import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
 import {dashaDevotionalChoices} from "../src/dasha-devotion.mjs";
 import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
 import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
@@ -314,6 +315,13 @@ $("dasha-run").addEventListener("click",()=>{
    for(const v of suggestions.choices){
     const item=el("div");item.append(el("strong",v.name),el("p",v.reasons.map(z=>(z.level==="mahadasha"?"महादशा":"अन्तर्दशा")+" — "+lordLabels[z.lord]+" ("+(z.kind==="avatara-association"?"अवतार-संबंध":"अधिदेवता-संबंध")+", "+z.source+")").join(" • ")));
     worship.append(item);
+   }
+   const stotras=conditionalDashaStotras(chart,r,asOf);
+   if(stotras.length){
+    const specific=el("section");specific.id="conditional-dasha-stotra";
+    specific.append(el("h4","दशा एवं ग्रहस्थिति से संबंधित स्तोत्र"));
+    for(const s of stotras)specific.append(el("strong",s.name),el("p",s.reason),el("p","प्रमाण: "+s.source),el("p",s.scope));
+    worship.append(specific);
    }
    worship.append(el("p","इनमें से अपनी श्रद्धा के अनुसार नामस्मरण या सुलभ स्तोत्रपाठ चुन सकते हैं। कोई अनिवार्य उपाय नहीं।"));
    activeCard.append(worship);
