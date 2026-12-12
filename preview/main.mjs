@@ -132,7 +132,7 @@ $("dasha-run").addEventListener("click",()=>{
   activeCard.append(el("h4","वर्तमान दशा"),el("p","गणना दिनांक (UTC): "+fmt(+asOf)));
   if(active){
    const grid=el("div");grid.className="active-dasha-grid";
-   for(const [label,period] of [["महादशा",active.mahadasha],["अन्तर्दशा",active.antardasha]]){
+   for(const [label,period] of [["महादशा",active.mahadasha],["अन्तर्दशा",active.antardasha],["प्रत्यन्तर्दशा",active.pratyantardasha]]){
     const item=el("div");item.append(el("span",label),el("strong",lordLabels[period.lord]),el("small",fmt(period.startMs)+" से "+fmt(period.endMs)));
     grid.append(item);
    }
@@ -143,6 +143,17 @@ $("dasha-run").addEventListener("click",()=>{
   for(const p of r.periods){
    const d=el("details");d.className="dasha-period";
    d.append(el("summary",lordLabels[p.lord]+" — "+fmt(p.startMs)+" से "+fmt(p.endMs)),makeTable(["अन्तर्दशा","आरम्भ (मॉडल)","समाप्ति (मॉडल)"],p.antardashas.map(a=>row([lordLabels[a.lord],fmt(a.startMs),fmt(a.endMs)]))));
+   // Render third-level tables only when requested.
+   const picker=el("details");picker.className="pratyantar-panel";
+   picker.append(el("summary","प्रत्यन्तर्दशा देखें"));
+   picker.addEventListener("toggle",()=>{
+    if(!picker.open||picker.querySelector("select"))return;
+    const label=el("label","अन्तर्दशा चुनें"),select=el("select"),result=el("div");
+    p.antardashas.forEach((a,i)=>{const option=el("option",lordLabels[a.lord]+" · "+fmt(a.startMs));option.value=String(i);select.append(option);});
+    const show=()=>{const a=p.antardashas[Number(select.value)];result.replaceChildren(makeTable(["प्रत्यन्तर्दशा","आरम्भ (मॉडल)","समाप्ति (मॉडल)"],a.pratyantardashas.map(v=>row([lordLabels[v.lord],fmt(v.startMs),fmt(v.endMs)]))));};
+    label.append(select);picker.append(label,result);select.addEventListener("change",show);show();
+   });
+   d.append(picker);
    out.append(d);
   }
  }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
