@@ -121,7 +121,7 @@ $("dasha-run").addEventListener("click",()=>{
 function clearResults(){
  current=null;resetFeature("sensitivity");resetFeature("dasha");
  $("results").hidden=true;
- for(const id of ["d1","d9","grahas","details","summary"])$(id).replaceChildren();
+ for(const id of ["d1","d9","grahas","details","summary","birth-identity"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
