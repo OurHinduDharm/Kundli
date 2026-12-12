@@ -17,7 +17,7 @@ export function assertPublicText(html,js){
  if(/sourceMappingURL\s*=/.test(js))throw Error("Unexpected public source map");
 }
 export function assertSiteFiles(dir){
- const allowed=[".nojekyll","bundle.js","index.html","robots.txt","style.css"].sort();
+ const allowed=[".nojekyll","bundle.js","index.html","robots.txt","style.css","devanagari-5.3.2.woff2","devanagari-LICENSE.txt"].sort();
  const actual=readdirSync(dir).sort();
  if(JSON.stringify(actual)!==JSON.stringify(allowed))throw Error("Unexpected public site files");
  for(const file of actual)if(!lstatSync(resolve(dir,file)).isFile())throw Error("Unexpected non-regular public site entry");
