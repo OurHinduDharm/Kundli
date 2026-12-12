@@ -5,6 +5,7 @@ import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
 import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
+import {analyzeEclipseBirth} from "../src/eclipse-birth.mjs";
 import {analyzeGandanta} from "../src/gandanta.mjs";
 import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
@@ -144,7 +145,7 @@ $("export-report-data").addEventListener("click",()=>{
    return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
   }}):null;
   const timeline=buildVimshottari({utc,moonLongitude:chart.graha.find(g=>g.id==="Moon").longitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
-  const packet=buildReportData({chart,observer,zone,localBirth:birthEntry(),place:$("place").value.trim(),panchang,vara,gandanta:currentGandanta(),timeline,asOf:new Date()});
+  const packet=buildReportData({chart,observer,zone,localBirth:birthEntry(),place:$("place").value.trim(),panchang,vara,gandanta:currentGandanta(),eclipseBirth:analyzeEclipseBirth({chart,observer,astronomy}),timeline,asOf:new Date()});
   const url=URL.createObjectURL(new Blob([JSON.stringify(packet)],{type:"application/json"}));
   const link=document.createElement("a");link.href=url;link.download="OHD-Kundli-data.json";document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -227,6 +228,15 @@ $("dosha-run").addEventListener("click",()=>{
    g.append(el("p","प्रमाण: "+rule.source));
   }
   g.append(el("p",gm.convention),el("p",gandanta.scope));out.append(g);
+  const eclipse=analyzeEclipseBirth({chart:current.chart,observer:current.observer,astronomy}),e=el("details");
+  e.append(el("summary","ग्रहणजन्म विचार"));
+  const es={present:"ग्रहणकाल एवं मानक क्षितिज की शर्त मिली",absent:"ग्रहणकाल की शर्त नहीं मिली","below-horizon":"ग्रहणकाल, परन्तु खगोलीय पिण्ड क्षितिज के नीचे",boundary:"समय अथवा क्षितिज की सीमा के निकट",unavailable:"गणना उपलब्ध नहीं"};
+  for(const [label,r] of [["सूर्यग्रहण",eclipse.solar],["चन्द्रग्रहण (मुख्य छाया)",eclipse.lunar]]){
+   e.append(el("h4",label+" — "+es[r.status]));
+   if(Number.isFinite(r.startMs)&&Number.isFinite(r.endMs))e.append(el("p","गणितीय संपर्क (स्थानीय समय, मानक मॉडल): "+fmt.format(new Date(r.startMs))+" से "+fmt.format(new Date(r.endMs))+"।"));
+   if(r.penumbral&&r.status==="absent")e.append(el("p","उपच्छाया काल अलग है; मुख्य छाया की शर्त नहीं मिली।"));
+  }
+  e.append(el("p",eclipse.scope),el("p","प्रमाण: "+eclipse.source),el("p","मानक समुद्रतल क्षितिज और प्रदाता का ग्रहण समय मॉडल; ऐतिहासिक संपर्कों का स्वतंत्र सत्यापन शेष है।"));out.append(e);
   $("dosha-status").textContent="पारंपरिक ग्रह-संयोजन और उनके अपवाद; विवाह, आयु या सन्तान का निश्चित फलादेश नहीं।";
  }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष विचार उपलब्ध नहीं: "+e.message;}
 });
