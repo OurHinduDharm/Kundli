@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveBirthTime,selectBirthInstant,validateBirthObserver,normalizeBirthEntry} from '../src/birth-time.mjs';
+import {resolveBirthTime,selectBirthInstant,validateBirthObserver,normalizeBirthEntry,normalizeBirthClock} from '../src/birth-time.mjs';
 const birth=(date,time,timeZone='Asia/Kolkata')=>resolveBirthTime({date,time,timeZone});
 test('IST birth time crossing UTC date boundary',()=>{
  const r=birth('2000-01-01','00:15:42');
@@ -79,4 +79,37 @@ test("rollover precedes timezone gap/fold resolution",()=>{
  assert.equal(birth(gap.date,gap.time,"America/New_York").status,"nonexistent");
  const fold=normalizeBirthEntry({date:"2024-11-02",time:"1:30",notation:"next-morning"});
  assert.equal(birth(fold.date,fold.time,"America/New_York").status,"ambiguous");
+});
+
+test("12-hour birth clock distinguishes noon, midnight and explicit next date",()=>{
+ const date="1996-07-28";
+ for(const [time,period,nextDay,expectedDate,expectedTime] of [
+  ["12:55","PM",false,date,"12:55:00"],
+  ["12:55","AM",false,date,"00:55:00"],
+  ["12:55","AM",true,"1996-07-29","00:55:00"],
+  ["10:55","PM",false,date,"22:55:00"],
+  ["1:30:42","AM",true,"1996-07-29","01:30:42"],
+  ["8:55","AM",false,date,"08:55:00"],
+  ["12:00","AM",true,"1996-07-29","00:00:00"],
+  ["12:00","PM",false,date,"12:00:00"]
+ ]){
+  const r=normalizeBirthClock({date,time,period,nextDay});
+  assert.equal(r.date,expectedDate);assert.equal(r.time,expectedTime);
+  assert.equal(r.enteredTime,time);assert.equal(r.period,period);
+  assert.deepEqual(birth(r.date,r.time).candidates,birth(expectedDate,expectedTime).candidates);
+ }
+ for(const [time,period,nextDay] of [["12:55","PM",true],["12:55","",false],["00:55","AM",false],["13:55","PM",false],["12:60","PM",false],["12:55:60","AM",false],["12:55","AM","true"]]){
+  assert.throws(()=>normalizeBirthClock({date,time,period,nextDay}));
+ }
+});
+test("all 24 civil hours and both AM date choices map without device timezone",()=>{
+ for(let h=0;h<24;h++){
+  const time=(h%12||12)+":59:59",period=h<12?"AM":"PM";
+  const r=normalizeBirthClock({date:"1999-12-31",time,period});
+  assert.equal(r.date,"1999-12-31");assert.equal(r.time,String(h).padStart(2,"0")+":59:59");
+  if(period==="AM"){
+   const n=normalizeBirthClock({date:"1999-12-31",time,period,nextDay:true});
+   assert.equal(n.date,"2000-01-01");assert.equal(n.time,r.time);
+  }
+ }
 });
