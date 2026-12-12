@@ -10,6 +10,20 @@ try{
  page.on("pageerror",e=>errors.push(e.message));
  page.on("request",r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
  await page.goto(pathToFileURL(path.resolve("preview/index.html")).href);
+ assert.equal(await page.locator(".kundli-hero h1").textContent(),"जन्म कुण्डली");
+ assert.equal(await page.locator(".knowledge-grid blockquote[lang=sa]").count(),2);
+ assert.equal(await page.locator(".verse-source").count(),2);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"knowledge content does not overflow");
+ const classical=page.locator(".classical-reading");
+ assert.equal(await classical.getAttribute("open"),null,"classical reading collapsed initially");
+ assert.equal(await classical.locator("blockquote").first().isVisible(),false);
+ assert.ok(await page.locator("#kundli-purpose").isVisible());
+ const guide=classical;
+ await guide.locator("summary").click();
+ assert.equal(await guide.getAttribute("open"),"");
+ assert.ok(await guide.locator("blockquote").first().isVisible());
+ await guide.locator("summary").click();
+
  await page.locator("#example").click();
  await page.locator("#place").fill("Pithoragarh");
  await page.locator("#place-results-label").waitFor({state:"visible"});
@@ -28,8 +42,37 @@ try{
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
+ const identity=page.locator("#birth-identity");
+ assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न"]);
+ const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
+ const cells=await moon.locator("td").allTextContents();
+ const values=await identity.locator("dd").allTextContents();
+ assert.equal(values[1],cells[1]);
+ assert.equal(values[2],cells[3]+" · चरण "+cells[4]);
+ assert.ok(values.every(Boolean));
+
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
+ // Check rendered label sizes on the 360px viewport, not just source CSS.
+ for(const id of ["d1","d9"]){
+  const metrics=await page.locator("#"+id+" svg").evaluate(s=>{
+   const scale=s.getBoundingClientRect().width/400;
+   const labels=[...s.querySelectorAll("[data-graha-label]")];
+   return {count:labels.flatMap(e=>e.textContent.trim().split(/\s+/)).length,
+    minSize:Math.min(...labels.map(e=>parseFloat(getComputedStyle(e).fontSize)*scale)),
+    bold:labels.every(e=>Number(getComputedStyle(e).fontWeight)>=600),
+    noOverlap:[...s.querySelectorAll("[data-house]")].every(g=>{
+     const boxes=[...g.querySelectorAll("text")].map(e=>e.getBBox());
+     return boxes.every((a,i)=>a.x>=0&&a.y>=0&&a.x+a.width<=400&&a.y+a.height<=400&&
+      boxes.slice(i+1).every(b=>a.y+a.height<=b.y+1||b.y+b.height<=a.y+1));
+    })};
+  });
+  assert.equal(metrics.count,9,id+" grahas");
+  assert.ok(metrics.minSize>=11,id+" legible rendered graha size");
+  assert.ok(metrics.bold,id+" stronger text weight");
+  assert.ok(metrics.noOverlap,id+" text stays separated");
+ }
+
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile overflow");
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();
@@ -100,6 +143,7 @@ try{
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  await page.locator("#node").selectOption("True");
+ assert.equal(await identity.locator("dd").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  assert.equal(await page.locator("#results").isVisible(),false);
