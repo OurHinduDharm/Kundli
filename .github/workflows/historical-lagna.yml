@@ -7,6 +7,8 @@ on:
       - 'scripts/compare-observed-lagna.py'
       - 'scripts/audit-pre1972-time.mjs'
       - 'scripts/compare-pre1972-time.py'
+      - 'scripts/audit-historical-delta-t.mjs'
+      - 'scripts/compare-historical-delta-t.py'
       - '.github/workflows/historical-lagna.yml'
   workflow_dispatch:
 permissions:
@@ -43,6 +45,11 @@ jobs:
           curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
           node scripts/audit-pre1972-time.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/tai-utc.dat" "$RUNNER_TEMP/pre1972-samples.json"
           python scripts/compare-pre1972-time.py "$RUNNER_TEMP/pre1972-samples.json"
+      - name: Audit reconstructed historical Delta T from 1900
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/historic_deltat.data -o "$RUNNER_TEMP/historic-deltat.data"
+          node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
+          python scripts/compare-historical-delta-t.py "$RUNNER_TEMP/historical-delta-t-samples.json" "$RUNNER_TEMP/historical-delta-t-report.json"
       - name: Compare independent reference frames and ascendant
         run: python scripts/compare-observed-lagna.py "$RUNNER_TEMP/lagna-samples.json" "$RUNNER_TEMP/lagna-report.json"
       - uses: actions/upload-artifact@v4
@@ -51,4 +58,5 @@ jobs:
           path: |
             ${{ runner.temp }}/iers-manifest.json
             ${{ runner.temp }}/lagna-report.json
+            ${{ runner.temp }}/historical-delta-t-report.json
           retention-days: 30
