@@ -74,6 +74,10 @@ try{
  }
 
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile overflow");
+ await page.locator("#birth-panchang-run").click();
+ assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म तिथि","नक्षत्र","योग","करण"]);
+ assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[2],(await page.locator("#birth-identity dd").allTextContents())[2]);
+ assert.ok(!(await page.locator("#birth-panchang-output dd").first().textContent()).includes("उपलब्ध नहीं"));
  const originalD1=await page.locator("#d1").innerHTML(),originalGrahas=await page.locator("#grahas").innerHTML();
  assert.equal(await page.locator("#bhava-chart").count(),0);
  await page.locator("#bhava-run").click();
@@ -129,6 +133,7 @@ try{
 
  // Historical birth date: the TT offset was different from today's.
  await page.locator("#date").fill("1985-01-01");
+ assert.equal(await page.locator("#birth-panchang-output dd").count(),0);
  assert.equal(await page.locator("#bhava-chart").count(),0);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
