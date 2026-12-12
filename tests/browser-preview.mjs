@@ -48,6 +48,22 @@ try{
  assert.ok(await page.locator("#dasha-output .dasha-period").first().locator("tbody tr").count()>0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"feature mobile overflow");
 
+ // Historical birth date: the TT offset was different from today's.
+ await page.locator("#date").fill("1985-01-01");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.equal(await page.locator("#grahas tr").count(),9);
+ const details=await page.locator("#details dd").allTextContents();
+ assert.equal(Number(details[2]),54.184);
+ assert.match(details[4],/IERS|iers\.org/);
+ await page.locator("#sensitivity-run").click();
+ assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
+ await page.locator("#date").fill("1971-12-31");
+ assert.equal(await page.locator("#results").isVisible(),false);
+ assert.equal(await page.locator("#date").evaluate(e=>e.validity.rangeUnderflow),true);
+ await page.locator("#example").click();
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
  await page.locator("#node").selectOption("True");
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
