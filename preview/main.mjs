@@ -3,7 +3,7 @@ import {getAyanamsa} from "@ishubhamx/panchangam-js/dist/ephemeris/ayanamsa.js";
 import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
-import {resolveBirthTime,selectBirthInstant} from "../src/birth-time.mjs";
+import {resolveBirthTime,selectBirthInstant,normalizeBirthEntry} from "../src/birth-time.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
@@ -306,7 +306,7 @@ $("dasha-run").addEventListener("click",()=>{
 function clearResults(){
  current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");
  $("results").hidden=true;
- for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree"])$(id).replaceChildren();
+ for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
@@ -350,19 +350,35 @@ for(const id of ["lat","lon","zone"])$(id).addEventListener("input",()=>{
  if(selectedCity!==null){selectedCity=null;$("place").value="";resetCityList();$("place-status").textContent="स्थान स्वयं संशोधित किया गया है।";}
 });
 
-for(const id of ["date","time","zone","lat","lon","place","node"]){
+function birthEntry(){
+ const notation=$("clock-notation").value;
+ return normalizeBirthEntry({date:$("date").value,time:$(notation==="civil"?"time":"night-time").value,notation});
+}
+function formatEntry(entry){
+ const [y,m,d]=entry.date.split("-");
+ return d+"-"+m+"-"+y+" · "+entry.time.slice(0,5)+(entry.time.slice(6)==="00"?"":":"+entry.time.slice(6));
+}
+function updateClockFields(){
+ const night=$("clock-notation").value==="next-morning";
+ $("civil-time-label").hidden=night;$("time").disabled=night;$("time").required=!night;
+ $("night-time-label").hidden=!night;$("night-time").disabled=!night;$("night-time").required=night;
+ try{$("clock-normalized").textContent="गणना हेतु स्थानीय दिनांक व समय: "+formatEntry(birthEntry())+(night?" (अगला दिन)":"");}
+ catch{$("clock-normalized").textContent=night?"मध्यरात्रि के बाद का समय भरें, जैसे 12:55 या 1:30।":"";}
+}
+for(const id of ["date","time","night-time","clock-notation","zone","lat","lon","place","node"]){
  $(id).addEventListener("input",()=>{
   clearResults();$("status").textContent="";
-  if(["date","time","zone"].includes(id)){foldKey="";resetFold();}
+  if(["date","time","night-time","clock-notation","zone"].includes(id)){foldKey="";resetFold();updateClockFields();}
  });
 }
 $("example").addEventListener("click",()=>{
- const values={date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ const values={"clock-notation":"civil","night-time":"",date:"2026-01-01",time:"12:00:00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
+ updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
 });
 $("clear-birth").addEventListener("click",()=>{
- $("birth-form").reset();
+ $("birth-form").reset();updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity=null;
  $("place-status").textContent="";$("status").textContent="जन्म विवरण हटा दिए गए हैं।";
  $("date").focus();
@@ -370,7 +386,9 @@ $("clear-birth").addEventListener("click",()=>{
 $("birth-form").addEventListener("submit",e=>{
  e.preventDefault();clearResults();$("status").textContent="";
  try{
-  const input={date:$("date").value,time:$("time").value,timeZone:$("zone").value.trim()};
+  const entry=birthEntry();
+  const input={date:entry.date,time:entry.time,timeZone:$("zone").value.trim()};
+  if(input.date<$("date").min||input.date>$("date").max)throw new RangeError("परिवर्तित जन्म दिनांक समर्थित अवधि से बाहर है।");
   const r=resolveBirthTime(input),key=JSON.stringify(input);
   if(r.status==="nonexistent"){resetFold();foldKey="";$("status").textContent="यह स्थानीय समय अस्तित्व में नहीं था। कृपया जन्म समय जाँचें।";return;}
   let choice;
@@ -387,7 +405,7 @@ $("birth-form").addEventListener("submit",e=>{
   const observer={latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel=$("node").value;
   const chart=computePreview(utc,observer,nodeModel,true);
   current={chart,observer,nodeModel,zone:input.timeZone};
-  render(chart);$("status").textContent="परीक्षण गणना पूर्ण।";
+  render(chart);$("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime:"");$("status").textContent="परीक्षण गणना पूर्ण।";
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
 
