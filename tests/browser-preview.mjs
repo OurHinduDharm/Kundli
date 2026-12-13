@@ -11,6 +11,22 @@ try{
  page.on("request",r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
  await page.goto(pathToFileURL(path.resolve("preview/index.html")).href);
  assert.equal(await page.locator(".kundli-hero h1").textContent(),"जन्म कुण्डली");
+
+ // A third-party frame must not initialize the public Kundli UI even with no referrer.
+ const foreign=await browser.newPage({viewport:{width:360,height:800}});
+ await foreign.route("https://unauthorized.example/embed",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><iframe src="https://ourhindudharm.github.io/Kundli/" referrerpolicy="no-referrer"></iframe>'}));
+ await foreign.route("https://ourhindudharm.github.io/Kundli/**",route=>{
+  const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
+  const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
+  return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
+ });
+ await foreign.goto("https://unauthorized.example/embed");
+ const foreignFrame=foreign.frameLocator("iframe");
+ await foreignFrame.getByRole("link",{name:"OurHinduDharm पर देखें"}).waitFor();
+ assert.equal(await foreignFrame.locator("#birth-form").count(),0);
+ assert.equal(foreign.url(),"https://unauthorized.example/embed");
+ await foreign.close();
+
  assert.ok(await page.evaluate(async()=>{await document.fonts.ready;const faces=await document.fonts.load('600 18px "OHD Devanagari"',"जन्म कुण्डली");return faces.length>0&&faces.every(f=>f.status==="loaded");}),"self-hosted Devanagari font loads");
  // FontFaceSet.load only confirms loading, not that visible text actually uses it.
  const fontSession=await page.context().newCDPSession(page);
