@@ -12,6 +12,20 @@ try{
  await page.goto(pathToFileURL(path.resolve("preview/index.html")).href);
  assert.equal(await page.locator(".kundli-hero h1").textContent(),"जन्म कुण्डली");
  assert.ok(await page.evaluate(async()=>{await document.fonts.ready;const faces=await document.fonts.load('600 18px "OHD Devanagari"',"जन्म कुण्डली");return faces.length>0&&faces.every(f=>f.status==="loaded");}),"self-hosted Devanagari font loads");
+ // FontFaceSet.load only confirms loading, not that visible text actually uses it.
+ const fontSession=await page.context().newCDPSession(page);
+ await fontSession.send("DOM.enable");
+ await fontSession.send("CSS.enable");
+ const assertRenderedDevanagari=async selector=>{
+  await page.locator(selector).first().waitFor({state:"visible"});
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(resolve));});
+  const {root}=await fontSession.send("DOM.getDocument");
+  const {nodeId}=await fontSession.send("DOM.querySelector",{nodeId:root.nodeId,selector});
+  assert.ok(nodeId,selector+" exists");
+  const {fonts}=await fontSession.send("CSS.getPlatformFontsForNode",{nodeId});
+  assert.ok(fonts.some(f=>f.isCustomFont&&f.glyphCount>0&&/Noto Sans Devanagari/i.test(f.familyName)),selector+" uses packaged Devanagari glyphs: "+JSON.stringify(fonts));
+ };
+ await assertRenderedDevanagari(".kundli-hero h1");
  assert.equal(await page.locator(".knowledge-grid blockquote[lang=sa]").count(),2);
  assert.equal(await page.locator(".verse-source").count(),2);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"knowledge content does not overflow");
@@ -235,6 +249,9 @@ try{
 
  assert.equal(await page.locator("#d1 [data-house]").count(),12);
  assert.equal(await page.locator("#d9 [data-house]").count(),12);
+ await assertRenderedDevanagari("#birth-identity dt");
+ await assertRenderedDevanagari("#d1 [data-graha-label]");
+ await assertRenderedDevanagari("#d9 [data-graha-label]");
  // Check rendered label sizes on the 360px viewport, not just source CSS.
  for(const id of ["d1","d9"]){
   const metrics=await page.locator("#"+id+" svg").evaluate(s=>{
