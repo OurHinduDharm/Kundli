@@ -362,6 +362,27 @@ try{
  assert.equal(await page.locator("#bhava-chart [data-cell]").count(),0);
  assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"bhava mobile overflow");
+ const extra=page.locator("#extra-chart-kind");
+ assert.equal(await extra.locator("option").count(),8);
+ assert.equal(await page.locator("#extra-chart svg").count(),0);
+ for(const kind of ["Chandra","D2","D3","D4","D7","D10","D12"]){
+  await extra.selectOption(kind);
+  const northExtra=await snapshot("extra-chart");
+  assert.equal(northExtra.length,12);
+  assert.equal(northExtra.flatMap(h=>h.grahas).length,9);
+  if(kind==="Chandra")assert.ok(northExtra[0].grahas.includes("चं"));
+  await page.locator("#chart-style").selectOption("south");
+  assert.equal(await page.locator("#extra-chart [data-cell]").count(),12);
+  assert.deepEqual(await snapshot("extra-chart"),northExtra);
+  await page.locator("#chart-style").selectOption("north");
+  assert.deepEqual(await snapshot("extra-chart"),northExtra);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),kind+" chart mobile overflow");
+ }
+ assert.equal(await page.locator("#d1").innerHTML(),originalD1);
+ assert.equal(await page.locator("#grahas").innerHTML(),originalGrahas);
+ await extra.selectOption("");
+ assert.equal(await page.locator("#extra-chart svg").count(),0);
+ assert.equal(await page.locator("#extra-chart-figure").isVisible(),false);
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
@@ -372,7 +393,7 @@ try{
  assert.match(await page.locator("#sensitivity-status").textContent(),/31 जन्मक्षण/);
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
- assert.equal(await page.locator(".kundli-jump a").count(),11);
+ assert.equal(await page.locator(".kundli-jump a").count(),12);
  assert.equal(await page.locator(".kundli-back-top").isVisible(),true);
  // Public preview must not contain the development report export.
  assert.equal(await page.locator("#export-report-data, #report-data-status").count(),0);
@@ -428,6 +449,7 @@ try{
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
  assert.equal(await page.locator("#birth-panchang-output dd").count(),0);
  assert.equal(await page.locator("#bhava-chart").count(),0);
+ assert.equal(await page.locator("#extra-chart svg").count(),0);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
