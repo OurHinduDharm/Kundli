@@ -10,6 +10,7 @@ import {analyzeGandanta} from "../src/gandanta.mjs";
 import {analyzeRemedyGuidance} from "../src/remedy-guidance.mjs";
 import {analyzeNodeContext} from "../src/node-context.mjs";
 import {analyzeRashiConjunctions} from "../src/rashi-conjunctions.mjs";
+import {analyzeClassicalAsta} from "../src/classical-asta.mjs";
 import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
@@ -168,12 +169,21 @@ function render(chart){
   const item=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
   dt.textContent=label;dd.textContent=value;item.append(dt,dd);return item;
  }));
+ const astaById=new Map(analyzeClassicalAsta(chart).map(a=>[a.id,a]));
+ const astaLabels={asta:"अस्त","not-asta":"अनस्त",boundary:"अस्त सीमा",indeterminate:"अस्तत्व अनिर्णीत"};
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
   for(const v of [g.name,g.rashiName,formatRashiDms(g.longitude),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
    const td=document.createElement("td");td.textContent=v;tr.append(td);
   }
   tr.children[2].title="निरयण देशान्तर: "+formatLongitude(g.longitude)+"°";
+  const a=astaById.get(g.id);
+  if(a){
+   const td=tr.lastElementChild,label=el("span"," · "+astaLabels[a.status]);
+   label.dataset.asta=a.status;
+   td.append(label);
+   td.title="सूर्य से देशान्तर का अन्तर: "+a.separationDegrees.toFixed(4)+"°; अस्तांश सीमा: "+a.possibleLimitsDegrees.join(" / ")+"°";
+  }
   return tr;
  });
  $("grahas").replaceChildren(...rows);
