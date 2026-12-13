@@ -226,7 +226,7 @@ try{
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
  await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
  await page.locator("#print-kundli").click();
- assert.equal(await page.evaluate(()=>window.__printCalls),1);
+ await page.waitForFunction(()=>window.__printCalls===1);
  await page.emulateMedia({media:"print"});
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
@@ -607,8 +607,16 @@ try{
  // Single tap must calculate and resize the embedded preview.
  await frame.locator("#example").click();
  await frame.locator("#results").waitFor({state:"visible"}).catch(async e=>{throw Error(e.message+"; status: "+await frame.locator("#status").textContent());});
- assert.equal(await frame.locator("#print-kundli").isVisible(),false);
- assert.equal(await frame.locator("#print-embed-note").isVisible(),true);
+ assert.equal(await frame.locator("#print-kundli").isVisible(),true);
+ assert.equal(await frame.locator("#print-embed-note").count(),0);
+ const child=embed.frames().find(f=>f.url().startsWith("https://ourhindudharm.github.io/Kundli/"));
+ assert.ok(child);
+ await child.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
+ await frame.locator("#print-kundli").click();
+ await child.waitForFunction(()=>window.__printCalls===1);
+ assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
+ assert.equal(embed.context().pages().length,1);
+ assert.equal(await embed.locator("#ohd-kundli-embed a[target=_blank]").count(),0);
 
  await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
  const after=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height);
