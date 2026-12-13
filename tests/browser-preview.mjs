@@ -231,6 +231,11 @@ try{
  assert.equal(await page.locator("#d1 svg").isVisible(),true);
  assert.equal(await page.locator("#d9 svg").isVisible(),true);
  assert.equal(await page.locator("#grahas tr:visible").count(),9);
+ assert.equal(await page.locator("#grahas [data-asta]").count(),6);
+ assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^मंगल$/})}).locator("[data-asta]").getAttribute("data-asta"),"asta");
+ assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^शुक्र$/})}).locator("[data-asta]").getAttribute("data-asta"),"asta");
+ for(const name of ["सूर्य","राहु","केतु"])assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:new RegExp("^"+name+"$")})}).locator("[data-asta]").count(),0);
+ assert.match(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^शुक्र$/})}).locator("td").last().getAttribute("title"),/अस्तांश सीमा/);
  assert.equal(await page.locator("#results>.feature:visible").count(),0);
  await page.emulateMedia({media:"screen"});
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
