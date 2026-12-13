@@ -333,7 +333,12 @@ try{
  assert.match(await page.locator("#dosha-status").textContent(),/पारंपरिक ग्रह-संयोजन/);
  assert.equal(await page.locator("#dosha-output details").count(),5);
  assert.match(await page.locator("#dosha-output").textContent(),/राहु–केतु की स्थिति/);
- assert.match(await page.locator("#dosha-output").textContent(),/चन्द्र–केतु/);
+ const conjunctions=page.locator("#rashi-conjunctions");
+ assert.match(await conjunctions.textContent(),/धनु — सूर्य, मंगल, बुध, शुक्र/);
+ assert.equal(await conjunctions.locator("li").count(),6);
+ assert.match(await conjunctions.textContent(),/सूर्य–शुक्र/);
+ assert.doesNotMatch(await conjunctions.textContent(),/चन्द्र–केतु/);
+ assert.match(await page.locator("#dosha-output summary").first().textContent(),/पाराशरी नियम के अनुसार नहीं.*अन्य पद्धति में विचारणीय/);
  assert.match(await page.locator("#dosha-output").textContent(),/ग्रहणजन्म विचार/);
  assert.match(await page.locator("#dosha-output").textContent(),/गण्डमूल एवं गण्डान्त/);
  assert.match(await page.locator("#dosha-output").textContent(),/अभुक्तमूल/);
