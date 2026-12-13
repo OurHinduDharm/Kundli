@@ -312,11 +312,6 @@ try{
  assert.ok(await page.locator("#d1 svg").evaluate(s=>Math.min(...[...s.querySelectorAll("[data-graha-label]")].map(e=>parseFloat(getComputedStyle(e).fontSize)*s.getBoundingClientRect().width/400)))>=23);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"large chart scroll stays inside panel");
  assert.ok(await page.locator("#grahas").evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=16);
- await page.setViewportSize({width:1100,height:800});
- await page.locator("#chart-zoom-note").waitFor({state:"hidden"});
- assert.equal(await page.locator("#d1").evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
- await page.setViewportSize({width:360,height:800});
- await page.locator("#chart-zoom-note").waitFor({state:"visible"});
  await page.locator("#chart-zoom").click();
  assert.equal(await page.locator("#chart-zoom").getAttribute("aria-pressed"),"false");
  assert.equal(await page.locator("#chart-zoom-note").isVisible(),false);
@@ -556,6 +551,19 @@ try{
  await deep.locator("#results").waitFor({state:"visible"});
  await deep.waitForFunction(()=>{const r=document.getElementById("sensitivity-heading").getBoundingClientRect();return r.top>=-2&&r.top<innerHeight/2;});
  await deep.close();
+ // Separate desktop context keeps existing mobile SVG geometry snapshots intact.
+ const wide=await browser.newPage({viewport:{width:1100,height:800}});
+ await wide.goto(pathToFileURL(path.resolve("preview/index.html")).href);
+ await wide.locator("#example").click();
+ await wide.locator("#results").waitFor({state:"visible"});
+ await wide.locator("#chart-zoom").click();
+ assert.equal(await wide.locator("#d1").evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+ assert.equal(await wide.locator("#chart-zoom-note").isVisible(),false);
+ await wide.setViewportSize({width:360,height:800});
+ await wide.locator("#chart-zoom-note").waitFor({state:"visible"});
+ await wide.setViewportSize({width:1100,height:800});
+ await wide.locator("#chart-zoom-note").waitFor({state:"hidden"});
+ await wide.close();
 
  // Simulate the exact cross-origin Blogger/Pages pair without external traffic.
  const embed=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
