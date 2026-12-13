@@ -60,5 +60,5 @@ export function analyzeGandanta({chart,sampleAt}){
    return {...common,status:edge?"boundary":match?"present":"absent",junctionMs:r?.ms??null,junctionDegrees:r?.target??null,offsetSeconds:r?r.offsetMs/1000:null};
   }catch{return {...common,status:"unavailable",junctionMs:null,junctionDegrees:null,offsetSeconds:null};}
  }
- return {gandamula:{member:NAK.includes(moon.nakshatra),nakshatra:moon.nakshatra,pada:moon.pada,convention:"छह गण्डमूल नक्षत्रों की प्रचलित सदस्यता; संधिकाल का निर्णय अलग है।"},rules:definitions.map(rule),method:"elapsed-tt-junction-v1",scope:"पारंपरिक काल-वर्गीकरण; किसी व्यक्ति या परिवार के लिए निश्चित हानि का निर्णय नहीं। समय की ऐतिहासिक/खगोलीय अनिश्चितता लागू है।"};
+ return {gandamula:{member:NAK.includes(moon.nakshatra),nakshatra:moon.nakshatra,pada:moon.pada,convention:"छह गण्डमूल नक्षत्रों का पारंपरिक समूह; सन्धिकाल का विचार अलग है।"},rules:definitions.map(rule),method:"elapsed-tt-junction-v1",scope:"पारंपरिक काल-वर्गीकरण; किसी व्यक्ति या परिवार के लिए निश्चित हानि का निर्णय नहीं। समय की ऐतिहासिक/खगोलीय अनिश्चितता लागू है।"};
 }

@@ -30,3 +30,12 @@ test("reject incomplete, duplicate, inconsistent, nonfinite and invalid coordina
   assert.throws(()=>analyzeRashiConjunctions({graha:[{...c.graha[0],...patch},...c.graha.slice(1)]}));
  }
 });
+
+test("accept engine node-model IDs and reject duplicate normalized nodes",()=>{
+ const c=chart([10,10,35,65,95,125,155,5,185]);
+ for(const prefix of ["Mean","True"]){
+  const mapped={graha:c.graha.map(g=>["Rahu","Ketu"].includes(g.id)?{...g,id:prefix+g.id}:g)};
+  assert.deepEqual(analyzeRashiConjunctions(mapped),analyzeRashiConjunctions(c));
+  assert.throws(()=>analyzeRashiConjunctions({graha:[...mapped.graha,c.graha[7]]}));
+ }
+});
