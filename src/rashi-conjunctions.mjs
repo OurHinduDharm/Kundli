@@ -4,7 +4,8 @@ const IDS=Object.freeze(["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn
 export function analyzeRashiConjunctions(chart){
  if(!Array.isArray(chart?.graha))throw new TypeError("Calculated grahas required");
  const byId=new Map();
- for(const g of chart.graha){
+ for(const raw of chart.graha){
+  const g=typeof raw?.id==="string"?{...raw,id:raw.id.replace(/^(Mean|True)(?=Rahu$|Ketu$)/,"")}:raw;
   if(!IDS.includes(g?.id)||byId.has(g.id)||!Number.isFinite(g.longitude)||g.longitude<0||g.longitude>=360||
    g.rashi!==Math.floor(g.longitude/30)+1)throw new RangeError("Invalid graha placement");
   byId.set(g.id,g);
