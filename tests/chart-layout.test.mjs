@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {chartHouses,HOUSE_CENTERS,southChartSigns,SOUTH_SIGN_CELLS,southBhavaHouses} from "../src/chart-layout.mjs";
+import {chartHouses,HOUSE_CENTERS,southChartSigns,SOUTH_SIGN_CELLS,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 const chart={lagna:{rashi:12,navamshaRashi:5},graha:[{id:"Sun",name:"सूर्य",rashi:1,navamshaRashi:5},{id:"Moon",name:"चन्द्र",rashi:12,navamshaRashi:4}]};
 test("D1 fixed houses rotate signs from lagna and wrap",()=>{
  const h=chartHouses(chart);
@@ -15,7 +15,7 @@ test("D9 independently uses navamsha lagna and sign",()=>{
 test("no invented lagna or duplicate graha",()=>{
  assert.throws(()=>chartHouses({...chart,lagna:null}));
  assert.throws(()=>chartHouses({...chart,graha:[...chart.graha,chart.graha[0]]}));
- assert.throws(()=>chartHouses(chart,"D10"));
+ assert.throws(()=>chartHouses(chart,"D60"));
 });
 
 test("South Indian fixed signs preserve every D1/D9 house and graha for every ascendant",()=>{
@@ -42,4 +42,20 @@ test("southern Sripati layout preserves calculated houses for all ascendants",()
  }
  assert.throws(()=>southBhavaHouses(houses,0));
  assert.throws(()=>southBhavaHouses([...houses.slice(0,11),houses[0]],1));
+});
+
+import {vargaRashi} from "../src/shodashavarga.mjs";
+test("public extra vargas use exact lagna and planet longitudes; Moon chart starts at natal Moon",()=>{
+ const data={lagna:{longitude:351.5,rashi:12,navamshaRashi:vargaRashi(351.5,9)},graha:[{id:"Sun",name:"सूर्य",longitude:12.4,rashi:1},{id:"Moon",name:"चन्द्र",longitude:100.1,rashi:4},{id:"MeanRahu",name:"राहु",longitude:245,rashi:9}]};
+ const original=JSON.stringify(data);
+ for(const kind of ["D2","D3","D4","D7","D10","D12","Chandra"]){
+  const division=kind==="Chandra"?1:Number(kind.slice(1));
+  const asc=kind==="Chandra"?4:vargaRashi(data.lagna.longitude,division);
+  const h=chartHouses(data,kind),s=southChartSigns(data,kind);
+  assert.ok(PUBLIC_CHART_NAMES[kind]);assert.equal(h[0].rashi,asc);
+  for(const g of data.graha){const sign=vargaRashi(g.longitude,division);assert.ok(h.find(x=>x.rashi===sign).grahas.some(p=>p.id===g.id));}
+  for(const v of s){const {cell,...rest}=v;assert.deepEqual(cell,SOUTH_SIGN_CELLS[v.rashi-1]);assert.deepEqual(rest,h.find(x=>x.rashi===v.rashi));}
+ }
+ assert.equal(JSON.stringify(data),original);
+ assert.throws(()=>chartHouses(data,"D60"));
 });
