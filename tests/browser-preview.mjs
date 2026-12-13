@@ -51,7 +51,12 @@ try{
  assert.equal(await page.locator("#clock-minute option").count(),61);
  assert.equal(await page.locator("#clock-second option").count(),60);
  assert.equal(await page.locator("#clock-second").inputValue(),"00");
- assert.equal(await nextDay.isDisabled(),true);
+ assert.deepEqual(await period.locator("option").evaluateAll(options=>options.map(o=>[o.value,o.textContent])),[["AM","AM"],["PM","PM"]]);
+ assert.equal(await period.inputValue(),"AM");
+ assert.equal(await nextDay.isEnabled(),true);
+ assert.equal(await nextDay.isChecked(),false);
+ assert.equal(await page.locator("#clock-hour").evaluate(e=>e.validity.valueMissing),true);
+ assert.equal(await page.locator("#clock-minute").evaluate(e=>e.validity.valueMissing),true);
  await page.locator("#date").fill("1996-07-28");
  await chooseTime("12:55");
  await period.evaluate(el=>{el.value="AM";el.dispatchEvent(new Event("change",{bubbles:true}));});
@@ -116,12 +121,12 @@ try{
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.match(await page.locator("#status").textContent(),/समर्थित अवधि/);
  await page.locator("#clear-birth").click();
- assert.equal(await page.locator("#clock-period").inputValue(),"");
+ assert.equal(await page.locator("#clock-period").inputValue(),"AM");
  assert.equal(await page.locator("#clock-hour").inputValue(),"");
  assert.equal(await page.locator("#clock-minute").inputValue(),"");
  assert.equal(await page.locator("#clock-second").inputValue(),"00");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
- assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
+ assert.equal(await page.locator("#clock-next-day").isEnabled(),true);
  assert.equal(await page.locator("#clock-normalized").textContent(),"");
  assert.equal(await page.locator("#clock-hour").isDisabled(),false);
  await page.locator("#example").click();
