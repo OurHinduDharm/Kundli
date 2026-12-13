@@ -429,6 +429,18 @@ try{
 
  await page.locator("#dasha-run").click();
  assert.ok((await page.locator("#dasha-output .dasha-period").count())>=1&&(await page.locator("#dasha-output .dasha-period").count())<=2);
+ const full=page.locator("#mahadasha-overview");
+ assert.equal(await full.getAttribute("open"),null);
+ const fullRows=await full.locator("tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
+ assert.ok(fullRows.length===9||fullRows.length===10);
+ assert.match(fullRows[0][1],/^01-01-2026 12:00:00$/);
+ assert.equal(fullRows.filter(r=>r[3]==="वर्तमान").length,1);
+ for(let i=1;i<fullRows.length;i++)assert.equal(fullRows[i][1],fullRows[i-1][2],"continuous mahadasha timeline");
+ assert.equal(await full.locator("tbody tr:visible").count(),0);
+ await full.locator("summary").click();
+ assert.equal(await full.locator("tbody tr:visible").count(),fullRows.length);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"full timeline mobile overflow");
+ await full.locator("summary").click();
  assert.match(await page.locator("#dasha-output").textContent(),/आगामी 365 दिनों/);
  const active=page.locator(".active-dasha");
  assert.match(await active.textContent(),/12-12-2026/);
