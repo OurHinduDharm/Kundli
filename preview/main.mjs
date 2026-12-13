@@ -16,7 +16,7 @@ import {analyzeBhavaContext,publicBhavaSummary} from "../src/bhava-context.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
-import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses} from "../src/chart-layout.mjs";
+import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms} from "./display.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
@@ -61,7 +61,7 @@ function stackChartLabels(nodes,{top,bottom,left=2,right=398,center}){
 }
 function draw(target,chart,kind,houses=chartHouses(chart,kind)){
  const bhava=kind==="Sripati";
- const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"श्रीपति भाव चलित":kind==="D1"?"उत्तर भारतीय जन्म कुण्डली":"उत्तर भारतीय नवांश कुण्डली"});
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"श्रीपति भाव चलित":"उत्तर भारतीय "+PUBLIC_CHART_NAMES[kind]});
  s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
  s.append(svg("path",{d:"M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z",fill:"none",stroke:"#a8521a","stroke-width":1.5}));
  for(const h of houses){
@@ -73,7 +73,7 @@ function draw(target,chart,kind,houses=chartHouses(chart,kind)){
   const perRow=side?2:3, count=h.grahas.length;
   const rows=Math.ceil(count/perRow), font=count>4?18:22, step=count>4?21:25;
   const signY=rows===0?y:(top?(rows>=3?15:19):bottom?(rows>=3?337:rows===2?350:355):y-12-Math.max(0,rows-1)*step/2);
-  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":18,fill:"#9b4d1a","font-weight":700},bhava?String(h.house):(h.house===1?"ल ":"")+h.rashi));
+  group.append(svg("text",{x,y:signY,"data-rashi-label":"","text-anchor":"middle","font-size":18,fill:"#9b4d1a","font-weight":700},bhava?String(h.house):(h.house===1?(kind==="Chandra"?"चं ":"ल "):"")+h.rashi));
   for(let i=0;i<count;i+=perRow){
    const row=Math.floor(i/perRow);
    const baseline=signY+(rows>=3?20:23)+row*step;
@@ -90,18 +90,18 @@ function draw(target,chart,kind,houses=chartHouses(chart,kind)){
 }
 function drawSouth(target,chart,kind,houses){
  const bhava=kind==="Sripati";
- const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"दक्षिण भारतीय शैली में श्रीपति भाव चलित":kind==="D1"?"दक्षिण भारतीय जन्म कुण्डली":"दक्षिण भारतीय नवांश कुण्डली"});
+ const s=svg("svg",{viewBox:"0 0 400 400",role:"img","aria-label":bhava?"दक्षिण भारतीय शैली में श्रीपति भाव चलित":"दक्षिण भारतीय "+PUBLIC_CHART_NAMES[kind]});
  s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
  s.append(svg("rect",{x:100,y:100,width:200,height:200,fill:"#fffdf7",stroke:"#a8521a"}));
- s.append(svg("text",{x:200,y:190,"text-anchor":"middle","font-size":20,"font-weight":700,fill:"#803614"},bhava?"भाव चलित":kind==="D1"?"जन्म कुण्डली":"नवांश कुण्डली"));
- s.append(svg("text",{x:200,y:216,"text-anchor":"middle","font-size":16,fill:"#705b45"},bhava?"श्रीपति":kind));
+ s.append(svg("text",{x:200,y:190,"text-anchor":"middle","font-size":20,"font-weight":700,fill:"#803614"},bhava?"भाव चलित":PUBLIC_CHART_NAMES[kind]));
+ s.append(svg("text",{x:200,y:216,"text-anchor":"middle","font-size":16,fill:"#705b45"},bhava?"श्रीपति":kind==="Chandra"?"चन्द्र लग्न":kind));
  for(const h of bhava?southBhavaHouses(houses,chart.lagna.rashi):southChartSigns(chart,kind)){
   const [col,r]=h.cell,x=col*100,y=r*100;
   const g=svg("g",{"data-house":h.house,...(bhava?{}:{"data-rashi":h.rashi}),"data-cell":h.cell.join(",")});
   g.append(svg("title",{},(bhava?"":h.rashiName+" · ")+"भाव "+h.house+": "+(h.grahas.map(p=>p.name).join(", ")||"कोई ग्रह नहीं")));
   g.append(svg("rect",{x:x+1,y:y+1,width:98,height:98,fill:h.house===1?"#f8e4be":"#fff9ee",stroke:"#a8521a","stroke-width":1}));
   g.append(svg("text",{x:x+7,y:y+18,"font-size":18,"font-weight":700,fill:"#9b4d1a","data-rashi-label":""},String(bhava?h.house:h.rashi)));
-  if(h.house===1&&!bhava)g.append(svg("text",{x:x+91,y:y+18,"text-anchor":"end","font-size":18,"font-weight":700,fill:"#803614","data-asc-label":""},"ल"));
+  if(h.house===1&&!bhava)g.append(svg("text",{x:x+91,y:y+18,"text-anchor":"end","font-size":18,"font-weight":700,fill:"#803614","data-asc-label":""},kind==="Chandra"?"चं":"ल"));
   const count=h.grahas.length,perRow=3,font=count>6?18:22;
   for(let i=0;i<count;i+=perRow){
    g.append(svg("text",{x:x+50,y:y+43+Math.floor(i/perRow)*24,"text-anchor":"middle","font-size":font,"font-weight":600,fill:"#38281b","data-graha-label":""},h.grahas.slice(i,i+perRow).map(p=>p.short).join(" ")));
@@ -123,8 +123,21 @@ function renderChartStyle(chart){
  drawChart($("d1"),chart,"D1");drawChart($("d9"),chart,"D9");
  const target=$("bhava-chart");
  if(target&&current?.bhavaHouses)drawChart(target,chart,"Sripati",current.bhavaHouses);
+ renderExtraChart();
  $("chart-style-note").textContent=south?"राशियों के स्थान स्थिर हैं; ल = लग्न।":"भावों के स्थान स्थिर हैं; अंक राशि संख्या हैं।";
 }
+function renderExtraChart(){
+ const kind=$("extra-chart-kind").value,figure=$("extra-chart-figure"),target=$("extra-chart");
+ target.replaceChildren();figure.hidden=true;
+ if(!current||!kind)return;
+ try{
+  $("extra-chart-title").textContent=PUBLIC_CHART_NAMES[kind]+(kind==="Chandra"?" · चन्द्र लग्न":" · "+kind);
+  figure.hidden=false;
+  ($("chart-style").value==="south"?drawSouth:draw)(target,current.chart,kind);
+  $("extra-chart-status").textContent=kind==="Chandra"?"चन्द्रमा की जन्म राशि को प्रथम भाव माना गया है।":"पाराशरी वर्ग गणना; वर्ग का लग्न और ग्रह अलग-अलग स्फुट से निकाले गए हैं।";
+ }catch(e){figure.hidden=true;target.replaceChildren();$("extra-chart-status").textContent="चित्र उपलब्ध नहीं: "+e.message;}
+}
+$("extra-chart-kind").addEventListener("change",()=>{$("extra-chart-status").textContent="";renderExtraChart();});
 $("chart-style").addEventListener("change",()=>{if(current)renderChartStyle(current.chart);});
 $("chart-zoom").addEventListener("click",()=>{
  const zoom=$("chart-zoom").getAttribute("aria-pressed")!=="true";
@@ -539,7 +552,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
+ current=null;$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
