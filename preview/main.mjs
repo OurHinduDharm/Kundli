@@ -34,6 +34,8 @@ import dut1Bytes from "../.provider/data/observed-dut1.bin";
 import dut1Manifest from "../.provider/data/observed-dut1.json";
 import earlyBytes from "../.provider/data/early-dut1.bin";
 import earlyManifest from "../.provider/data/early-time.json";
+import {permitPublicWidget} from "./public-host-guard.mjs";
+if(!permitPublicWidget(window,document,"main","https://ourhindudharm.blogspot.com/p/janam-kundli.html"))throw new Error("Unauthorized Kundli host");
 const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest,earlyBytes,earlyManifest);
 const core=createSphutaCore(astronomy,{getAyanamsa,getRahuPosition});
 const calculate=createChartEngine({astronomy,core});
