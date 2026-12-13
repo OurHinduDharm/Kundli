@@ -139,12 +139,22 @@ function renderExtraChart(){
 }
 $("extra-chart-kind").addEventListener("change",()=>{$("extra-chart-status").textContent="";renderExtraChart();});
 $("chart-style").addEventListener("change",()=>{if(current)renderChartStyle(current.chart);});
+function syncChartZoomHint(){
+ const zoom=$("chart-zoom").getAttribute("aria-pressed")==="true";
+ const overflow=zoom&&[...$("results").querySelectorAll(".chart-viewport")].some(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);
+ $("chart-zoom-note").hidden=!overflow;
+}
+if(typeof ResizeObserver==="function"){
+ const zoomObserver=new ResizeObserver(syncChartZoomHint);
+ zoomObserver.observe($("results"));
+}
+window.addEventListener("resize",syncChartZoomHint);
 $("chart-zoom").addEventListener("click",()=>{
  const zoom=$("chart-zoom").getAttribute("aria-pressed")!=="true";
  $("results").classList.toggle("large-charts",zoom);
  $("chart-zoom").setAttribute("aria-pressed",String(zoom));
  $("chart-zoom").textContent=zoom?"सामान्य आकार":"बड़ा चित्र देखें";
- $("chart-zoom-note").hidden=!zoom;
+ syncChartZoomHint();
 });
 
 function render(chart){
@@ -640,13 +650,25 @@ for(const id of ["date","clock-hour","clock-minute","clock-second","clock-period
 }
 updateClockFields();
 window.addEventListener("pageshow",updateClockFields);
+// Only known result section hashes are deferred. Never calculate a default
+// chart or expose birth data just because a section link was opened.
+function requestedResultSection(){
+ const id=location.hash.slice(1);
+ return [...document.querySelectorAll(".kundli-jump a")].some(a=>a.getAttribute("href")==="#"+id)?$(id):null;
+}
+let pendingResultSection=requestedResultSection();
+window.addEventListener("hashchange",()=>{if($("results").hidden)pendingResultSection=requestedResultSection();});
+function scrollToResultSection(target){
+ if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"});}
+}
 $("example").addEventListener("click",()=>{
  const values={"clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
  $("clock-next-day").checked=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+ const requested=pendingResultSection;
  $("birth-form").requestSubmit();
- if(!$("results").hidden){$("result-top").focus({preventScroll:true});$("result-top").scrollIntoView({block:"start"});}
+ if(!$("results").hidden&&!requested)scrollToResultSection($("result-top"));
 });
 $("clear-birth").addEventListener("click",()=>{
  $("birth-form").reset();$("advanced-birth").open=false;updateClockFields();
@@ -681,6 +703,7 @@ $("birth-form").addEventListener("submit",e=>{
   render(chart);
   $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश (लाहिड़ी/चित्रापक्ष): "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime+" "+entry.period:"");$("status").textContent="परीक्षण गणना पूर्ण।";
+  if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
 

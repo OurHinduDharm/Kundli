@@ -314,6 +314,7 @@ try{
  assert.ok(await page.locator("#grahas").evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=16);
  await page.locator("#chart-zoom").click();
  assert.equal(await page.locator("#chart-zoom").getAttribute("aria-pressed"),"false");
+ assert.equal(await page.locator("#chart-zoom-note").isVisible(),false);
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),0);
  const beforeClassical=await page.locator("#grahas").innerHTML();
  assert.equal(await page.locator("#classical-yogas-output").textContent(),"");
@@ -411,6 +412,10 @@ try{
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  assert.equal(await page.locator(".kundli-jump a").count(),12);
+ assert.ok(await page.locator(".kundli-jump").evaluate(nav=>{
+  const targets=[...nav.querySelectorAll("a")].map(a=>document.getElementById(a.getAttribute("href").slice(1)));
+  return targets.every(Boolean)&&targets.slice(1).every((target,i)=>Boolean(targets[i].compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING));
+ }),"jump links match actual vertical section order");
  assert.equal(await page.locator(".kundli-back-top").isVisible(),true);
  // Public preview must not contain the development report export.
  assert.equal(await page.locator("#export-report-data, #report-data-status").count(),0);
@@ -536,6 +541,29 @@ try{
  assert.deepEqual(errors,[]);
  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
  console.log("Mobile preview: real provider, both charts, node switch, error clearing, DST fold, no HTTP requests/storage");
+
+ // Opening a result anchor must not invent birth data or calculate until requested.
+ const deep=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ await deep.goto(pathToFileURL(path.resolve("preview/index.html")).href+"#sensitivity-heading");
+ assert.equal(await deep.locator("#results").isVisible(),false);
+ assert.equal(await deep.locator("#date").inputValue(),"");
+ await deep.locator("#example").click();
+ await deep.locator("#results").waitFor({state:"visible"});
+ await deep.waitForFunction(()=>{const r=document.getElementById("sensitivity-heading").getBoundingClientRect();return r.top>=-2&&r.top<innerHeight/2;});
+ await deep.close();
+ // Separate desktop context keeps existing mobile SVG geometry snapshots intact.
+ const wide=await browser.newPage({viewport:{width:1100,height:800}});
+ await wide.goto(pathToFileURL(path.resolve("preview/index.html")).href);
+ await wide.locator("#example").click();
+ await wide.locator("#results").waitFor({state:"visible"});
+ await wide.locator("#chart-zoom").click();
+ assert.equal(await wide.locator("#d1").evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+ assert.equal(await wide.locator("#chart-zoom-note").isVisible(),false);
+ await wide.setViewportSize({width:360,height:800});
+ await wide.locator("#chart-zoom-note").waitFor({state:"visible"});
+ await wide.setViewportSize({width:1100,height:800});
+ await wide.locator("#chart-zoom-note").waitFor({state:"hidden"});
+ await wide.close();
 
  // Simulate the exact cross-origin Blogger/Pages pair without external traffic.
  const embed=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
