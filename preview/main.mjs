@@ -550,6 +550,13 @@ $("dasha-run").addEventListener("click",()=>{
   }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
   out.append(activeCard);
   if(balance){const d=el("details");d.append(el("summary","जन्म नक्षत्र का भयात–भभोग"),el("p","भुक्त अवधि: "+(balance.elapsedSeconds/3600).toFixed(3)+" घंटे • पूर्ण अवधि: "+(balance.durationSeconds/3600).toFixed(3)+" घंटे"));out.append(d);}
+  const complete=el("details");complete.id="mahadasha-overview";
+  complete.append(el("summary","सम्पूर्ण महादशा सारणी · जन्म से 120 दशा-वर्ष"),el("p","पहली महादशा में जन्म के बाद की शेष अवधि और अंतिम महादशा में इस सारणी की सीमा तक की अवधि दिखाई गई है।"));
+  const overviewRows=r.periods.map((p,i)=>row([lordLabels[p.lord],fmt(p.startMs),fmt(p.endMs),
+   active?.mahadasha===p?"वर्तमान":p.startMs>+asOf?"आगामी":"गत",
+   [p.startMs>p.fullStartMs?"जन्मकालीन शेष":null,p.endMs<p.fullEndMs?"सीमा तक":null].filter(Boolean).join(" · ")||"पूर्ण"]));
+  complete.append(makeTable(["महादशा","आरम्भ","समाप्ति","स्थिति","अवधि"],overviewRows),el("p","चुनी गई दशा-वर्ष अवधि: "+r.yearDays+" दिन। यह गणितीय दशा-चक्र है, आयु का निर्धारण नहीं।"));
+  out.append(complete);
   const freePeriods=freeDashaPeriods(r,asOf);
   if(freePeriods.length)out.append(el("h4","वर्तमान एवं आगामी 365 दिनों की दशाएँ"));
   for(const p of freePeriods){
