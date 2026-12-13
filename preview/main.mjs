@@ -201,9 +201,9 @@ document.fonts?.addEventListener("loadingdone",()=>{
  renderChartStyle(current.chart);
 });
 // Printing stays in the current document, including the Blogger iframe.
-$("print-kundli").addEventListener("click",async()=>{
- if(!current||$("results").hidden)return;
- if(document.fonts)await document.fonts.ready;
+// Keep the print call synchronous with the user gesture in sandboxed/mobile browsers.
+// The bundled font is loaded by the page; the browser also waits for document loading.
+$("print-kundli").addEventListener("click",()=>{
  if(current&&!$("results").hidden)window.print();
 });
 function inPreviewRange(utc){
