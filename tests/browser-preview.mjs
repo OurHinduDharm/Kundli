@@ -609,11 +609,13 @@ try{
  await frame.locator("#results").waitFor({state:"visible"}).catch(async e=>{throw Error(e.message+"; status: "+await frame.locator("#status").textContent());});
  assert.equal(await frame.locator("#print-kundli").isVisible(),true);
  assert.equal(await frame.locator("#print-embed-note").count(),0);
+ // Wait for adaptive iframe height and font layout before tapping a moving button.
+ await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
  const child=embed.frames().find(f=>f.url().startsWith("https://ourhindudharm.github.io/Kundli/"));
  assert.ok(child);
- await child.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
+ await child.evaluate(async()=>{await document.fonts.ready;window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
  await frame.locator("#print-kundli").click();
- await child.waitForFunction(()=>window.__printCalls===1);
+ assert.equal(await child.evaluate(()=>window.__printCalls),1,"The in-frame print button invokes the frame print function");
  assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  assert.equal(embed.context().pages().length,1);
  assert.equal(await embed.locator("#ohd-kundli-embed a[target=_blank]").count(),0);
