@@ -352,6 +352,15 @@ try{
  assert.equal(await page.locator("#d1").innerHTML(),originalD1);
  assert.equal(await page.locator("#grahas").innerHTML(),originalGrahas);
  assert.match(await page.locator("#bhava-status").textContent(),/श्रीपति/);
+ const originalBhava=await snapshot("bhava-chart"),placementTable=await page.locator("#bhava-placements").innerHTML();
+ await page.locator("#chart-style").selectOption("south");
+ assert.equal(await page.locator("#bhava-chart [data-cell]").count(),12);
+ assert.equal(await page.locator("#bhava-chart [data-rashi]").count(),0);
+ assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
+ assert.equal(await page.locator("#bhava-placements").innerHTML(),placementTable);
+ await page.locator("#chart-style").selectOption("north");
+ assert.equal(await page.locator("#bhava-chart [data-cell]").count(),0);
+ assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"bhava mobile overflow");
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();

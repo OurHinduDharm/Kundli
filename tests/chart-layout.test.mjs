@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {chartHouses,HOUSE_CENTERS,southChartSigns,SOUTH_SIGN_CELLS} from "../src/chart-layout.mjs";
+import {chartHouses,HOUSE_CENTERS,southChartSigns,SOUTH_SIGN_CELLS,southBhavaHouses} from "../src/chart-layout.mjs";
 const chart={lagna:{rashi:12,navamshaRashi:5},graha:[{id:"Sun",name:"सूर्य",rashi:1,navamshaRashi:5},{id:"Moon",name:"चन्द्र",rashi:12,navamshaRashi:4}]};
 test("D1 fixed houses rotate signs from lagna and wrap",()=>{
  const h=chartHouses(chart);
@@ -31,4 +31,15 @@ test("South Indian fixed signs preserve every D1/D9 house and graha for every as
    const {cell,...rest}=h;assert.deepEqual(rest,north.find(n=>n.rashi===h.rashi));
   }
  }
+});
+
+test("southern Sripati layout preserves calculated houses for all ascendants",()=>{
+ const houses=Array.from({length:12},(_,i)=>({house:i+1,grahas:i===3?[{id:"Sun",short:"सू"}]:[]}));
+ for(let asc=1;asc<=12;asc++){
+  const mapped=southBhavaHouses(houses,asc);
+  assert.equal(new Set(mapped.map(h=>h.cell.join(","))).size,12);
+  for(const h of mapped){assert.deepEqual(h.cell,SOUTH_SIGN_CELLS[(asc+h.house-2)%12]);assert.deepEqual(h.grahas,houses[h.house-1].grahas);assert.equal("rashi" in h,false);}
+ }
+ assert.throws(()=>southBhavaHouses(houses,0));
+ assert.throws(()=>southBhavaHouses([...houses.slice(0,11),houses[0]],1));
 });
