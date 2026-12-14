@@ -202,10 +202,12 @@ document.fonts?.addEventListener("loadingdone",()=>{
  if(!current||$("results").hidden)return;
  renderChartStyle(current.chart);
 });
-const embedded=window.parent!==window;
-$("print-kundli").hidden=embedded;
-$("print-embed-note").hidden=!embedded;
-$("print-kundli").addEventListener("click",()=>{if(current&&!$("results").hidden&&!embedded)window.print();});
+// Printing stays in the current document, including the Blogger iframe.
+// Keep the print call synchronous with the user gesture in sandboxed/mobile browsers.
+// The bundled font is loaded by the page; the browser also waits for document loading.
+$("print-kundli").addEventListener("click",()=>{
+ if(current&&!$("results").hidden)window.print();
+});
 function inPreviewRange(utc){
  return +utc>=Date.parse(timeProvider.firstUtc)&&+utc<Date.parse(timeProvider.endUtcExclusive);
 }
