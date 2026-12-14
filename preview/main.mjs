@@ -512,7 +512,8 @@ function selectedDashaTimeline(chart){
    const t=timeProvider.at(date);
    return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
   }}):null;
-  return buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
+  const timeline=buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
+  return {timeline,balance};
 
 }
 // Transit calculation is a single geocentric epoch, independent of birth
@@ -536,7 +537,7 @@ $("gochara-run").addEventListener("click",()=>{
   const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध विचार शेष";
   out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName,String(g.house),vedhaLabel(g)]))));
   try{
-   const active=activeDashaPeriods(selectedDashaTimeline(current.chart),utc);
+   const active=activeDashaPeriods(selectedDashaTimeline(current.chart).timeline,utc);
    if(active)out.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
   }catch{const n=el("p","दशा देखने के लिए नीचे दशा-पद्धति चुनें।");n.className="small";out.append(n);}
   const note=el("p","फलदीपिका २६.१–८; सप्तग्रह-वेध और दशा की अवधि अलग-अलग दर्शाई गई हैं।");note.className="small";out.append(note);
@@ -546,7 +547,8 @@ $("dasha-run").addEventListener("click",()=>{
  resetFeature("dasha");if(!current)return;
  if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
  try{
-  const r=selectedDashaTimeline(current.chart);
+  const {chart}=current;
+  const {timeline:r,balance}=selectedDashaTimeline(chart);
   const fmt=ms=>formatDashaTime(ms,current.zone);
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" वर्ष";
   const out=$("dasha-output");
