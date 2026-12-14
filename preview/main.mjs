@@ -504,10 +504,22 @@ $("sensitivity-run").addEventListener("click",()=>{
    : r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
  }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
 });
+function selectedDashaTimeline(chart){
+  if(!$("dasha-year").value)throw Error("दशा-वर्ष की अवधि चुनें।");
+  const utc=new Date(chart.utc),moonLongitude=chart.graha.find(g=>g.id==="Moon").longitude;
+  const balanceMethod=$("dasha-method").value;
+  const balance=balanceMethod==="nakshatra-time"?nakshatraTimeBalance({utc,sampleAt:date=>{
+   const t=timeProvider.at(date);
+   return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
+  }}):null;
+  return buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
+
+}
 // Transit calculation is a single geocentric epoch, independent of birth
 // observer and outside the historical birth engine's restricted time range.
 $("gochara-date").value=new Date(Date.now()+330*60000).toISOString().slice(0,10);
 $("gochara-date").addEventListener("change",()=>resetFeature("gochara"));
+for(const id of ["dasha-year","dasha-method"])$(id).addEventListener("change",()=>resetFeature("gochara"));
 $("gochara-run").addEventListener("click",()=>{
  resetFeature("gochara");if(!current)return;
  try{
@@ -521,22 +533,20 @@ $("gochara-run").addEventListener("click",()=>{
   $("gochara-status").textContent=date+" · दोपहर 12 बजे, भारतीय मानक समय";
   out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+r.moonHouse+"वाँ स्थान · तारा: "+r.tara.name));
   if(r.saturnPhase)out.append(el("p",r.saturnPhase));
-  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","मूल गोचर स्थिति"],r.rows.map(g=>row([g.name,g.rashiName,String(g.house),g.baseFavorable?"अनुकूल":"अन्य स्थान"]))));
-  const note=el("p","फलदीपिका २६.१–२ के अनुसार मूल राशिगत विचार। गोचर-वेध तथा दशा का संयुक्त फल अभी सम्मिलित नहीं है।");note.className="small";out.append(note);
+  const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध विचार शेष";
+  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName,String(g.house),vedhaLabel(g)]))));
+  try{
+   const active=activeDashaPeriods(selectedDashaTimeline(current.chart),utc);
+   if(active)out.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
+  }catch{const n=el("p","दशा देखने के लिए नीचे दशा-पद्धति चुनें।");n.className="small";out.append(n);}
+  const note=el("p","फलदीपिका २६.१–८; सप्तग्रह-वेध और दशा की अवधि अलग-अलग दर्शाई गई हैं।");note.className="small";out.append(note);
  }catch(e){$("gochara-status").textContent=e.message;}
 });
 $("dasha-run").addEventListener("click",()=>{
  resetFeature("dasha");if(!current)return;
  if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
  try{
-  const {chart}=current;
-  const utc=new Date(chart.utc),moonLongitude=chart.graha.find(g=>g.id==="Moon").longitude;
-  const balanceMethod=$("dasha-method").value;
-  const balance=balanceMethod==="nakshatra-time"?nakshatraTimeBalance({utc,sampleAt:date=>{
-   const t=timeProvider.at(date);
-   return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
-  }}):null;
-  const r=buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
+  const r=selectedDashaTimeline(current.chart);
   const fmt=ms=>formatDashaTime(ms,current.zone);
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" वर्ष";
   const out=$("dasha-output");
