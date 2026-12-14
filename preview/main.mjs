@@ -19,7 +19,8 @@ import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
-import {RASHI} from "../src/kundli.mjs";
+import {RASHI,buildKundli} from "../src/kundli.mjs";
+import {analyzeDailyGochara} from "../src/daily-gochara.mjs";
 import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms} from "./display.mjs";
 import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
@@ -503,6 +504,27 @@ $("sensitivity-run").addEventListener("click",()=>{
    : r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
  }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
 });
+// Transit calculation is a single geocentric epoch, independent of birth
+// observer and outside the historical birth engine's restricted time range.
+$("gochara-date").value=new Date(Date.now()+330*60000).toISOString().slice(0,10);
+$("gochara-date").addEventListener("change",()=>resetFeature("gochara"));
+$("gochara-run").addEventListener("click",()=>{
+ resetFeature("gochara");if(!current)return;
+ try{
+  const date=$("gochara-date").value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<"2026-01-01"||date>"2040-12-31")throw Error("2026–2040 की तिथि चुनें।");
+  const utc=new Date(date+"T12:00:00+05:30");
+  if(utc<new Date(current.chart.utc))throw Error("जन्म के बाद की तिथि चुनें।");
+  const ttMinusUtcSeconds=inPreviewRange(utc)?timeProvider.at(utc).ttMinusUtcSeconds:69.184;
+  const sky=buildKundli({core,utc,ttMinusUtcSeconds,nodeModel:current.chart.nodeModel});
+  const r=analyzeDailyGochara(current.chart,sky),out=$("gochara-output");
+  $("gochara-status").textContent=date+" · दोपहर 12 बजे, भारतीय मानक समय";
+  out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+r.moonHouse+"वाँ स्थान · तारा: "+r.tara.name));
+  if(r.saturnPhase)out.append(el("p",r.saturnPhase));
+  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","मूल गोचर स्थिति"],r.rows.map(g=>row([g.name,g.rashiName,String(g.house),g.baseFavorable?"अनुकूल":"अन्य स्थान"]))));
+  const note=el("p","फलदीपिका २६.१–२ के अनुसार मूल राशिगत विचार। गोचर-वेध तथा दशा का संयुक्त फल अभी सम्मिलित नहीं है।");note.className="small";out.append(note);
+ }catch(e){$("gochara-status").textContent=e.message;}
+});
 $("dasha-run").addEventListener("click",()=>{
  resetFeature("dasha");if(!current)return;
  if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
@@ -594,7 +616,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
+ current=null;resetFeature("gochara");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
