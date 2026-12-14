@@ -1,0 +1,7 @@
+# Personal daily gochara — first research/review stage
+
+Source: Phaladipika 26.1–2 (original Sanskrit and translation, https://www.siva.sh/phaladeepika/26). Natal Moon sign is the reference. The basic favorable signs for all nine grahas follow verse 2; Rahu and Ketu follow Sun. This is not a completed gochara prediction. No percentage, synthesized score, event prediction, or assumed dasha outcome.
+
+Verses 3–8 prescribe vedha, including Sun–Saturn and Moon–Mercury exceptions. Comparison of Sanskrit and printed English translation shows a potential inconsistency in Mercury/Venus ordering; do not publish a vedha table before resolving it against a reliable edition. Tara is the inclusive 27-star count reduced to nine groups. Saturn phases are conventional sign-distance labels, not severity judgments. Primary source verification for Tara and Saturn terminology remains a release requirement.
+
+UI uses a single geocentric epoch, 12:00 IST, clearly labelled, on demand. Date range 2026–2040. Existing observed time provider used where covered, otherwise held TT−UTC 69.184 s as a planning convention; not a forecast of future leap seconds. Same node model as natal chart. No birth data sent or stored by this feature. Current birth chart and other modules unchanged. Future stages: verified vedha, dasha lookup using existing explicit convention, independent transit parity and browser testing. Avoid generic emotional/financial predictions.
