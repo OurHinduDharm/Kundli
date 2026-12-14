@@ -480,6 +480,22 @@ try{
  assert.doesNotMatch(await worship.textContent(),/भगवान् बुद्ध/);
  assert.match(await worship.textContent(),/विशेष दशा-शान्ति का विधान नहीं/);
  const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
+ // The optional daily transit uses exactly the selected Vimshottari convention
+ // at the same instant as the existing current-period card (12:00 IST).
+ await page.locator("#gochara-date").fill("2026-12-12");
+ await page.locator("#gochara-run").click();
+ const gochara=page.locator("#gochara-output");
+ assert.equal(await gochara.locator("tbody tr").count(),9);
+ assert.match(await gochara.innerText(),/जन्मराशि:.*गोचर चन्द्र:.*तारा:/);
+ assert.ok((await gochara.innerText()).includes("चयनित दिन की दशा: "+currentLords[0]+" — "+currentLords[1]));
+ await page.locator("#gochara-date").fill("2027-01-01");
+ await page.locator("#gochara-date").dispatchEvent("change");
+ assert.equal(await gochara.locator("tbody tr").count(),0);
+ await page.locator("#gochara-run").click();
+ assert.equal(await gochara.locator("tbody tr").count(),9);
+ assert.match(await page.locator("#gochara-status").textContent(),/2027-01-01/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"gochara mobile overflow");
+
  for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
 
  assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2} से \d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2}/.test(v)));
@@ -631,6 +647,7 @@ try{
  assert.ok(child);
  await child.evaluate(async()=>{await document.fonts.ready;window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
  await frame.locator("#print-kundli").click();
+ await child.waitForFunction(()=>window.__printCalls===1);
  assert.equal(await child.evaluate(()=>window.__printCalls),1,"The in-frame print button invokes the frame print function");
  assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  assert.equal(embed.context().pages().length,1);
