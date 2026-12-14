@@ -5,6 +5,16 @@ export const FAVORABLE=Object.freeze(Object.fromEntries(Object.entries({
  Sun:[3,6,10,11],Moon:[1,3,6,7,10,11],Mars:[3,6,11],Mercury:[2,4,6,8,10,11],
  Jupiter:[2,5,7,9,11],Venus:[1,2,3,4,5,8,9,11,12],Saturn:[3,6,11],Rahu:[3,6,10,11],Ketu:[3,6,10,11]
 }).map(([k,v])=>[k,Object.freeze(v)])));
+// Phaladipika 26.3–8, V. Subrahmanya Sastri edition, printed pp. 321–323
+// (digital pages 321–323). Retain this text's actual pairs, not a blended
+// popular vedha table. For shadow planets, verse 2 only specifies base signs.
+export const VEDHA=Object.freeze(Object.fromEntries(Object.entries({
+ Sun:{11:5,3:9,10:4,6:12},Moon:{7:2,1:5,6:12,11:8,10:4,3:9},
+ Mars:{3:12,11:5,6:9},Saturn:{3:12,11:5,6:9},
+ Mercury:{2:5,4:3,6:9,8:1,10:8,11:12},Jupiter:{2:12,11:8,9:10,5:4,7:3},
+ Venus:{1:8,2:7,3:1,4:10,5:9,8:5,9:11,12:6,11:3}
+}).map(([id,pairs])=>[id,Object.freeze(pairs)])));
+const EXCEPT=Object.freeze({Sun:"Saturn",Saturn:"Sun",Moon:"Mercury",Mercury:"Moon"});
 const IDS=Object.keys(FAVORABLE);
 const idOf=id=>String(id).replace(/^(Mean|True)(?=Rahu$|Ketu$)/,"");
 function checked(chart){
@@ -28,9 +38,17 @@ export function analyzeDailyGochara(natal,transit){
   const g=sky.get(id),house=wholeSignHouse(g.rashi,moon.rashi);
   return {id,name:g.name,rashi:g.rashi,rashiName:RASHI[g.rashi-1],house,baseFavorable:FAVORABLE[id].includes(house)};
  });
+ for(const r of rows){
+  const target=VEDHA[r.id]?.[r.house];
+  const blockers=target===undefined?[]:rows.filter(g=>g.house===target&&g.id!==r.id&&g.id!==EXCEPT[r.id]);
+  const visible=blockers.filter(g=>g.id!=="Rahu"&&g.id!=="Ketu");
+  const nodes=blockers.filter(g=>g.id==="Rahu"||g.id==="Ketu");
+  r.vedha={targetHouse:target??null,blockers:visible.map(g=>g.id),nodeCandidates:nodes.map(g=>g.id),
+   status:!r.baseFavorable?"not-applicable":target===undefined?"unreviewed":visible.length?"obstructed":nodes.length?"node-scope-unresolved":"clear"};
+ }
  const saturn=rows.find(r=>r.id==="Saturn");
  return {birthRashi:moon.rashi,birthNakshatra:moon.nakshatra,moonHouse:rows.find(r=>r.id==="Moon").house,
   tara:{count:taraCount,index:taraIndex+1,name:tara},rows,
   saturnPhase:({12:"साढ़ेसाती — प्रथम चरण",1:"साढ़ेसाती — मध्य चरण",2:"साढ़ेसाती — अन्तिम चरण",4:"चतुर्थ शनि (ढैया)",8:"अष्टम शनि (ढैया)"})[saturn.house]??null,
-  source:"फलदीपिका 26.1–2",scope:"base-sign-transit-only",vedhaEvaluated:false};
+  source:"फलदीपिका 26.1–8",scope:"seven-visible-graha-vedha; node scope unresolved",vedhaEvaluated:true};
 }
