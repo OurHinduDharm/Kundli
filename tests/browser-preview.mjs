@@ -441,6 +441,13 @@ try{
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  await page.locator("#sensitivity-run").click();
  assert.match(await page.locator("#sensitivity-status").textContent(),/31 जन्मक्षण/);
+ assert.equal(await page.locator("#sensitivity-output > details").getAttribute("open"),null);
+ await page.locator("#sensitivity-radius").selectOption("30");
+ await page.locator("#sensitivity-run").click();
+ assert.match(await page.locator("#sensitivity-status").textContent(),/61 जन्मक्षण/);
+ assert.match(await page.locator("#sensitivity-output").textContent(),/यदि जन्म|जाँचे गए समयों पर परिवर्तन नहीं मिला/);
+ assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
+
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  assert.equal(await page.locator(".kundli-jump a").count(),12);
