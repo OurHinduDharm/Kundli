@@ -19,7 +19,8 @@ import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
-import {RASHI,buildKundli} from "../src/kundli.mjs";
+import {RASHI} from "../src/kundli.mjs";
+import {gocharaEpoch,buildGocharaSnapshot} from "../src/gochara-epoch.mjs";
 import {analyzeDailyGochara} from "../src/daily-gochara.mjs";
 import {ashtakavargaTransit} from "../src/ashtakavarga-transit.mjs";
 import {calculateAshtakavarga,PLANETS as ASHTAKA_PLANETS} from "../src/ashtakavarga.mjs";
@@ -557,11 +558,9 @@ $("gochara-run").addEventListener("click",()=>{
  resetFeature("gochara");if(!current)return;
  try{
   const date=$("gochara-date").value;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<"2026-01-01"||date>"2040-12-31")throw Error("2026–2040 की तिथि चुनें।");
-  const utc=new Date(date+"T12:00:00+05:30");
-  if(utc<new Date(current.chart.utc))throw Error("जन्म के बाद की तिथि चुनें।");
-  const ttMinusUtcSeconds=inPreviewRange(utc)?timeProvider.at(utc).ttMinusUtcSeconds:69.184;
-  const sky=buildKundli({core,utc,ttMinusUtcSeconds,nodeModel:current.chart.nodeModel});
+  const epoch=gocharaEpoch(date);
+  if(epoch.utc<new Date(current.chart.utc))throw Error("जन्म के बाद की तिथि चुनें।");
+  const {chart:sky,utc,planned}=buildGocharaSnapshot({core,date,nodeModel:current.chart.nodeModel});
   const r=analyzeDailyGochara(current.chart,sky),out=$("gochara-output");
   const natalAV=calculateAshtakavarga(current.chart);
   const avRows=r.rows.map(g=>{
@@ -572,6 +571,7 @@ $("gochara-run").addEventListener("click",()=>{
    return {g,t,sav:t.sav};
   });
   $("gochara-status").textContent=date+" · दोपहर 12 बजे, भारतीय मानक समय";
+  if(planned){const n=el("p","भविष्य की गणना में वर्तमान TT–UTC अन्तर मानकर स्फुट निकाले गए हैं।");n.className="small";out.append(n);}
   out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+r.moonHouse+"वाँ स्थान · तारा: "+r.tara.name));
   if(r.saturnPhase)out.append(el("p",r.saturnPhase));
   const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध विचार शेष";
