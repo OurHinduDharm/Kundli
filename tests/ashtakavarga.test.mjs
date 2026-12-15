@@ -59,3 +59,11 @@ test("nodes do not contribute and incomplete or invalid natal charts fail closed
  assert.throws(()=>calculateAshtakavarga({...c,graha:c.graha.filter(g=>g.id!=="Moon")}));
  assert.throws(()=>calculateAshtakavarga({...c,graha:[...c.graha,c.graha[0]]}));
 });
+
+// Aiyar's worked Mars example, independently reported in the Mokshology chapter.
+test("published Mars example: Capricorn five, Scorpio one",()=>{
+ const r=calculateAshtakavarga(birth([1,2,10,2,4,12,7,12]));
+ assert.equal(r.bav.Mars.points[9],5);
+ assert.equal(r.bav.Mars.points[7],1);
+ assert.equal(r.bav.Mars.total,39);
+});
