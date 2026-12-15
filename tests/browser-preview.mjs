@@ -387,7 +387,8 @@ try{
  assert.match(await page.locator("#graha-classical-output details").textContent(),/बृहज्जातक/);
  assert.equal(await page.locator("#grahas").innerHTML(),beforeClassical);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"graha analysis mobile overflow");
- await page.locator("#birth-panchang-run").click();
+ assert.equal(await page.locator("#birth-panchang-run").isVisible(),false);
+ assert.equal(await page.locator("#birth-panchang-output dd").count(),5,"birth Panchang is available without another click");
  assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म तिथि","नक्षत्र","योग","करण"]);
  assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[2],(await page.locator("#birth-identity dd").allTextContents())[2]);
  assert.ok(!(await page.locator("#birth-panchang-output dd").first().textContent()).includes("उपलब्ध नहीं"));
@@ -443,6 +444,8 @@ try{
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  assert.equal(await page.locator(".kundli-jump a").count(),12);
+ assert.deepEqual(await page.locator(".kundli-jump a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["#result-top","#birth-panchang-heading","#graha-heading","#extra-chart-heading","#bhava-heading","#graha-classical-heading","#classical-yogas-heading","#dosha-heading","#bhava-context-heading","#dasha-heading","#devotion-heading","#sensitivity-heading"]);
+ assert.ok(await page.locator("#birth-panchang-heading").evaluate(e=>Boolean(document.getElementById("lagna-degree").compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(e.compareDocumentPosition(document.getElementById("d1"))&Node.DOCUMENT_POSITION_FOLLOWING)),"birth Panchang follows birth details and precedes chart");
  assert.ok(await page.locator(".kundli-jump").evaluate(nav=>{
   const targets=[...nav.querySelectorAll("a")].map(a=>document.getElementById(a.getAttribute("href").slice(1)));
   return targets.every(Boolean)&&targets.slice(1).every((target,i)=>Boolean(targets[i].compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING));
