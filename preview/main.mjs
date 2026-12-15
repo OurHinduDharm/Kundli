@@ -430,8 +430,8 @@ $("graha-classical-run").addEventListener("click",()=>{
   $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रह विचार।";
  }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह विचार उपलब्ध नहीं: "+e.message;}
 });
-$("birth-panchang-run").addEventListener("click",()=>{
- resetFeature("birth-panchang");if(!current)return;
+function renderBirthPanchang(){
+ resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;if(!current)return;
  try{
   const {chart,observer,zone}=current,utc=new Date(chart.utc),t=timeProvider.at(utc);
   const p=birthLunarLimbs(core.at(utc,t.ttMinusUtcSeconds));
@@ -451,8 +451,9 @@ $("birth-panchang-run").addEventListener("click",()=>{
    const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · मानक क्षितिज, समुद्र-तल संदर्भ एवं Astronomy Engine का समय मॉडल। वास्तविक स्थानीय क्षितिज का स्वतंत्र सत्यापन शेष है।"));out.append(d);
   }
   $("birth-panchang-status").textContent="जन्मक्षण के पंचांग अंग; वार पूर्ववर्ती सूर्योदय पर आधारित परीक्षण गणना।";
- }catch(e){resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;}
-});
+ }catch(e){resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;$("birth-panchang-run").hidden=false;}
+}
+$("birth-panchang-run").addEventListener("click",renderBirthPanchang);
 $("bhava-run").addEventListener("click",()=>{
  resetFeature("bhava");if(!current)return;
  try{
@@ -594,7 +595,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
+ current=null;$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
@@ -733,6 +734,7 @@ $("birth-form").addEventListener("submit",e=>{
   const chart=computePreview(utc,observer,nodeModel,true);
   current={chart,observer,nodeModel,zone:input.timeZone};
   render(chart);
+  renderBirthPanchang();
   $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश (लाहिड़ी/चित्रापक्ष): "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+entry.enteredDate+" · "+entry.enteredTime+" "+entry.period:"");$("status").textContent="परीक्षण गणना पूर्ण।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
