@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {analyzeBirthSensitivity} from "../src/birth-sensitivity.mjs";
+import {analyzeBirthSensitivity,summarizeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 const utc=new Date("2000-01-01T00:00:00Z");
 const calc=date=>({utc:date.toISOString(),lagna:{rashi:1,navamshaRashi:+date>=+utc+120000?2:1},graha:[{id:"Moon",rashi:12,nakshatra:27,pada:4,navamshaRashi:12}]});
 test("samples include both boundaries and exact central instant",()=>{
@@ -33,4 +33,17 @@ test("bounds prevent invalid or excessive sampling",()=>{
  for(const x of [{radiusMinutes:0},{radiusMinutes:121},{stepMinutes:0},{stepMinutes:11},{radiusMinutes:1.5}])
   assert.throws(()=>analyzeBirthSensitivity({utc,calculateChart:calc,...x}));
  assert.equal(analyzeBirthSensitivity({utc,radiusMinutes:120,calculateChart:calc}).sampleCount,241);
+});
+
+test("plain-language summary uses nearest changed sample separately on each side of birth",()=>{
+ const r=analyzeBirthSensitivity({utc,radiusMinutes:30,calculateChart:date=>({...calc(date),lagna:{rashi:+date<=+utc-180000?12:1,navamshaRashi:+date>=+utc+120000?2:1}})});
+ assert.equal(r.sampleCount,61);
+ const summary=summarizeBirthSensitivity(r);
+ assert.deepEqual(summary.find(f=>f.key==="lagnaRashi"),{key:"lagnaRashi",baseline:1,earlier:{minutes:3,value:12},later:null,complete:true});
+ assert.deepEqual(summary.find(f=>f.key==="lagnaNavamsha"),{key:"lagnaNavamsha",baseline:1,earlier:null,later:{minutes:2,value:2},complete:true});
+ assert.deepEqual(summary.find(f=>f.key==="moonRashi"),{key:"moonRashi",baseline:12,earlier:null,later:null,complete:true});
+});
+test("partial coverage cannot be presented as unchanged",()=>{
+ const r=analyzeBirthSensitivity({utc,calculateChart:date=>+date>+utc?{utc:date.toISOString()}:calc(date)});
+ assert.ok(summarizeBirthSensitivity(r).every(f=>!f.complete));
 });
