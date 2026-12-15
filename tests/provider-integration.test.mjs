@@ -60,17 +60,18 @@ test("birth month matches independent Swiss Ephemeris and published Panchang exa
  // Swiss Ephemeris 2.10.03, Moshier ephemeris, Lahiri sidereal mode.
  // Modern labels cross-checked with Drik Panchang 2023 and 2026.
  const fixtures=[
- ["1900-01-01","पौष"],["1963-10-25","अधिक कार्तिक"],["1963-11-20",null],["1963-12-05",null],
- ["1982-09-25","अधिक आश्विन"],["1983-01-20",null],["1983-02-05",null],["1983-02-20","अधिक फाल्गुन"],
+ ["1900-01-01","पौष"],["1963-10-25","अधिक कार्तिक"],["1963-11-20","मार्गशीर्ष",2],["1963-11-23","कार्तिक",1],["1963-12-01","कार्तिक",1],["1963-12-05","मार्गशीर्ष",2],
+ ["1982-09-25","अधिक आश्विन"],["1983-01-20","माघ",2],["1983-01-27","पौष",1],["1983-01-29","पौष",1],["1983-02-05","माघ",2],["1983-02-20","अधिक फाल्गुन"],
  ["2023-07-13","श्रावण"],["2023-07-29","अधिक श्रावण"],["2023-08-12","अधिक श्रावण"],["2023-08-19","श्रावण"],
  ["2026-01-01","पौष"],["2026-05-10","ज्येष्ठ"],["2026-05-27","अधिक ज्येष्ठ"],["2026-06-11","अधिक ज्येष्ठ"],
  ["2026-06-25","ज्येष्ठ"],["2026-07-05","आषाढ़"]];
- for(const [date,expected] of fixtures){
+ for(const [date,expected,half] of fixtures){
   const epochMs=Date.parse(date+"T06:30:00Z");
   // Approximate historical TT for the fixture only; no case near an ingress.
   const offset=date<"1910"?0:date<"1972"?35:date<"2000"?53:69.184;
   const r=birthLunarMonth({epochMs,at:ms=>core.at(new Date(ms),offset)});
-  if(expected===null){assert.equal(r.available,false,date);assert.match(r.reason,/kshaya/,date);}
-  else{assert.equal(r.available,true,date);assert.equal(r.purnimanta,expected,date);}
+  assert.equal(r.available,true,date);
+  if(half){assert.equal(r.kshaya,true,date);assert.equal(r.birthMonth,expected,date);assert.equal(r.half,half,date);}
+  else assert.equal(r.purnimanta,expected,date);
  }
 });

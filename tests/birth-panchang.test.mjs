@@ -50,6 +50,14 @@ test("lunar month: normal, purnimanta Krishna, adhika and boundary behavior",()=
  // Krishna preceding the intercalary month belongs to the regular month.
  const pre=d=>d<0?35+d:adhik(d);
  assert.deepEqual(run(-10,pre),{available:true,amanta:"वैशाख",purnimanta:"ज्येष्ठ"});
- assert.equal(run(5,d=>5+2*d).available,false);
+ const double=d=>5+2*d;
+ for(const [day,month,half] of [[5.25,"वैशाख",1],[5.75,"ज्येष्ठ",2],[20.25,"वैशाख",1],[20.75,"ज्येष्ठ",2]]){
+  assert.deepEqual(run(day,double),{available:true,amanta:"वैशाख–ज्येष्ठ",purnimanta:null,birthMonth:month,kshaya:true,half});
+ }
+ // The two definitions of tithi half differ with non-uniform lunar motion.
+ const nonlinear=day=>{const n=Math.floor(day),x=day-n;return 12*(n+x*x);};
+ const uncertain=birthLunarMonth({epochMs:5.6*D,at:ms=>({angle:k=>k==="Tithi"?mod(nonlinear(ms/D)):mod(double(ms/D))})});
+ assert.equal(uncertain.half,null);assert.equal(uncertain.birthMonth,"वैशाख–ज्येष्ठ");
+
  assert.equal(run(5,d=>30+d).available,false);
 });

@@ -451,7 +451,7 @@ function renderBirthPanchang(){
   // A fixed birth TT offset gives a continuous TT search coordinate; the
   // surrounding roots are never reported as UTC or civil event times.
   try{masa=birthLunarMonth({epochMs:+utc,at:ms=>core.at(new Date(ms),t.ttMinusUtcSeconds)});}catch{}
-  items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"],["जन्म मास",masa?.available?masa.purnimanta:"उपलब्ध नहीं"]);
+  items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"],["जन्म मास",masa?.available?(masa.kshaya?masa.birthMonth+" (क्षय मास)":masa.purnimanta):"उपलब्ध नहीं"]);
 
   const out=$("birth-panchang-output"),dl=el("dl");dl.className="birth-identity";
   for(const [k,v] of items){const div=el("div");div.append(el("dt",k),el("dd",v));dl.append(div);}
@@ -460,7 +460,8 @@ function renderBirthPanchang(){
    const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
    const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · मानक क्षितिज, समुद्र-तल संदर्भ एवं Astronomy Engine का समय मॉडल। वास्तविक स्थानीय क्षितिज का स्वतंत्र सत्यापन शेष है।"));out.append(d);
   }
-  $("birth-panchang-status").textContent="मास पूर्णिमान्त पद्धति से; वार पूर्ववर्ती सूर्योदय से।";
+  $("birth-panchang-status").textContent=masa?.kshaya?"क्षय मास में जन्ममास तिथि के अर्ध से; वार पूर्ववर्ती सूर्योदय से।":"मास पूर्णिमान्त पद्धति से; वार पूर्ववर्ती सूर्योदय से।";
+  if(masa?.kshaya&&masa.half===null)out.append(el("p","तिथि के अर्ध की सीमा के पास दोनों मास नाम दर्शाए गए हैं।"));
  }catch(e){resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;$("birth-panchang-run").hidden=false;}
 }
 $("birth-panchang-run").addEventListener("click",renderBirthPanchang);
