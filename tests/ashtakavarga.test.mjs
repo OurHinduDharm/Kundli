@@ -67,3 +67,11 @@ test("published Mars example: Capricorn five, Scorpio one",()=>{
  assert.equal(r.bav.Mars.points[7],1);
  assert.equal(r.bav.Mars.total,39);
 });
+
+test("Aiyar's published Mars worked example, Brihat Jataka IX.8 note (b), printed p.100",()=>{
+ // Published chart: Sun Aries; Moon and Mercury Taurus; Mars Capricorn;
+ // Jupiter Cancer; Venus and Lagna Pisces; Saturn Libra.
+ const chart=birth([1,2,10,2,4,12,7,12]);
+ const expected=[3,3,3,4,5,2,5,1,2,5,3,3];
+ assert.deepEqual(calculateAshtakavarga(chart).bav.Mars.points,expected);
+});
