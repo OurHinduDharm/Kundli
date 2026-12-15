@@ -668,9 +668,38 @@ try{
  await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
  const child=embed.frames().find(f=>f.url().startsWith("https://ourhindudharm.github.io/Kundli/"));
  assert.ok(child);
- await child.evaluate(async()=>{await document.fonts.ready;window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
- await frame.locator("#print-kundli").click();
- await child.waitForFunction(()=>window.__printCalls===1);
+ await child.evaluate(async()=>{
+  await document.fonts.ready;
+  window.__printCalls=0;window.__printClicks=0;
+  window.print=()=>{window.__printCalls++;};
+  document.getElementById("print-kundli").addEventListener("click",()=>window.__printClicks++);
+ });
+ // An expanding cross-origin frame has its own viewport as well as the
+ // outer mobile viewport. Bring the actual button into the outer viewport
+ // and wait for stable layout, then use a real touchscreen tap.
+ const printButton=frame.locator("#print-kundli");
+ await printButton.scrollIntoViewIfNeeded();
+ const frameBox=await embed.locator("#ohd-kundli-frame").boundingBox();
+ const buttonBox=await printButton.boundingBox();
+ assert.ok(frameBox&&buttonBox);
+ await embed.evaluate(y=>window.scrollTo({top:window.scrollY+y-innerHeight/2,behavior:"instant"}),buttonBox.y+buttonBox.height/2);
+ await embed.waitForFunction(()=>{
+  const f=document.getElementById("ohd-kundli-frame");
+  const now=[f.getBoundingClientRect().top,f.offsetHeight,window.scrollY].join(":");
+  if(window.__ohdLayoutSample===now)window.__ohdStableFrames=(window.__ohdStableFrames||0)+1;
+  else{window.__ohdLayoutSample=now;window.__ohdStableFrames=0;}
+  return window.__ohdStableFrames>=4;
+ });
+ const tapBox=await printButton.boundingBox();
+ assert.ok(tapBox);
+ const x=tapBox.x+tapBox.width/2,y=tapBox.y+tapBox.height/2;
+ assert.ok(await embed.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id==="ohd-kundli-frame",{x,y}),"print button center reaches the embedded frame");
+ await embed.touchscreen.tap(x,y);
+ await child.waitForFunction(()=>window.__printCalls===1,{},{timeout:10000}).catch(async e=>{
+  const state=await child.evaluate(()=>({clicks:window.__printClicks,calls:window.__printCalls,resultsHidden:document.getElementById("results").hidden}));
+  throw Error(e.message+"; actual iframe print tap state "+JSON.stringify(state));
+ });
+ assert.equal(await child.evaluate(()=>window.__printClicks),1,"one real iframe tap reaches print button");
  assert.equal(await child.evaluate(()=>window.__printCalls),1,"The in-frame print button invokes the frame print function");
  assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  assert.equal(embed.context().pages().length,1);
