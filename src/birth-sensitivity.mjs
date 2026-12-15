@@ -44,3 +44,22 @@ export function analyzeBirthSensitivity({utc,radiusMinutes=10,stepMinutes=1,calc
  return {method:"bounded-sampling",radiusMinutes,stepMinutes,sampleCount:samples.length,samples,features,
   limitation:"Samples cannot exclude intervening crossings; brackets are not exact transition times. This is not birth-time rectification."};
 }
+
+// Describe differences from the recorded birth instant, not from the
+// earliest sample. A nearest differing sample is not an exact crossing.
+export function summarizeBirthSensitivity(result){
+ const center=result.samples.find(s=>s.offsetMinutes===0);
+ if(!center)throw new RangeError("Central sample required");
+ return Object.keys(result.features).map(key=>{
+  const baseline=center.values[key];
+  const sides={earlier:null,later:null};
+  if(baseline!==null){
+   for(const [side,sign] of [["earlier",-1],["later",1]]){
+    const nearest=result.samples.filter(s=>Math.sign(s.offsetMinutes)===sign&&s.values[key]!==null&&s.values[key]!==baseline)
+      .sort((a,b)=>Math.abs(a.offsetMinutes)-Math.abs(b.offsetMinutes))[0];
+    if(nearest)sides[side]={minutes:Math.abs(nearest.offsetMinutes),value:nearest.values[key]};
+   }
+  }
+  return {key,baseline,...sides,complete:baseline!==null&&result.features[key].knownSamples===result.sampleCount};
+ });
+}
