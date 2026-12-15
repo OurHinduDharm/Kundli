@@ -631,6 +631,7 @@ try{
  assert.ok(child);
  await child.evaluate(async()=>{await document.fonts.ready;window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
  await frame.locator("#print-kundli").click();
+ await child.waitForFunction(()=>window.__printCalls===1);
  assert.equal(await child.evaluate(()=>window.__printCalls),1,"The in-frame print button invokes the frame print function");
  assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  assert.equal(embed.context().pages().length,1);
