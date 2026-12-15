@@ -3,7 +3,7 @@ import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 
 const normalize=p=>p.replaceAll("\\","/").replace(/^\.\//,"");
-const privatePath=p=>/(?:^|\/)(?:owner-private|private-reports|customer-data|private-report|private-app)(?:[/.\-_]|$)/i.test(p)||/(?:^|\/)report-data\.mjs$/i.test(p)||/\.(?:jks|keystore|p12|pfx|key|pem)$/i.test(p);
+const privatePath=p=>/(?:^|\/)(?:owner-private|private-reports|customer-data|private-report|private-app|Kundli-Private)(?:[/.\-_]|$)/i.test(p)||/(?:^|\/)(?:report-data|ashtakavarga-shodhana)\.mjs$/i.test(p)||/\.(?:jks|keystore|p12|pfx|key|pem)$/i.test(p);
 export function assertPublicInputs(meta){
  if(!meta?.inputs||!meta?.outputs)throw Error("Missing esbuild dependency manifest");
  const inputs=Object.keys(meta.inputs).map(normalize),outputs=Object.keys(meta.outputs).map(normalize);
