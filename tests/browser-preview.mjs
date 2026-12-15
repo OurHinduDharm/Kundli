@@ -461,8 +461,8 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"ashtakavarga mobile overflow");
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
- assert.equal(await page.locator(".kundli-jump a").count(),13);
- assert.deepEqual(await page.locator(".kundli-jump a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["#result-top","#birth-panchang-heading","#graha-heading","#extra-chart-heading","#bhava-heading","#graha-classical-heading","#classical-yogas-heading","#dosha-heading","#bhava-context-heading","#ashtakavarga-heading","#dasha-heading","#devotion-heading","#sensitivity-heading"]);
+ assert.equal(await page.locator(".kundli-jump a").count(),14);
+ assert.deepEqual(await page.locator(".kundli-jump a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["#result-top","#birth-panchang-heading","#graha-heading","#extra-chart-heading","#bhava-heading","#graha-classical-heading","#classical-yogas-heading","#dosha-heading","#bhava-context-heading","#ashtakavarga-heading","#dasha-heading","#gochara-heading","#devotion-heading","#sensitivity-heading"]);
  assert.ok(await page.locator("#birth-panchang-heading").evaluate(e=>Boolean(document.getElementById("lagna-degree").compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(e.compareDocumentPosition(document.getElementById("d1"))&Node.DOCUMENT_POSITION_FOLLOWING)),"birth Panchang follows birth details and precedes chart");
  assert.ok(await page.locator(".kundli-jump").evaluate(nav=>{
   const targets=[...nav.querySelectorAll("a")].map(a=>document.getElementById(a.getAttribute("href").slice(1)));
@@ -501,6 +501,39 @@ try{
  assert.doesNotMatch(await worship.textContent(),/भगवान् बुद्ध/);
  assert.match(await worship.textContent(),/विशेष दशा-शान्ति का विधान नहीं/);
  const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
+ // The optional daily transit uses exactly the selected Vimshottari convention
+ // at the same instant as the existing current-period card (12:00 IST).
+ await page.locator("#gochara-date").fill("2026-12-12");
+ await page.locator("#gochara-run").click();
+ const gochara=page.locator("#gochara-output");
+ assert.equal(await gochara.locator(":scope > .table-wrap tbody tr").count(),9);
+ assert.match(await gochara.innerText(),/जन्मराशि:.*गोचर चन्द्र:.*तारा:/);
+ assert.ok((await gochara.innerText()).includes("चयनित दिन की दशा: "+currentLords[0]+" — "+currentLords[1]));
+ const ga=gochara.locator("#gochara-ashtakavarga");
+ assert.equal(await ga.getAttribute("open"),null);
+ await ga.locator("summary").click();
+ const actual=await ga.locator("tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
+ const birthBav=await av.locator("details tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
+ const savMap=await av.locator(":scope > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
+ assert.equal(actual.length,9);
+ for(let i=0;i<actual.length;i++){
+  const [name,sign,bav,sav,lord,mark]=actual[i];
+  const natalRow=birthBav.find(r=>r[0]===sign);
+  assert.ok(natalRow);
+  assert.equal(sav,savMap.find(r=>r[0]===sign)[1]);
+  if(i<7){assert.equal(bav,natalRow[i+1]);assert.ok(["प्राप्त","प्राप्त नहीं"].includes(mark));assert.notEqual(lord,"—");}
+  else{assert.deepEqual([bav,lord,mark],["—","—","—"]);}
+ }
+ await page.locator("#gochara-date").fill("2027-01-01");
+ await page.locator("#gochara-date").dispatchEvent("change");
+ assert.equal(await gochara.locator("tbody tr").count(),0);
+ await page.locator("#gochara-run").click();
+ assert.equal(await gochara.locator(":scope > .table-wrap tbody tr").count(),9);
+ assert.match(await page.locator("#gochara-status").textContent(),/2027-01-01/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"gochara mobile overflow");
+
+
+
  for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
 
  assert.ok((await active.locator(".active-dasha-grid small").allTextContents()).every(v=>/\d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2} से \d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2}/.test(v)));
@@ -573,6 +606,7 @@ try{
  await page.locator("#node").selectOption("True");
  assert.equal(await identity.locator("dd").count(),0);
  assert.equal(await page.locator("#ashtakavarga-output tbody tr").count(),0);
+ assert.equal(await page.locator("#gochara-output tbody tr").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  assert.equal(await page.locator("#results").isVisible(),false);
