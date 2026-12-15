@@ -92,15 +92,16 @@ table{font-size:16px}
  .birth-identity{grid-template-columns:repeat(4,minmax(0,1fr));gap:4pt;margin:0 0 8pt}
  .birth-identity>div{padding:5pt;background:white}
  .birth-identity dt{font-size:9pt}.birth-identity dd{font-size:12pt}
- #results .charts,.large-charts #results .charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt;margin:0 0 8pt}
- #results .charts figure{break-inside:avoid;background:white;box-shadow:none;padding:5pt}
+ #results .charts,.large-charts #results .charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt;margin:0 0 8pt;break-inside:avoid;page-break-inside:avoid}
+ #results .charts figure{break-inside:avoid;page-break-inside:avoid;background:white;box-shadow:none;padding:5pt}
  #results .charts figcaption{font-size:12pt;margin:0 0 4pt}
  .chart-kicker{font-size:9pt}
  #results .chart-viewport svg,.large-charts #results .chart-viewport svg{width:100%;min-width:0;max-width:320px}
- #results .table-wrap{overflow:visible}
+ #results .table-wrap{overflow:visible;max-width:100%}
+ #results .chart-viewport,#results .chart-viewport svg{break-inside:avoid;page-break-inside:avoid}
  #results table{font-size:9pt;white-space:normal;table-layout:auto}
  #results th,#results td{padding:3pt 4pt;overflow-wrap:anywhere}
- #results tr{break-inside:avoid}
+ #results tr{break-inside:avoid;page-break-inside:avoid}
  #results thead{display:table-header-group}
  #results h3{font-size:13pt;break-after:avoid;margin:0 0 4pt}
  #results>.small{font-size:9pt;margin:4pt 0}
@@ -133,4 +134,10 @@ table{font-size:16px}
 .kundli-jump a,.kundli-back-top{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;color:#803614;background:#fff8eb;font-size:14px;font-weight:600;text-decoration:none}
 .kundli-back-top{margin-top:14px}
 #results h2,#results h3{scroll-margin-top:12px}
+/* Keep one compact swipeable strip on phones, rather than several rows.
+   Links remain in the native tab order; focus can scroll them into view. */
+@media screen and (max-width:600px){
+ .kundli-jump{flex-wrap:nowrap;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;padding:4px 2px 8px;scroll-padding-inline:4px}
+ .kundli-jump a{flex:0 0 auto;white-space:nowrap;min-height:44px}
+}
 @media print{.kundli-jump,.kundli-back-top{display:none!important}}

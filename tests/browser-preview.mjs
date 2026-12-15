@@ -258,6 +258,22 @@ try{
  for(const name of ["सूर्य","राहु","केतु"])assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:new RegExp("^"+name+"$")})}).locator("[data-asta]").count(),0);
  assert.match(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^शुक्र$/})}).locator("td").last().getAttribute("title"),/अस्तांश सीमा/);
  assert.equal(await page.locator("#results>.feature:visible").count(),0);
+ // Verify the print rules and produce a real Chromium PDF in memory.
+ const printLayout=await page.locator("#results").evaluate(root=>({
+  chartGroup:getComputedStyle(root.querySelector(".charts")).breakInside,
+  figures:[...root.querySelectorAll(".charts figure")].map(e=>getComputedStyle(e).breakInside),
+  rows:[...root.querySelectorAll("#grahas tr")].map(e=>getComputedStyle(e).breakInside),
+  tableHeader:getComputedStyle(root.querySelector("table thead")).display,
+  chartOverflow:getComputedStyle(root.querySelector(".chart-viewport")).overflowX
+ }));
+ assert.equal(printLayout.chartGroup,"avoid");
+ assert.ok(printLayout.figures.every(v=>v==="avoid"));
+ assert.ok(printLayout.rows.every(v=>v==="avoid"));
+ assert.equal(printLayout.tableHeader,"table-header-group");
+ assert.equal(printLayout.chartOverflow,"visible");
+ const basicPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+ assert.equal(basicPdf.subarray(0,5).toString(),"%PDF-");
+ assert.ok(/\/Type\s*\/Page\b/.test(basicPdf.toString("latin1")),"PDF contains a page");
  await page.emulateMedia({media:"screen"});
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
@@ -457,6 +473,19 @@ try{
   const targets=[...nav.querySelectorAll("a")].map(a=>document.getElementById(a.getAttribute("href").slice(1)));
   return targets.every(Boolean)&&targets.slice(1).every((target,i)=>Boolean(targets[i].compareDocumentPosition(target)&Node.DOCUMENT_POSITION_FOLLOWING));
  }),"jump links match actual vertical section order");
+ // At a phone viewport the jump links occupy a single accessible scroll strip.
+ const jump=page.locator(".kundli-jump");
+ const jumpMetrics=await jump.evaluate(nav=>{
+  const links=[...nav.querySelectorAll("a")],first=links[0].getBoundingClientRect();
+  return {wrap:getComputedStyle(nav).flexWrap,overflow:getComputedStyle(nav).overflowX,scrollable:nav.scrollWidth>nav.clientWidth,
+   sameRow:links.every(a=>Math.abs(a.getBoundingClientRect().top-first.top)<1),
+   touchTargets:links.every(a=>a.getBoundingClientRect().height>=44)};
+ });
+ assert.deepEqual(jumpMetrics,{wrap:"nowrap",overflow:"auto",scrollable:true,sameRow:true,touchTargets:true});
+ await jump.locator("a").last().focus();
+ assert.ok(await jump.evaluate(nav=>nav.scrollLeft>0),"keyboard focus reveals the final jump link");
+ await jump.evaluate(nav=>{nav.scrollLeft=0;});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"navigation does not overflow the page");
  assert.equal(await page.locator(".kundli-back-top").isVisible(),true);
  // Public preview must not contain the development report export.
  assert.equal(await page.locator("#export-report-data, #report-data-status").count(),0);
@@ -639,9 +668,38 @@ try{
  await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
  const child=embed.frames().find(f=>f.url().startsWith("https://ourhindudharm.github.io/Kundli/"));
  assert.ok(child);
- await child.evaluate(async()=>{await document.fonts.ready;window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
- await frame.locator("#print-kundli").click();
- await child.waitForFunction(()=>window.__printCalls===1);
+ await child.evaluate(async()=>{
+  await document.fonts.ready;
+  window.__printCalls=0;window.__printClicks=0;
+  window.print=()=>{window.__printCalls++;};
+  document.getElementById("print-kundli").addEventListener("click",()=>window.__printClicks++);
+ });
+ // An expanding cross-origin frame has its own viewport as well as the
+ // outer mobile viewport. Bring the actual button into the outer viewport
+ // and wait for stable layout, then use a real touchscreen tap.
+ const printButton=frame.locator("#print-kundli");
+ await printButton.scrollIntoViewIfNeeded();
+ const frameBox=await embed.locator("#ohd-kundli-frame").boundingBox();
+ const buttonBox=await printButton.boundingBox();
+ assert.ok(frameBox&&buttonBox);
+ await embed.evaluate(y=>window.scrollTo({top:window.scrollY+y-innerHeight/2,behavior:"instant"}),buttonBox.y+buttonBox.height/2);
+ await embed.waitForFunction(()=>{
+  const f=document.getElementById("ohd-kundli-frame");
+  const now=[f.getBoundingClientRect().top,f.offsetHeight,window.scrollY].join(":");
+  if(window.__ohdLayoutSample===now)window.__ohdStableFrames=(window.__ohdStableFrames||0)+1;
+  else{window.__ohdLayoutSample=now;window.__ohdStableFrames=0;}
+  return window.__ohdStableFrames>=4;
+ });
+ const tapBox=await printButton.boundingBox();
+ assert.ok(tapBox);
+ const x=tapBox.x+tapBox.width/2,y=tapBox.y+tapBox.height/2;
+ assert.ok(await embed.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id==="ohd-kundli-frame",{x,y}),"print button center reaches the embedded frame");
+ await embed.touchscreen.tap(x,y);
+ await child.waitForFunction(()=>window.__printCalls===1,{},{timeout:10000}).catch(async e=>{
+  const state=await child.evaluate(()=>({clicks:window.__printClicks,calls:window.__printCalls,resultsHidden:document.getElementById("results").hidden}));
+  throw Error(e.message+"; actual iframe print tap state "+JSON.stringify(state));
+ });
+ assert.equal(await child.evaluate(()=>window.__printClicks),1,"one real iframe tap reaches print button");
  assert.equal(await child.evaluate(()=>window.__printCalls),1,"The in-frame print button invokes the frame print function");
  assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  assert.equal(embed.context().pages().length,1);
