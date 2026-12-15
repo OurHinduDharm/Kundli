@@ -37,3 +37,49 @@ export function birthVara({utc,timeZone,findSunrise}){
  const weekday=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))).getUTCDay();
  return {available:true,weekday,varaName:WEEKDAYS[weekday],sunriseMs:+last,localDate};
 }
+
+const MONTHS=Object.freeze(["वैशाख","ज्येष्ठ","आषाढ़","श्रावण","भाद्रपद","आश्विन","कार्तिक","मार्गशीर्ष","पौष","माघ","फाल्गुन","चैत्र"]);
+// at() supplies angles on a continuous ephemeris time axis. The roots are
+// internal only: no civil timestamp is inferred from this coordinate.
+export function birthLunarMonth({epochMs,at}){
+ if(!Number.isFinite(epochMs)||typeof at!=="function")throw new TypeError("Ephemeris epoch and angle provider required");
+ const elong=ms=>{const a=at(ms).angle("Tithi");index(a,30);return a;};
+ const phase=elong(epochMs);
+ function newMoon(start,direction){
+  let a=start,pa=elong(a);
+  if(direction<0&&pa===0)return a;
+  for(let i=0;i<35;i++){
+   const b=a+direction*DAY,pb=elong(b);
+   if(direction>0?pb<pa:pb>pa){
+    let lo=Math.min(a,b),hi=Math.max(a,b);
+    while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(elong(mid)>=180)lo=mid;else hi=mid;}
+    return hi;
+   }
+   a=b;pa=pb;
+  }
+  throw new RangeError("New moon not bracketed");
+ }
+ function lunation(begin,end){
+  const solar=ms=>index(at(ms).angle("Sun"),12);
+  const s=solar(begin),e=solar(end);
+  // A conjunction at a solar sign boundary needs independent precision review.
+  if(solar(begin-1000)!==solar(begin+1000)||solar(end-1000)!==solar(end+1000))
+   return {available:false,reason:"conjunction at solar ingress"};
+  const crossings=(e-s+12)%12;
+  if(crossings>1)return {available:false,reason:"kshaya or unusual lunation requires review"};
+  return {available:true,name:MONTHS[s],adhika:crossings===0};
+ }
+ const begin=newMoon(epochMs,-1),end=newMoon(epochMs,1);
+ const current=lunation(begin,end);
+ if(!current.available)return current;
+ // An intercalary month retains its amanta boundaries in both conventions.
+ // Otherwise Krishna paksha takes the following regular month's name.
+ let purnimanta=current;
+ if(phase>=180&&!current.adhika){
+  const next=lunation(end,newMoon(end+DAY,1));
+  if(!next.available)return next;
+  purnimanta={...next,adhika:false};
+ }
+ const label=x=>(x.adhika?"अधिक ":"")+x.name;
+ return {available:true,amanta:label(current),purnimanta:label(purnimanta)};
+}

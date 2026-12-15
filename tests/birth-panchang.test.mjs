@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
+import {birthLunarLimbs,birthVara,birthLunarMonth} from "../src/birth-panchang.mjs";
 const at=(elongation,moon=0,yoga=0)=>birthLunarLimbs({angle:k=>({Tithi:elongation,Nakshatra:moon,Yoga:yoga})[k]});
 test("all tithi and karana boundaries use incoming half-open sectors",()=>{
  const movable=["बव","बालव","कौलव","तैतिल","गर","वणिज","विष्टि"];
@@ -34,4 +34,22 @@ test("vara belongs to preceding sunrise before dawn and changes at sunrise",()=>
  assert.equal(run("2026-12-12T01:01:00Z").sunriseMs,+rises[1]);
  assert.equal(birthVara({utc:rises[1],timeZone:"Asia/Kolkata",findSunrise:()=>null}).available,false);
  assert.throws(()=>birthVara({utc:rises[1],timeZone:"Asia/Kolkata",findSunrise:start=>new Date(+start-1)}));
+});
+
+test("lunar month: normal, purnimanta Krishna, adhika and boundary behavior",()=>{
+ const D=86400000,mod=x=>((x%360)+360)%360;
+ const run=(day,sun)=>birthLunarMonth({epochMs:day*D,at:ms=>({angle:k=>k==="Tithi"?mod(ms/D*12):mod(sun(ms/D))})});
+ const normal=d=>345+d;
+ assert.deepEqual(run(0,normal),{available:true,amanta:"चैत्र",purnimanta:"चैत्र"});
+ assert.deepEqual(run(14,normal),{available:true,amanta:"चैत्र",purnimanta:"चैत्र"});
+ assert.deepEqual(run(15,normal),{available:true,amanta:"चैत्र",purnimanta:"वैशाख"});
+ assert.deepEqual(run(30,normal),{available:true,amanta:"वैशाख",purnimanta:"वैशाख"});
+ // A synthetic slow solar motion produces an intercalary month.
+ const adhik=d=>d<30?35+d/3:45+(d-30);
+ assert.deepEqual(run(20,adhik),{available:true,amanta:"अधिक ज्येष्ठ",purnimanta:"अधिक ज्येष्ठ"});
+ // Krishna preceding the intercalary month belongs to the regular month.
+ const pre=d=>d<0?35+d:adhik(d);
+ assert.deepEqual(run(-10,pre),{available:true,amanta:"वैशाख",purnimanta:"ज्येष्ठ"});
+ assert.equal(run(5,d=>5+2*d).available,false);
+ assert.equal(run(5,d=>30+d).available,false);
 });

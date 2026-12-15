@@ -16,7 +16,7 @@ import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeBhavaContext,publicBhavaSummary} from "../src/bhava-context.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
-import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
+import {birthLunarLimbs,birthVara,birthLunarMonth} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
@@ -447,7 +447,12 @@ function renderBirthPanchang(){
   // Keep the local vara explicitly separate from the four lunar limbs.
   let vara=null;
   try{vara=birthVara({utc,timeZone:zone,findSunrise:(start,days)=>astronomy.SearchRiseSet("Sun",birthObserver,1,start,days,0)?.date??null});}catch{}
-  items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"]);
+  let masa=null;
+  // A fixed birth TT offset gives a continuous TT search coordinate; the
+  // surrounding roots are never reported as UTC or civil event times.
+  try{masa=birthLunarMonth({epochMs:+utc,at:ms=>core.at(new Date(ms),t.ttMinusUtcSeconds)});}catch{}
+  items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"],["जन्म मास",masa?.available?masa.purnimanta:"उपलब्ध नहीं"]);
+
   const out=$("birth-panchang-output"),dl=el("dl");dl.className="birth-identity";
   for(const [k,v] of items){const div=el("div");div.append(el("dt",k),el("dd",v));dl.append(div);}
   out.append(dl);
@@ -455,7 +460,7 @@ function renderBirthPanchang(){
    const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
    const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · मानक क्षितिज, समुद्र-तल संदर्भ एवं Astronomy Engine का समय मॉडल। वास्तविक स्थानीय क्षितिज का स्वतंत्र सत्यापन शेष है।"));out.append(d);
   }
-  $("birth-panchang-status").textContent="जन्मक्षण के पंचांग अंग; वार पूर्ववर्ती सूर्योदय पर आधारित परीक्षण गणना।";
+  $("birth-panchang-status").textContent="मास पूर्णिमान्त पद्धति से; वार पूर्ववर्ती सूर्योदय से।";
  }catch(e){resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;$("birth-panchang-run").hidden=false;}
 }
 $("birth-panchang-run").addEventListener("click",renderBirthPanchang);

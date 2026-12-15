@@ -404,10 +404,11 @@ try{
  assert.equal(await page.locator("#grahas").innerHTML(),beforeClassical);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"graha analysis mobile overflow");
  assert.equal(await page.locator("#birth-panchang-run").isVisible(),false);
- assert.equal(await page.locator("#birth-panchang-output dd").count(),5,"birth Panchang is available without another click");
- assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म तिथि","नक्षत्र","योग","करण"]);
- assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[2],(await page.locator("#birth-identity dd").allTextContents())[2]);
+ assert.equal(await page.locator("#birth-panchang-output dd").count(),6,"birth Panchang is available without another click");
+ assert.deepEqual(await page.locator("#birth-panchang-output dt").allTextContents(),["जन्म वार","जन्म मास","जन्म तिथि","नक्षत्र","योग","करण"]);
+ assert.equal((await page.locator("#birth-panchang-output dd").allTextContents())[3],(await page.locator("#birth-identity dd").allTextContents())[2]);
  assert.ok(!(await page.locator("#birth-panchang-output dd").first().textContent()).includes("उपलब्ध नहीं"));
+ assert.ok(!(await page.locator("#birth-panchang-output dd").nth(1).textContent()).includes("उपलब्ध नहीं"));
  const originalD1=await page.locator("#d1").innerHTML(),originalGrahas=await page.locator("#grahas").innerHTML();
  assert.equal(await page.locator("#bhava-chart").count(),0);
  await page.locator("#bhava-run").click();
