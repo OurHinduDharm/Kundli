@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/gochara-epoch.mjs'
+      - 'src/gochara-boundary.mjs'
       - 'src/daily-gochara.mjs'
       - 'src/kundli.mjs'
       - 'src/time-scales.mjs'
