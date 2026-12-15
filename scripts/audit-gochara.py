@@ -75,6 +75,8 @@ for name in names:
             raise RuntimeError("Runtime subdivision mismatch")
         changed=[k for k,l,m in zip(("rashi","nakshatra","pada","kakshya"),x,y) if l!=m]
         if changed:
+            if not all(p["review"][key] for key in changed):
+                raise RuntimeError("Observed sector mismatch outside runtime review margin: "+r["date"]+" "+name)
             mismatches.append({"date":rows[i]["date"],"graha":name,"fields":changed,
                                "model":x,"reference":y,"errorArcsec":round(float(err[i]),5)})
 eph=load_file(str(directory/"de440s.bsp"))
