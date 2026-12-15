@@ -448,10 +448,21 @@ try{
  assert.match(await page.locator("#sensitivity-output").textContent(),/यदि जन्म|जाँचे गए समयों पर परिवर्तन नहीं मिला/);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
 
+ assert.equal(await page.locator("#ashtakavarga-output tbody tr").count(),0);
+ await page.locator("#ashtakavarga-run").click();
+ assert.match(await page.locator("#ashtakavarga-status").textContent(),/337 शुभ बिन्दु/);
+ const av=page.locator("#ashtakavarga-output");
+ const savRows=await av.locator(":scope > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>Number(r.cells[1].textContent)));
+ assert.equal(savRows.length,12);assert.equal(savRows.reduce((a,b)=>a+b,0),337);
+ assert.equal(await av.locator("details").getAttribute("open"),null);
+ await av.locator("summary").click();
+ assert.equal(await av.locator("details tbody tr").count(),13);
+ assert.deepEqual(await av.locator("details tbody tr").last().evaluate(r=>[...r.cells].slice(1).map(c=>Number(c.textContent))),[48,49,39,54,56,52,39]);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"ashtakavarga mobile overflow");
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
- assert.equal(await page.locator(".kundli-jump a").count(),12);
- assert.deepEqual(await page.locator(".kundli-jump a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["#result-top","#birth-panchang-heading","#graha-heading","#extra-chart-heading","#bhava-heading","#graha-classical-heading","#classical-yogas-heading","#dosha-heading","#bhava-context-heading","#dasha-heading","#devotion-heading","#sensitivity-heading"]);
+ assert.equal(await page.locator(".kundli-jump a").count(),13);
+ assert.deepEqual(await page.locator(".kundli-jump a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["#result-top","#birth-panchang-heading","#graha-heading","#extra-chart-heading","#bhava-heading","#graha-classical-heading","#classical-yogas-heading","#dosha-heading","#bhava-context-heading","#ashtakavarga-heading","#dasha-heading","#devotion-heading","#sensitivity-heading"]);
  assert.ok(await page.locator("#birth-panchang-heading").evaluate(e=>Boolean(document.getElementById("lagna-degree").compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(e.compareDocumentPosition(document.getElementById("d1"))&Node.DOCUMENT_POSITION_FOLLOWING)),"birth Panchang follows birth details and precedes chart");
  assert.ok(await page.locator(".kundli-jump").evaluate(nav=>{
   const targets=[...nav.querySelectorAll("a")].map(a=>document.getElementById(a.getAttribute("href").slice(1)));
@@ -561,6 +572,7 @@ try{
  if(!await page.locator("#advanced-birth").evaluate(el=>el.open))await page.locator("#advanced-birth summary").click();
  await page.locator("#node").selectOption("True");
  assert.equal(await identity.locator("dd").count(),0);
+ assert.equal(await page.locator("#ashtakavarga-output tbody tr").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  assert.equal(await page.locator("#results").isVisible(),false);
