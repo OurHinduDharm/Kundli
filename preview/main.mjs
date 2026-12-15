@@ -21,6 +21,7 @@ import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {gocharaEpoch,buildGocharaSnapshot} from "../src/gochara-epoch.mjs";
+import {transitBoundaryReview} from "../src/gochara-boundary.mjs";
 import {analyzeDailyGochara} from "../src/daily-gochara.mjs";
 import {ashtakavargaTransit} from "../src/ashtakavarga-transit.mjs";
 import {calculateAshtakavarga,PLANETS as ASHTAKA_PLANETS} from "../src/ashtakavarga.mjs";
@@ -562,6 +563,7 @@ $("gochara-run").addEventListener("click",()=>{
   if(epoch.utc<new Date(current.chart.utc))throw Error("जन्म के बाद की तिथि चुनें।");
   const {chart:sky,utc,planned}=buildGocharaSnapshot({core,date,nodeModel:current.chart.nodeModel});
   const r=analyzeDailyGochara(current.chart,sky),out=$("gochara-output");
+  const review=transitBoundaryReview(sky);
   const natalAV=calculateAshtakavarga(current.chart);
   const avRows=r.rows.map(g=>{
    if(!ASHTAKA_PLANETS.includes(g.id))return {g,t:null,sav:natalAV.sav[g.rashi-1]};
@@ -572,17 +574,20 @@ $("gochara-run").addEventListener("click",()=>{
   });
   $("gochara-status").textContent=date+" · दोपहर 12 बजे, भारतीय मानक समय";
   if(planned){const n=el("p","भविष्य की गणना में वर्तमान TT–UTC अन्तर मानकर स्फुट निकाले गए हैं।");n.className="small";out.append(n);}
-  out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+r.moonHouse+"वाँ स्थान · तारा: "+r.tara.name));
-  if(r.saturnPhase)out.append(el("p",r.saturnPhase));
+  out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+(review.byId.Moon.rashi?"राशि-सन्धि":r.moonHouse+"वाँ स्थान")+" · तारा: "+(review.taraSensitive?"नक्षत्र-सन्धि":r.tara.name)));
+  if(review.byId.Saturn.rashi)out.append(el("p","शनि राशि-सन्धि पर है; चरण का निर्णय स्थगित।"));
+  else if(r.saturnPhase)out.append(el("p",r.saturnPhase+" (प्रचलित संज्ञा)"));
   const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध विचार शेष";
-  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName,String(g.house),vedhaLabel(g)]))));
+  if(review.signSensitive)out.append(el("p","किसी ग्रह का स्फुट राशि-सन्धि के निकट है; गोचर और वेध का निश्चित निर्णय स्थगित है।"));
+  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName+(review.byId[g.id].rashi?" (सन्धि)":""),review.byId[g.id].rashi?"—":String(g.house),review.signSensitive?"सन्धि-विचार शेष":vedhaLabel(g)]))));
   try{
    const active=activeDashaPeriods(selectedDashaTimeline(current.chart).timeline,utc);
    if(active)out.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
   }catch{const n=el("p","दशा देखने के लिए ऊपर दशा-पद्धति चुनें।");n.className="small";out.append(n);}
   const av=el("details");av.id="gochara-ashtakavarga";av.append(el("summary","गोचर में अष्टकवर्ग और कक्ष्या देखें"));
   av.append(el("p","गोचर की राशि में जन्मकालीन अशोधित शुभ बिन्दु। कक्ष्या उस राशि के आठ समान भागों में वर्तमान भाग है।"));
-  av.append(makeTable(["ग्रह","राशि","भिन्नाष्टकवर्ग (०–८)","सर्वाष्टकवर्ग","कक्ष्या स्वामी","कक्ष्या का शुभ बिन्दु"],avRows.map(({g,t,sav})=>row([g.name,g.rashiName,t?String(t.bav):"—",String(sav),t?(t.kakshya.lord==="Lagna"?"लग्न":lordLabels[t.kakshya.lord]):"—",t?(t.kakshya.beneficMark?"प्राप्त":"प्राप्त नहीं"):"—"]))));
+  av.append(makeTable(["ग्रह","राशि","भिन्नाष्टकवर्ग (०–८)","सर्वाष्टकवर्ग","कक्ष्या स्वामी","कक्ष्या का शुभ बिन्दु"],avRows.map(({g,t,sav})=>{const b=review.byId[g.id];return row([g.name,g.rashiName+(b.rashi?" (सन्धि)":""),t&&!b.rashi?String(t.bav):"—",b.rashi?"—":String(sav),t?(b.kakshya?"कक्ष्या-सन्धि":t.kakshya.lord==="Lagna"?"लग्न":lordLabels[t.kakshya.lord]):"—",t&&!b.kakshya?(t.kakshya.beneficMark?"प्राप्त":"प्राप्त नहीं"):"—"]);})));
+  if(review.signSensitive||avRows.some(({g,t})=>t&&review.byId[g.id].kakshya))av.append(el("p","सन्धि के निकट शुभ बिन्दु का निश्चित निर्णय नहीं दिया गया है।"));
   av.append(el("p","राहु-केतु का पृथक् भिन्नाष्टकवर्ग नहीं है। उनके सामने केवल गोचर राशि का सर्वाष्टकवर्ग दिया गया है, ग्रह का निजी बल नहीं।"));
   out.append(av);
   const note=el("p","बृहज्जातक ९.१–७; फलदीपिका २३.१६–१९, २६.१–८, २६.४१। गोचर, वेध, दशा और शुभ बिन्दु पृथक् संकेत हैं; संयुक्त निश्चित फलादेश नहीं।");note.className="small";out.append(note);
