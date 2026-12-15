@@ -20,6 +20,7 @@ import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
+import {calculateAshtakavarga,PLANETS as ASHTAKA_PLANETS} from "../src/ashtakavarga.mjs";
 import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms} from "./display.mjs";
 import {analyzeBirthSensitivity,summarizeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
@@ -520,6 +521,19 @@ $("sensitivity-run").addEventListener("click",()=>{
    : r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
  }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
 });
+$("ashtakavarga-run").addEventListener("click",()=>{
+ resetFeature("ashtakavarga");if(!current)return;
+ try{
+  const r=calculateAshtakavarga(current.chart),out=$("ashtakavarga-output");
+  $("ashtakavarga-status").textContent="सर्वाष्टकवर्ग का कुल योग: "+r.total+" शुभ बिन्दु";
+  out.append(makeTable(["राशि","सर्वाष्टकवर्ग"],RASHI.map((name,i)=>row([name,String(r.sav[i])]))));
+  const detail=el("details");detail.append(el("summary","ग्रहवार भिन्नाष्टकवर्ग देखें"));
+  const headers=["राशि",...ASHTAKA_PLANETS.map(id=>lordLabels[id])];
+  const rows=RASHI.map((name,i)=>row([name,...ASHTAKA_PLANETS.map(id=>String(r.bav[id].points[i]))]));
+  rows.push(row(["कुल योग",...ASHTAKA_PLANETS.map(id=>String(r.bav[id].total))]));
+  detail.append(makeTable(headers,rows));out.append(detail);
+ }catch(e){resetFeature("ashtakavarga");$("ashtakavarga-status").textContent="अष्टकवर्ग उपलब्ध नहीं: "+e.message;}
+});
 $("dasha-run").addEventListener("click",()=>{
  resetFeature("dasha");if(!current)return;
  if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
@@ -611,7 +625,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
+ current=null;resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
