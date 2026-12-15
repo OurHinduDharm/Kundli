@@ -19,7 +19,9 @@ import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara} from "../src/birth-panchang.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
-import {RASHI} from "../src/kundli.mjs";
+import {RASHI,buildKundli} from "../src/kundli.mjs";
+import {analyzeDailyGochara} from "../src/daily-gochara.mjs";
+import {ashtakavargaTransit} from "../src/ashtakavarga-transit.mjs";
 import {calculateAshtakavarga,PLANETS as ASHTAKA_PLANETS} from "../src/ashtakavarga.mjs";
 import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms} from "./display.mjs";
 import {analyzeBirthSensitivity,summarizeBirthSensitivity} from "../src/birth-sensitivity.mjs";
@@ -534,18 +536,64 @@ $("ashtakavarga-run").addEventListener("click",()=>{
   detail.append(makeTable(headers,rows));out.append(detail);
  }catch(e){resetFeature("ashtakavarga");$("ashtakavarga-status").textContent="अष्टकवर्ग उपलब्ध नहीं: "+e.message;}
 });
-$("dasha-run").addEventListener("click",()=>{
- resetFeature("dasha");if(!current)return;
- if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
- try{
-  const {chart}=current;
+function selectedDashaTimeline(chart){
+  if(!$("dasha-year").value)throw Error("दशा-वर्ष की अवधि चुनें।");
   const utc=new Date(chart.utc),moonLongitude=chart.graha.find(g=>g.id==="Moon").longitude;
   const balanceMethod=$("dasha-method").value;
   const balance=balanceMethod==="nakshatra-time"?nakshatraTimeBalance({utc,sampleAt:date=>{
    const t=timeProvider.at(date);
    return {longitude:core.at(date,t.ttMinusUtcSeconds).position("Moon").sidereal,ttMinusUtcSeconds:t.ttMinusUtcSeconds};
   }}):null;
-  const r=buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
+  const timeline=buildVimshottari({utc,moonLongitude,yearDays:Number($("dasha-year").value),balanceMethod,...(balance?{elapsedFraction:balance.elapsedFraction}:{})});
+  return {timeline,balance};
+
+}
+// Transit calculation is a single geocentric epoch, independent of birth
+// observer and outside the historical birth engine's restricted time range.
+$("gochara-date").value=new Date(Date.now()+330*60000).toISOString().slice(0,10);
+$("gochara-date").addEventListener("change",()=>resetFeature("gochara"));
+for(const id of ["dasha-year","dasha-method"])$(id).addEventListener("change",()=>resetFeature("gochara"));
+$("gochara-run").addEventListener("click",()=>{
+ resetFeature("gochara");if(!current)return;
+ try{
+  const date=$("gochara-date").value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<"2026-01-01"||date>"2040-12-31")throw Error("2026–2040 की तिथि चुनें।");
+  const utc=new Date(date+"T12:00:00+05:30");
+  if(utc<new Date(current.chart.utc))throw Error("जन्म के बाद की तिथि चुनें।");
+  const ttMinusUtcSeconds=inPreviewRange(utc)?timeProvider.at(utc).ttMinusUtcSeconds:69.184;
+  const sky=buildKundli({core,utc,ttMinusUtcSeconds,nodeModel:current.chart.nodeModel});
+  const r=analyzeDailyGochara(current.chart,sky),out=$("gochara-output");
+  const natalAV=calculateAshtakavarga(current.chart);
+  const avRows=r.rows.map(g=>{
+   if(!ASHTAKA_PLANETS.includes(g.id))return {g,t:null,sav:natalAV.sav[g.rashi-1]};
+   const transit=sky.graha.find(p=>p.id===g.id);
+   const t=ashtakavargaTransit(natalAV,g.id,transit.longitude);
+   if(t.rashi!==g.rashi)throw Error("गोचर राशि और अष्टकवर्ग में असंगति");
+   return {g,t,sav:t.sav};
+  });
+  $("gochara-status").textContent=date+" · दोपहर 12 बजे, भारतीय मानक समय";
+  out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+r.moonHouse+"वाँ स्थान · तारा: "+r.tara.name));
+  if(r.saturnPhase)out.append(el("p",r.saturnPhase));
+  const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध विचार शेष";
+  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName,String(g.house),vedhaLabel(g)]))));
+  try{
+   const active=activeDashaPeriods(selectedDashaTimeline(current.chart).timeline,utc);
+   if(active)out.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
+  }catch{const n=el("p","दशा देखने के लिए ऊपर दशा-पद्धति चुनें।");n.className="small";out.append(n);}
+  const av=el("details");av.id="gochara-ashtakavarga";av.append(el("summary","गोचर में अष्टकवर्ग और कक्ष्या देखें"));
+  av.append(el("p","गोचर की राशि में जन्मकालीन अशोधित शुभ बिन्दु। कक्ष्या उस राशि के आठ समान भागों में वर्तमान भाग है।"));
+  av.append(makeTable(["ग्रह","राशि","भिन्नाष्टकवर्ग (०–८)","सर्वाष्टकवर्ग","कक्ष्या स्वामी","कक्ष्या का शुभ बिन्दु"],avRows.map(({g,t,sav})=>row([g.name,g.rashiName,t?String(t.bav):"—",String(sav),t?(t.kakshya.lord==="Lagna"?"लग्न":lordLabels[t.kakshya.lord]):"—",t?(t.kakshya.beneficMark?"प्राप्त":"प्राप्त नहीं"):"—"]))));
+  av.append(el("p","राहु-केतु का पृथक् भिन्नाष्टकवर्ग नहीं है। उनके सामने केवल गोचर राशि का सर्वाष्टकवर्ग दिया गया है, ग्रह का निजी बल नहीं।"));
+  out.append(av);
+  const note=el("p","बृहज्जातक ९.१–७; फलदीपिका २३.१६–१९, २६.१–८, २६.४१। गोचर, वेध, दशा और शुभ बिन्दु पृथक् संकेत हैं; संयुक्त निश्चित फलादेश नहीं।");note.className="small";out.append(note);
+ }catch(e){$("gochara-status").textContent=e.message;}
+});
+$("dasha-run").addEventListener("click",()=>{
+ resetFeature("dasha");if(!current)return;
+ if(!$("dasha-year").value){$("dasha-status").textContent="कृपया दशा-वर्ष की अवधि चुनें।";return;}
+ try{
+  const {chart}=current;
+  const {timeline:r,balance}=selectedDashaTimeline(chart);
   const fmt=ms=>formatDashaTime(ms,current.zone);
   $("dasha-status").textContent="जन्मकालीन महादशा: "+lordLabels[r.birthLord]+" • शेष "+r.balanceYears.toFixed(3)+" वर्ष";
   const out=$("dasha-output");
@@ -625,7 +673,7 @@ $("dasha-run").addEventListener("click",()=>{
 });
 
 function clearResults(){
- current=null;resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
+ current=null;resetFeature("gochara");resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
  for(const id of ["d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
