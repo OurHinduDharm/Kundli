@@ -1,0 +1,50 @@
+name: Daily gochara independent ephemeris audit
+on:
+  pull_request:
+    paths:
+      - 'src/gochara-epoch.mjs'
+      - 'src/gochara-boundary.mjs'
+      - 'src/daily-gochara.mjs'
+      - 'src/kundli.mjs'
+      - 'src/time-scales.mjs'
+      - 'scripts/gochara-samples.mjs'
+      - 'scripts/audit-gochara.py'
+      - '.github/workflows/gochara-ephemeris.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the same public runtime providers and independent references
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts astronomy-engine@2.1.19 @ishubhamx/panchangam-js@3.0.0
+          python -m pip install skyfield==1.55 jplephem==2.24 numpy==2.3.5 pyswisseph==2.10.3.2
+      - name: Fetch pinned shared core
+        run: |
+          mkdir -p .provider/core
+          base=https://raw.githubusercontent.com/OurHinduDharm/Panchang/0b51c9a8802a6cad1847e7e128959aba201496e0
+          curl -fsSL --retry 3 --retry-all-errors --max-time 90 "$base/core/sphuta-v1.mjs" -o .provider/core/sphuta-v1.mjs
+          curl -fsSL --retry 3 --retry-all-errors --max-time 90 "$base/mahapata-root-solver.mjs" -o .provider/mahapata-root-solver.mjs
+      - name: Fetch immutable Swiss files and verify JPL kernel in audit
+        working-directory: ${{ runner.temp }}
+        run: |
+          for file in semo_18.se1 sepl_18.se1; do
+            curl -fsSL --retry 3 --retry-all-errors --max-time 120 -O "https://raw.githubusercontent.com/aloistr/swisseph/e28c26536716e03c4530c93d08996e8d1fbb6a23/ephe/$file"
+          done
+          curl -fsSL --retry 3 --retry-all-errors --max-time 180 -O https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp
+      - name: Compare all 5479 selected-date snapshots
+        run: |
+          node scripts/gochara-samples.mjs > "$RUNNER_TEMP/gochara-samples.json"
+          python scripts/audit-gochara.py "$RUNNER_TEMP/gochara-samples.json" "$RUNNER_TEMP"

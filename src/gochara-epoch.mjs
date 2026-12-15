@@ -1,0 +1,18 @@
+import {buildKundli} from "./kundli.mjs";
+import {atomicTimeOffset,VALID_UNTIL_EXCLUSIVE} from "./time-scales.mjs";
+export const GOCHARA_FIRST="2026-01-01",GOCHARA_LAST="2040-12-31";
+// Geocentric noon snapshot; UT1 and birthplace are irrelevant to this epoch.
+// Beyond reviewed leap-second history use the last known TT−UTC as a planning
+// assumption, not a prediction of future UTC policy.
+export function gocharaEpoch(date){
+ if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<GOCHARA_FIRST||date>GOCHARA_LAST)throw new RangeError("2026–2040 की तिथि चुनें।");
+ const utc=new Date(date+"T12:00:00+05:30");
+ if(!Number.isFinite(+utc)||utc.toISOString().slice(0,10)!==date)throw new RangeError("वैध तिथि चुनें।");
+ const limit=Date.parse(VALID_UNTIL_EXCLUSIVE),planned=+utc>=limit;
+ const ttMinusUtcSeconds=atomicTimeOffset(planned?new Date(limit-1):utc).ttMinusUtcSeconds;
+ return {utc,ttMinusUtcSeconds,planned};
+}
+export function buildGocharaSnapshot({core,date,nodeModel}){
+ const {utc,ttMinusUtcSeconds,planned}=gocharaEpoch(date);
+ return {chart:buildKundli({core,utc,ttMinusUtcSeconds,nodeModel}),utc,ttMinusUtcSeconds,planned};
+}
