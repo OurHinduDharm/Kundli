@@ -10,3 +10,11 @@ Previous Sripati audit: run 48960490198, 2,985 charts, 35,820 centres and 35,820
 
 ## Draft month extension
 Use birth TT as the origin of a continuous ephemeris search coordinate; bracket adjacent new moons via shared unrounded elongation and name the amanta lunation from sidereal Sun sign at its start (Pisces = Chaitra). No ingress = adhika; normal Krishna paksha takes the following regular month name, while adhika remains new-moon to new-moon. The public label follows the existing daily Panchang's Purnimanta preference. Rare kshaya or near-simultaneous ingress/conjunction cases are withheld pending independent review, not guessed. Before merge, compare historical and modern month transitions (including 2023 and 2026 adhika) against independent references and run CI. No civil root times are displayed.
+
+### Independent reference check (2026-12-16 IST)
+Swiss Ephemeris 2.10.03 with Moshier and Lahiri sidereal flags: scanned daily elongation, bisected wrap crossings, counted solar signs at successive new moons. Found 1963-11-16 06:50 UT to 1963-12-16 02:06 UT (Kartika/Margashirsha, two ingresses) and 1983-01-14 05:07 UT to 1983-02-13 00:31 UT (Pausha/Magha, two ingresses). Also found adhika Shravana 2023-07-17 to 08-16 and adhika Jyeshtha 2026-05-16 to 06-15 (UT conjunction dates). Added 18 real-epoch pinned-provider assertions, including intentional withholding for four kshaya cases. Ordinary and intercalary Purnimanta labels agree with the published Drik examples (July 13/29 and August 12/19 2023; May 10/27 and June 11/25 2026). References:
+- https://www.drikpanchang.com/calendars/hindu/hinducalendar.html?geoname-id=1261481&year=2023
+- https://www.drikpanchang.com/festivals/lunar-month/festivals-jyeshtha.html?lang=en&year=2026
+- https://www.mypanchang.com/historycalformat.php?cityhead=Indian&cityname=IST&mn=1&monthtype=1&yr=1983
+- https://www.onlinejyotish.com/articles/kshaya-masa.php (secondary locator: Muhurta Chintamani Piyushadhara, Nirnayasagara ed. p.155, special tithi-half rule for births; verify original and Purnimanta application before implementing).
+Do not infer a single ordinary month in the two-ingress interval. Remaining gate: primary-source review of tithi-half rule and Purnimanta handling, especially adjoining pakshas; distinguish arc-half vs elapsed-time-half if commentary requires. CI of new fixtures required.
