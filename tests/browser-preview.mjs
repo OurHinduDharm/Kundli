@@ -263,6 +263,11 @@ try{
  assert.equal(patrika["जन्मराशिः"],birthSummary[1]);
  const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
  assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
+ const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
+ const day=toPalas(patrika["दिनमानम्"]),night=toPalas(patrika["रात्रिमानम्"]),elapsed=toPalas(patrika["इष्टकालः"]);
+ assert.ok(day>0&&night>0&&Math.abs(day+night-3600)<15);
+ assert.ok(elapsed>=0&&elapsed<=day+night);
+
  assert.equal(patrika["नाम"],undefined);
  assert.equal(patrika["गोत्रम्"],undefined);
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
