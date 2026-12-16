@@ -1,5 +1,11 @@
-name: Publish development preview manually
+name: Publish tested development preview
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages-preview.yml'
   workflow_dispatch:
     inputs:
       confirm_preview:
@@ -10,11 +16,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kundli-pages
+  group: kundli-pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 jobs:
   build:
-    if: inputs.confirm_preview == true && github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == true)))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -67,10 +73,12 @@ jobs:
           touch _site/.nojekyll
       - run: node scripts/check-public-build.mjs "$RUNNER_TEMP/kundli-public-meta.json" _site
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: _site
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == true))
     permissions:
       contents: read
       pages: write
@@ -80,6 +88,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy explicit development preview
+      - name: Deploy tested development preview
         id: deployment
         uses: actions/deploy-pages@v4
