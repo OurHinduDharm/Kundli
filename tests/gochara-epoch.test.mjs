@@ -7,7 +7,7 @@ test("daily gochara uses noon IST = 06:30 UTC on every day, no observer",()=>{
   const date=new Date(ms).toISOString().slice(0,10),e=gocharaEpoch(date);
   assert.equal(+e.utc,ms+23400000);
   assert.equal(e.ttMinusUtcSeconds,69.184);
-  assert.equal(e.planned,date>="2027-01-01");
+  assert.equal(e.planned,date>="2027-06-28");
   count++;
  }
  assert.equal(count,5479);

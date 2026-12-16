@@ -19,3 +19,13 @@ test("reject corrupt framing, out-of-range values and trailing bytes",()=>{
  const bad=b.slice();bad[0]=0;assert.throws(()=>decodeDailyDut1(bad));
  const val=b.slice();new DataView(val.buffer).setInt32(12,9000001,true);assert.throws(()=>decodeDailyDut1(val));
 });
+
+test("compact format uses the reviewed UTC horizon, including 2027",()=>{
+ const mjd=date=>Date.parse(date)/86400000+40587;
+ const rows=[{mjd:mjd("2027-06-26"),dut1Seconds:0.1},{mjd:mjd("2027-06-27"),dut1Seconds:0.2}];
+ const b=encodeDailyDut1(rows);
+ assert.deepEqual(decodeDailyDut1(b),rows);
+ assert.throws(()=>encodeDailyDut1(rows.map(r=>({...r,mjd:r.mjd+1}))));
+ const beyond=b.slice();new DataView(beyond.buffer).setUint32(4,rows[0].mjd+1,true);
+ assert.throws(()=>decodeDailyDut1(beyond));
+});
