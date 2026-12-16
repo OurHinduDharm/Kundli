@@ -722,6 +722,7 @@ $("dasha-run").addEventListener("click",()=>{
  }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
 });
 
+for(const id of ["patrika-name","patrika-gotra","patrika-father","patrika-mother"])$(id).addEventListener("input",()=>{clearResults();$("status").textContent="";});
 function clearResults(){
  current=null;resetFeature("gochara");resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
