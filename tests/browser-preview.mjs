@@ -286,6 +286,10 @@ try{
  await page.emulateMedia({media:"print"});
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
  assert.equal(await page.locator("#janma-patrika").isVisible(),true);
+ await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===160&&i.naturalHeight===144;});
+ assert.equal(await page.locator("#patrika-ganesha").isVisible(),true);
+ assert.ok((await page.locator("#patrika-ganesha").getAttribute("src")).startsWith("data:image/webp;base64,"));
+ assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
  assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
  assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");

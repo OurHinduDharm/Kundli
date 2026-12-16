@@ -170,3 +170,10 @@ table{font-size:16px}
 .patrika-panchang{border-block:1px solid #b99b5a;text-align:left;font-size:11pt;line-height:1.65;padding:2mm 1mm;margin:0 0 4mm;overflow-wrap:anywhere}
 
 .patrika-personal{grid-column:1/-1;margin:0;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fffaf0}.patrika-personal summary{cursor:pointer;font-weight:600;color:#803614}.patrika-personal .fields{margin-top:10px}.patrika-personal .small{margin-bottom:0}
+
+/* Original cropped devotional artwork, separate from selectable Sanskrit text. */
+.patrika-ganesha{display:block;width:36mm;height:32.4mm;object-fit:contain;margin:0 auto 1.5mm;border:1px solid #b99b5a;border-radius:3mm 3mm 0 0}
+.patrika-frame{border:6px double #9a3628;outline:2px solid #36633d;outline-offset:2px;padding:4mm}
+.patrika-frame h2{background:#8d301f;color:#fff7db;border:2px solid #b99b5a;padding:1mm 3mm;border-radius:2mm}
+.patrika-chart-pair figcaption{border-block:1px solid #b99b5a;padding:1mm 0}
+@media print{#janma-patrika .patrika-frame h2{color:#fff7db;background:#8d301f}#janma-patrika .patrika-ganesha{width:36mm;height:32.4mm}}
