@@ -266,6 +266,17 @@ try{
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
  assert.match(moonHouse,/चन्द्र/);
+ // Optional family fields are entered rather than inferred, and invalidate a stale print.
+ await page.locator(".patrika-personal summary").click();
+ await page.locator("#patrika-name").fill("परीक्षण नाम");
+ assert.equal(await page.locator("#results").isVisible(),false);
+ await page.locator("#patrika-gotra").fill("परीक्षण गोत्र");
+ await page.locator("#patrika-father").fill("परीक्षण पिता");
+ await page.locator("#patrika-mother").fill("परीक्षण माता");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ const filled=await page.locator("#patrika-values").textContent();
+ for(const v of ["परीक्षण नाम","परीक्षण गोत्र","परीक्षण पिता","परीक्षण माता"])assert.ok(filled.includes(v));
  // Basic export is browser-local; never request payment or an external report.
  assert.equal(await page.locator("#print-kundli").isVisible(),true);
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
