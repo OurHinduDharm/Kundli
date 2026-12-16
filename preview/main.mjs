@@ -453,7 +453,7 @@ function renderPatrikaCharts(){
 }
 function renderJanmaPatrika(p=null,vara=null,masa=null){
  if(!current)return;
- const {chart,entry,place,patrikaName,patrikaGotra}=current;
+ const {chart,entry,place,patrikaName,patrikaGotra,patrikaFather,patrikaMother}=current;
  const moon=chart.graha.find(g=>g.id==="Moon");
  let av=null;try{av=avakahadaFromMoon(moon);}catch{/* retain chart even at an unreviewed sector edge */}
  const month=masa?.available?(masa.kshaya?masa.birthMonth+" (क्षयमासः)":masa.purnimanta):"—";
@@ -462,6 +462,7 @@ function renderJanmaPatrika(p=null,vara=null,masa=null){
   ", चरणः — "+moon.pada+", योगः — "+(p?.yogaName??"—")+", करणम् — "+(p?.karanaName??"—")+"।";
  const fields=[
   ...(patrikaName?[["नाम",patrikaName]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
+  ...(patrikaFather?[["पितुः नाम",patrikaFather]]:[]),...(patrikaMother?[["मातुः नाम",patrikaMother]]:[]),
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
   ["जन्मसमयः",entry.time],["जन्मस्थानम्",place||"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
@@ -859,7 +860,7 @@ $("birth-form").addEventListener("submit",e=>{
   const utc=selectBirthInstant(r,choice);
   const observer={latitude:$("lat").valueAsNumber,longitude:$("lon").valueAsNumber},nodeModel=$("node").value;
   const chart=computePreview(utc,observer,nodeModel,true);
-  current={chart,observer,nodeModel,zone:input.timeZone,entry,place:$("place").value.trim(),patrikaName:$("patrika-name").value.trim(),patrikaGotra:$("patrika-gotra").value.trim()};
+  current={chart,observer,nodeModel,zone:input.timeZone,entry,place:$("place").value.trim(),patrikaName:$("patrika-name").value.trim(),patrikaGotra:$("patrika-gotra").value.trim(),patrikaFather:$("patrika-father").value.trim(),patrikaMother:$("patrika-mother").value.trim()};
   render(chart);
   renderBirthPanchang();
   $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश (लाहिड़ी/चित्रापक्ष): "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
