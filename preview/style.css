@@ -168,3 +168,5 @@ table{font-size:16px}
 }
 
 .patrika-panchang{border-block:1px solid #b99b5a;text-align:left;font-size:11pt;line-height:1.65;padding:2mm 1mm;margin:0 0 4mm;overflow-wrap:anywhere}
+
+.patrika-personal{grid-column:1/-1;margin:0;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fffaf0}.patrika-personal summary{cursor:pointer;font-weight:600;color:#803614}.patrika-personal .fields{margin-top:10px}.patrika-personal .small{margin-bottom:0}
