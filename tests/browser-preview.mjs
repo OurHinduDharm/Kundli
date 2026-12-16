@@ -261,6 +261,8 @@ try{
  const birthSummary=await page.locator("#birth-identity dd").allTextContents();
  assert.equal(patrika["लग्नम्"],birthSummary[0]);
  assert.equal(patrika["जन्मराशिः"],birthSummary[1]);
+ const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
+ assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
  assert.equal(patrika["नाम"],undefined);
  assert.equal(patrika["गोत्रम्"],undefined);
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
@@ -296,7 +298,9 @@ try{
  assert.ok(await page.locator("#janma-patrika").evaluate(e=>Math.abs(e.getBoundingClientRect().width-186*96/25.4)<1),"A4 print width does not depend on mobile viewport");
  assert.ok(await page.locator("#patrika-ganesha").evaluate(e=>Math.abs(e.getBoundingClientRect().height-30*96/25.4)<1),"Small 30mm devotional illustration");
  assert.match(await page.locator(".patrika-verses").textContent(),/वंशो विस्तारतां यातु/);
- assert.ok(await page.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height<273*96/25.4),"Sanskrit cover fits the printable A4 height");
+ const coverSizes=await page.locator("#janma-patrika").evaluate(e=>({height:e.getBoundingClientRect().height,children:[...e.querySelector(".patrika-frame").children].map(n=>({name:n.className||n.id||n.tagName,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));
+ console.log("Patrika print geometry",JSON.stringify(coverSizes));
+ assert.ok(coverSizes.height<273*96/25.4,"Sanskrit cover fits the printable A4 height: "+JSON.stringify(coverSizes));
  for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable chart width");
 
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
