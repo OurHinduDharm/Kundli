@@ -141,3 +141,28 @@ table{font-size:16px}
  .kundli-jump a{flex:0 0 auto;white-space:nowrap;min-height:44px}
 }
 @media print{.kundli-jump,.kundli-back-top{display:none!important}}
+
+
+/* Original traditional print design: real text, not a background image.
+   A temporary off-screen layout permits SVG font measurements before print. */
+#janma-patrika.patrika-measuring{display:block!important;position:absolute;left:-12000px;top:0;width:180mm;visibility:hidden;pointer-events:none}
+.patrika-frame{border:4px double #a33624;outline:1px solid #a78b42;outline-offset:3px;padding:5mm;color:#4b2d22;background:#fffdf6;text-align:center}
+.patrika-invocation{font-size:15pt;font-weight:700;color:#8d301f;margin:0 0 2mm}
+.patrika-ornament{color:#a36c22;font-size:25pt;line-height:1;margin:0 0 2mm}
+.patrika-brand{font-size:10pt;letter-spacing:.07em;font-weight:700;color:#735623;margin:0 0 2mm}
+.patrika-frame h2{font-size:26pt;color:#8d301f;line-height:1.35;margin:0 0 2mm}
+.patrika-blessing,.patrika-foot{font-size:13pt;font-weight:700;color:#37663e;margin:2mm 0}
+.patrika-sentence{font-size:11pt;margin:2mm 0 4mm}
+.patrika-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:left;border:1px solid #b99b5a;margin:0 0 4mm}
+.patrika-values>div{padding:2mm 2.5mm;border-bottom:1px solid #e7d8bb;min-width:0}
+.patrika-values dt{color:#8d301f;font-size:9pt;font-weight:600}
+.patrika-values dd{font-size:11pt;font-weight:600;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.patrika-chart-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm;break-inside:avoid}
+.patrika-chart-pair figure{padding:2mm;border:1px solid #b99b5a;border-radius:0;background:transparent}
+.patrika-chart-pair figcaption{font-size:13pt;margin-bottom:2mm;color:#8d301f}
+.patrika-chart-pair svg{width:100%;max-width:66mm;height:auto}
+@media print{
+ #janma-patrika{display:block!important;break-after:page;page-break-after:always;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact;padding:2mm}
+ #janma-patrika .patrika-frame h2{font-size:26pt;margin:0 0 2mm}
+ #janma-patrika .patrika-chart-pair svg{max-width:66mm}
+}
