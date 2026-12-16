@@ -261,6 +261,8 @@ try{
  const birthSummary=await page.locator("#birth-identity dd").allTextContents();
  assert.equal(patrika["लग्नम्"],birthSummary[0]);
  assert.equal(patrika["जन्मराशिः"],birthSummary[1]);
+ assert.equal(patrika["विक्रमसंवत्"],"2083");
+ assert.equal(patrika["शकाब्दः (चान्द्रः)"],"1948");
  const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
  assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
