@@ -166,3 +166,5 @@ table{font-size:16px}
  #janma-patrika .patrika-frame h2{font-size:26pt;margin:0 0 2mm}
  #janma-patrika .patrika-chart-pair svg{max-width:66mm}
 }
+
+.patrika-panchang{border-block:1px solid #b99b5a;text-align:left;font-size:11pt;line-height:1.65;padding:2mm 1mm;margin:0 0 4mm;overflow-wrap:anywhere}
