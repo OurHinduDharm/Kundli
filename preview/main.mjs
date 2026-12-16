@@ -17,6 +17,7 @@ import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeBhavaContext,publicBhavaSummary} from "../src/bhava-context.mjs";
 import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara,birthLunarMonth} from "../src/birth-panchang.mjs";
+import {birthSunriseDurations} from "../src/birth-sunrise-durations.mjs";
 import {avakahadaFromMoon} from "../src/avakahada.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
@@ -454,7 +455,7 @@ function renderPatrikaCharts(){
   draw($("patrika-chandra"),current.chart,"Chandra");
  }finally{panel.classList.remove("patrika-measuring");}
 }
-function renderJanmaPatrika(p=null,vara=null,masa=null){
+function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null){
  if(!current)return;
  const {chart,entry,place,patrikaName,patrikaGotra,patrikaFather,patrikaMother}=current;
  const moon=chart.graha.find(g=>g.id==="Moon");
@@ -470,6 +471,7 @@ function renderJanmaPatrika(p=null,vara=null,masa=null){
   ["जन्मसमयः",entry.time],["जन्मस्थानम्",place||"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
   ["राशीशः",chart.graha.find(g=>g.id===analyzeClassicalPlacements(chart).find(g=>g.id==="Moon")?.dispositor)?.name??"—"],
+  ...["dinamana","ratrimana","ishtakala"].map((key,i)=>[["दिनमानम्","रात्रिमानम्","इष्टकालः"][i],durations?.available?durations[key].ghati+" घटी "+durations[key].pala+" पल":"—"]),
   ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
@@ -495,7 +497,9 @@ function renderBirthPanchang(){
   try{masa=birthLunarMonth({epochMs:+utc,at:ms=>core.at(new Date(ms),t.ttMinusUtcSeconds)});}catch{}
   items.unshift(["जन्म वार",vara?.available?vara.varaName:"उपलब्ध नहीं"],["जन्म मास",masa?.available?(masa.kshaya?masa.birthMonth+" (क्षय मास)":masa.purnimanta):"उपलब्ध नहीं"]);
 
-  renderJanmaPatrika(p,vara,masa);
+  let durations=null;
+  try{durations=birthSunriseDurations({utc,vara,findSunrise:(start,days)=>astronomy.SearchRiseSet("Sun",birthObserver,1,start,days,0)?.date??null,findSunset:(start,days)=>astronomy.SearchRiseSet("Sun",birthObserver,-1,start,days,0)?.date??null});}catch{}
+  renderJanmaPatrika(p,vara,masa,durations);
   const out=$("birth-panchang-output"),dl=el("dl");dl.className="birth-identity";
   for(const [k,v] of items){const div=el("div");div.append(el("dt",k),el("dd",v));dl.append(div);}
   out.append(dl);
