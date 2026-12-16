@@ -286,14 +286,18 @@ try{
  await page.emulateMedia({media:"print"});
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
  assert.equal(await page.locator("#janma-patrika").isVisible(),true);
- await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===160&&i.naturalHeight===144;});
+ await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===240&&i.naturalHeight===262;});
  assert.equal(await page.locator("#patrika-ganesha").isVisible(),true);
- assert.ok((await page.locator("#patrika-ganesha").getAttribute("src")).startsWith("data:image/webp;base64,"));
+ assert.ok((await page.locator("#patrika-ganesha").getAttribute("src")).startsWith("data:image/png;base64,"));
  assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
  assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
  assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");
+ assert.ok(await page.locator("#janma-patrika").evaluate(e=>Math.abs(e.getBoundingClientRect().width-186*96/25.4)<1),"A4 print width does not depend on mobile viewport");
+ assert.ok(await page.locator("#patrika-ganesha").evaluate(e=>Math.abs(e.getBoundingClientRect().height-30*96/25.4)<1),"Small 30mm devotional illustration");
+ assert.match(await page.locator(".patrika-verses").textContent(),/वंशो विस्तारतां यातु/);
  assert.ok(await page.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height<273*96/25.4),"Sanskrit cover fits the printable A4 height");
+ for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable chart width");
 
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
  assert.equal(await page.locator("#birth-form").isVisible(),false);

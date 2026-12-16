@@ -4,3 +4,6 @@ Owner reference: traditional printed Sanskrit janmapatri and an original ornamen
 
 ## Original devotional illustration
 The owner-approved generated illustration was cropped to the four-armed Ganesha, lotus and mouse, excluding every heading and field. A compact 160×144 WebP (4,478 bytes) is embedded by the existing binary loader; no image host or new network request. Actual Sanskrit text and chart data remain separate. The red, gold and green print design is original CSS. CI and visual review of the new cover remain pending.
+
+## Approved line-art revision — 17 December 2026
+Replace earlier color illustration with the owner-approved maroon line-art PNG (240×262; 5,334 bytes; blob 6ba43d40bd75bf32f402a97f098cee53fd942daa). At print size 30mm high, retain both charts at 66mm maximum. Add the supplied traditional invocation and blessing verses as typeset Sanskrit with spelling normalization, without claiming a textual edition. Fix A4 cover width to 186mm instead of measuring on the 360px phone viewport; previous browser CI failed cover height. Keep unvalidated calendar era, dinaratrimana and other attributes withheld. New browser CI and PDF visual review pending.

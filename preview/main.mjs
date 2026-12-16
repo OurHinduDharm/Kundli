@@ -42,9 +42,9 @@ import earlyBytes from "../.provider/data/early-dut1.bin";
 import earlyManifest from "../.provider/data/early-time.json";
 import {permitPublicWidget} from "./public-host-guard.mjs";
 if(!permitPublicWidget(window,document,"main","https://ourhindudharm.blogspot.com/p/janam-kundli.html"))throw new Error("Unauthorized Kundli host");
-import ganeshaArtwork from "./patrika-ganesha.webp.bin";
+import ganeshaArtwork from "./patrika-ganesha-line.png.bin";
 // Embedded original illustration; no external network request or text in the artwork.
-document.getElementById("patrika-ganesha").src="data:image/webp;base64,"+btoa(String.fromCharCode(...ganeshaArtwork));
+document.getElementById("patrika-ganesha").src="data:image/png;base64,"+btoa(String.fromCharCode(...ganeshaArtwork));
 const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest,earlyBytes,earlyManifest);
 const core=createSphutaCore(astronomy,{getAyanamsa,getRahuPosition});
 const calculate=createChartEngine({astronomy,core});
