@@ -13,7 +13,7 @@ Hindi-first birth chart and traditional Jyotish tools for Blogger and future And
 - Vimshottari mahadasha, antardasha, pratyantardasha and current periods; explicit year-length choice and nakshatra elapsed-time or lunar-arc balance. No silent default year convention.
 - On-demand birth-time sensitivity scans, not exact continuous stability or rectification.
 - Offline India city search (7,233 records; GeoNames CC BY 4.0 attribution), manual coordinates and IANA zone. No required server, paid API, external AI service or birth-field persistence.
-- Blogger iframe integration sends only layout height to the exact Blogger origin. No birth data in messages or URLs. Owner-approved manual Pages preview deployment only.
+- Blogger iframe integration sends only layout height to the exact Blogger origin. No birth data in messages or URLs. Owner-approved automatic Pages preview deployment from main after unit, pinned-provider, historical-time input, browser and public-build checks; manual confirmed publication remains available. Pull requests never deploy.
 
 ## Independent evidence and limits
 
@@ -41,4 +41,4 @@ See [Master Feature Roadmap](docs/PRODUCT-DIRECTION.md). Prioritise useful, test
 - `preview/`: browser UI; `integration/blogger-preview.html`: preview embed.
 - `npm test`: structural/unit tests; [browser CI](.github/workflows/browser-preview.yml) builds pinned providers and tests the actual preview. [Independent audit CI](.github/workflows/historical-lagna.yml) includes official time sources, ERFA, Swiss/Moshier and JPL in research only.
 
-See [research notes](research/) for provenance and limitations. Main branch may still be the earlier 2017–2026 preview until PR #2 is approved and merged. No public deployment is implied by this README update.
+See [research notes](research/) for provenance and limitations. The public site remains a labelled development preview. A successful main-branch Pages workflow publishes only the allowlisted preview files; a failed build leaves the previous deployment intact. Private report code and data are excluded.
