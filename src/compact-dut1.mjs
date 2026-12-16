@@ -1,7 +1,8 @@
 // Compact daily IERS DUT1 representation. No ephemeris or predicted data.
 // OHD1 magic, first MJD, count (uint32 LE), then signed 1e-7-second integers.
 const MAGIC=0x3144484f, HEADER=12, SCALE=10000000;
-const FIRST=41317, LAST=61405;
+import {VALID_UNTIL_EXCLUSIVE} from "./time-scales.mjs";
+const FIRST=41317, LAST=Math.ceil(Date.parse(VALID_UNTIL_EXCLUSIVE)/86400000+40587)-1;
 export function encodeDailyDut1(rows,{historical=false}={}){
  if(!Array.isArray(rows)||rows.length<2)throw new RangeError("At least two daily rows required");
  const first=rows[0]?.mjd, count=rows.length;
