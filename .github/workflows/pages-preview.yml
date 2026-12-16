@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/pages-preview.yml'
+  schedule:
+    # Refresh public time data weekly; preserve the existing deployment gates.
+    - cron: "23 3 * * 2"
   workflow_dispatch:
     inputs:
       confirm_preview:
@@ -20,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == true)))
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == true)))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,6 +51,9 @@ jobs:
           source=https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt
           curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$source" -o "$RUNNER_TEMP/iers-c04.txt"
           node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" "$source" .provider/data/observed-dut1.bin > .provider/data/observed-dut1.json
+      - name: Check that the refreshed birth coverage reaches the next weekly build
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {VALID_UNTIL_EXCLUSIVE} from "./src/time-scales.mjs"; const m=JSON.parse(readFileSync(".provider/data/observed-dut1.json")); const end=Math.min(Date.parse(m.lastUtc)+45*86400000,Date.parse(VALID_UNTIL_EXCLUSIVE)); if(!(end>Date.now()+7*86400000)) throw Error("Time coverage needs review: refresh IERS data or reviewed leap-second horizon"); console.log("Reviewed birth coverage through "+new Date(end).toISOString()+" (exclusive)");'
       - name: Audit and package early historical time sources
         run: |
           curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
@@ -78,7 +84,7 @@ jobs:
           path: _site
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == true))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirm_preview == true))
     permissions:
       contents: read
       pages: write

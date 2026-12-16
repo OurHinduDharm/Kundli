@@ -133,7 +133,7 @@ try{
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  await page.locator("#clock-next-day").check();
  const upperCivilDate=await page.locator("#date").getAttribute("max");
- assert.ok(upperCivilDate>="2026-12-17"&&upperCivilDate<="2027-01-01");
+ assert.ok(upperCivilDate>="2026-12-17"&&upperCivilDate<="2027-06-28");
  await page.locator("#date").fill(upperCivilDate);
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);

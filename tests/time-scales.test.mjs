@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {atomicTimeOffset,resolveTimeScales,LEAP_HISTORY} from "../src/time-scales.mjs";
 const t=x=>new Date(x);
 test("1972 base and known historical offsets",()=>{
- for(const [date,tai,tt] of [["1972-01-01",10,42.184],["1980-01-01",19,51.184],["1995-01-01",29,61.184],["2000-01-01",32,64.184],["2010-01-01",34,66.184],["2026-12-12",37,69.184]]){
+ for(const [date,tai,tt] of [["1972-01-01",10,42.184],["1980-01-01",19,51.184],["1995-01-01",29,61.184],["2000-01-01",32,64.184],["2010-01-01",34,66.184],["2026-12-12",37,69.184],["2027-01-01",37,69.184],["2027-06-27T23:59:59Z",37,69.184]]){
   const r=atomicTimeOffset(t(date));assert.equal(r.taiMinusUtcSeconds,tai);assert.ok(Math.abs(r.ttMinusUtcSeconds-tt)<1e-10);
  }
 });
@@ -15,7 +15,7 @@ test("all 27 leap transitions use the incoming offset at effective midnight",()=
  }
 });
 test("unknown historical or future offsets fail rather than extrapolate",()=>{
- for(const date of ["1900-01-01","1971-12-31T23:59:59Z","2027-01-01","2040-01-01","invalid"])assert.throws(()=>atomicTimeOffset(t(date)));
+ for(const date of ["1900-01-01","1971-12-31T23:59:59Z","2027-06-28","2040-01-01","invalid"])assert.throws(()=>atomicTimeOffset(t(date)));
  assert.throws(()=>atomicTimeOffset("2000-01-01"));
 });
 test("UT1 requires independent labelled input; Delta T identity",()=>{

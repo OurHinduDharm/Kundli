@@ -6,7 +6,7 @@ Hindi-first birth chart and traditional Jyotish tools for Blogger and future And
 
 ## Implemented in draft PR #2
 
-- Historical birth years 1900–2026, explicit TT/UT1, IANA historical time zones, repeated/nonexistent local clock handling. Supported instant range is enforced by the reviewed provider; future years need a separate model.
+- Historical birth years from 1900 through the audited rolling coverage, explicit TT/UT1, IANA historical time zones, repeated/nonexistent local clock handling. Supported instant range is enforced by the reviewed provider; coverage cannot exceed the reviewed leap-second horizon (currently 28 June 2027 exclusive). Weekly public refreshes update observed time data; the latest unobserved tail remains explicitly approximate.
 - Shared Panchang sphuta core pinned at `0b51c9a8802a6cad1847e7e128959aba201496e0`, Astronomy Engine 2.1.19 and panchangam-js 3.0.0. Lahiri/Chitrapaksha convention; mean or true nodes explicitly selected.
 - D1/D9 whole-sign charts, north/south display, nine grahas, local geometric lagna, Moon sign/nakshatra/pada, Sripati bhava madhya and sandhi. Chart enlargement and mobile typography; calculation does not depend on the chart style.
 - Birth Panchang at the instant of birth; sunrise-based vara in a separately labelled model.

@@ -1,6 +1,6 @@
 # Historical birth times: staged validation
 
-The post-1972 UTC offset table is transcribed from USNO leap-second history and checked against IERS Bulletin C 72, which announces no leap second at the end of December 2026. This conservative implementation expires before 2027. TT = UTC + (TAI−UTC) + 32.184 seconds; ΔT = TT−UT1. A historical UTC label is not automatically UT1.
+The post-1972 UTC offset table is transcribed from USNO leap-second history and checked against IERS Bulletin C 72, which announces no leap second at the end of December 2026. The official IERS Leap_Second.dat (https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat), updated through Bulletin 72, expires on 28 June 2027. The reviewed exclusive cutoff now follows that date. Weekly public rebuilds refresh C04 observations, with the same 45-day bounded UT1 approximation and a seven-day coverage gate. A new bulletin must still be reviewed before the cutoff is extended; no future leap changes are guessed. TT = UTC + (TAI−UTC) + 32.184 seconds; ΔT = TT−UT1. A historical UTC label is not automatically UT1.
 
 Sources:
 - https://maia.usno.navy.mil/products/leap-second.htm

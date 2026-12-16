@@ -14,12 +14,14 @@ const entries=[
  ["2017-01-01",37]
 ];
 export const LEAP_HISTORY=Object.freeze(entries.map(([date,taiMinusUtcSeconds])=>Object.freeze({date,taiMinusUtcSeconds,ms:Date.parse(date+"T00:00:00Z")})));
-export const VALID_UNTIL_EXCLUSIVE="2027-01-01T00:00:00.000Z";
+// IERS Leap_Second.dat, Bulletin 72: file expires 28 June 2027.
+// Conservative exclusive cutoff; review the next bulletin before extending.
+export const VALID_UNTIL_EXCLUSIVE="2027-06-28T00:00:00.000Z";
 const limit=Date.parse(VALID_UNTIL_EXCLUSIVE);
 const source="USNO TAI-UTC history; IERS Bulletin C 72 (2026-07-06); TT = TAI + 32.184 s";
 export function atomicTimeOffset(utc){
  if(!(utc instanceof Date)||!Number.isFinite(+utc))throw new TypeError("Valid UTC Date required");
- if(+utc<LEAP_HISTORY[0].ms||+utc>=limit)throw new RangeError("UTC epoch outside reviewed leap-second history (1972–2026)");
+ if(+utc<LEAP_HISTORY[0].ms||+utc>=limit)throw new RangeError("UTC epoch outside reviewed leap-second history");
  const record=LEAP_HISTORY.findLast(e=>e.ms<=+utc);
  return {taiMinusUtcSeconds:record.taiMinusUtcSeconds,ttMinusUtcSeconds:record.taiMinusUtcSeconds+32.184,
   effectiveDate:record.date,source,validUntilExclusive:VALID_UNTIL_EXCLUSIVE};

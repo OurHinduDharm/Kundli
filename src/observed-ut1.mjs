@@ -1,4 +1,4 @@
-import {atomicTimeOffset, resolveTimeScales} from "./time-scales.mjs";
+import {atomicTimeOffset, resolveTimeScales,VALID_UNTIL_EXCLUSIVE} from "./time-scales.mjs";
 
 const DAY_MS=86400000, UNIX_MJD=40587;
 const midnight=mjd=>(mjd-UNIX_MJD)*DAY_MS;
@@ -49,8 +49,9 @@ export function createObservedUt1Provider(rows,{source}={}){
 // https://datacenter.iers.org/versionMetadata.php?filename=latestVersionMeta/254_EOP_C04_20u24.62-NOW254.txt
 // Use the source's UT1−UTC column in seconds, not milliseconds.
 // Reject malformed input; exclude pre-1972 and unreviewed future epochs.
-export function parseC04Daily(text,{firstYear=1972,lastYear=2026}={}){
- if(!Number.isInteger(firstYear)||!Number.isInteger(lastYear)||firstYear<1962||lastYear>2026||firstYear>lastYear)throw new RangeError("Unsupported C04 extraction range");
+const reviewedLastYear=new Date(Date.parse(VALID_UNTIL_EXCLUSIVE)-1).getUTCFullYear();
+export function parseC04Daily(text,{firstYear=1972,lastYear=reviewedLastYear}={}){
+ if(!Number.isInteger(firstYear)||!Number.isInteger(lastYear)||firstYear<1962||lastYear>reviewedLastYear||firstYear>lastYear)throw new RangeError("Unsupported C04 extraction range");
  if(typeof text!=="string")throw new TypeError("C04 text required");
  const rows=[];
  let previous=null;
@@ -68,7 +69,7 @@ export function parseC04Daily(text,{firstYear=1972,lastYear=2026}={}){
     d.getUTCMonth()+1!==month||d.getUTCDate()!==day||
     (previous!==null&&mjd<=previous))throw new RangeError("Inconsistent C04 daily epoch");
   previous=mjd;
-  if(year>=firstYear&&year<=lastYear)rows.push({mjd,dut1Seconds});
+  if(year>=firstYear&&year<=lastYear&&+d<Date.parse(VALID_UNTIL_EXCLUSIVE))rows.push({mjd,dut1Seconds});
  }
  if(rows.length<2)throw new RangeError("No supported daily C04 coverage");
  return rows;
