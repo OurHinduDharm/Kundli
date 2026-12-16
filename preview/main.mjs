@@ -455,17 +455,17 @@ function renderJanmaPatrika(p=null,vara=null,masa=null){
  if(!current)return;
  const {chart,entry,place,patrikaName,patrikaGotra}=current;
  const moon=chart.graha.find(g=>g.id==="Moon");
- const av=avakahadaFromMoon(moon);
+ let av=null;try{av=avakahadaFromMoon(moon);}catch{/* retain chart even at an unreviewed sector edge */}
  const month=masa?.available?(masa.kshaya?masa.birthMonth+" (क्षयमासः)":masa.purnimanta):"—";
+ $("patrika-panchang").textContent="अस्मिन् जन्मकाले मासः — "+month+", पक्षः — "+(p?.paksha??"—")+
+  ", तिथिः — "+(p?.tithiName??"—")+", वासरः — "+(vara?.available?vara.varaName:"—")+"। नक्षत्रम् — "+NAK[moon.nakshatra-1]+
+  ", चरणः — "+moon.pada+", योगः — "+(p?.yogaName??"—")+", करणम् — "+(p?.karanaName??"—")+"।";
  const fields=[
   ...(patrikaName?[["नाम",patrikaName]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
   ["जन्मसमयः",entry.time],["जन्मस्थानम्",place||"—"],
-  ["मासः",month],["पक्षः",p?.paksha??"—"],["तिथिः",p?.tithiName??"—"],
-  ["वासरः",vara?.available?vara.varaName:"—"],["नक्षत्रम्",NAK[moon.nakshatra-1]],
-  ["चरणः",moon.pada],["योगः",p?.yogaName??"—"],["करणम्",p?.karanaName??"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
-  ["नामाक्षरम्",av.nameSyllable],["योनिः",av.yoni],["गणः",av.gana],["नाडी",av.nadi]
+  ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
   const d=el("div");d.append(el("dt",label),el("dd",String(value)));return d;
@@ -724,7 +724,7 @@ $("dasha-run").addEventListener("click",()=>{
 function clearResults(){
  current=null;resetFeature("gochara");resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
- for(const id of ["patrika-values","patrika-d1","patrika-chandra","d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
+ for(const id of ["patrika-panchang","patrika-values","patrika-d1","patrika-chandra","d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
