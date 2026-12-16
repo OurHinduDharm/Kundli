@@ -469,6 +469,7 @@ function renderJanmaPatrika(p=null,vara=null,masa=null){
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
   ["जन्मसमयः",entry.time],["जन्मस्थानम्",place||"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
+  ["राशीशः",chart.graha.find(g=>g.id===analyzeClassicalPlacements(chart).find(g=>g.id==="Moon")?.dispositor)?.name??"—"],
   ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
