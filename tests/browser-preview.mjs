@@ -248,6 +248,37 @@ try{
  await page.locator("#example").click();
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
+ // The Sanskrit cover uses only the latest successful birth calculation.
+ assert.equal(await page.locator("#janma-patrika").isVisible(),false);
+ assert.equal(await page.locator("#patrika-d1 [data-house]").count(),12);
+ assert.equal(await page.locator("#patrika-chandra [data-house]").count(),12);
+ const panchang=await page.locator("#birth-panchang-output dd").allTextContents();
+ const prose=await page.locator("#patrika-panchang").textContent();
+ for(const label of ["अस्मिन् जन्मकाले","मासः","पक्षः","तिथिः","वासरः","नक्षत्रम्","चरणः","योगः","करणम्"])assert.ok(prose.includes(label));
+ assert.ok(prose.includes(panchang[4])); // yoga
+ assert.ok(prose.includes(panchang[5])); // karana
+ const patrika=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
+ const birthSummary=await page.locator("#birth-identity dd").allTextContents();
+ assert.equal(patrika["लग्नम्"],birthSummary[0]);
+ assert.equal(patrika["जन्मराशिः"],birthSummary[1]);
+ const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
+ assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
+ assert.equal(patrika["नाम"],undefined);
+ assert.equal(patrika["गोत्रम्"],undefined);
+ assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
+ const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
+ assert.match(moonHouse,/चन्द्र/);
+ // Optional family fields are entered rather than inferred, and invalidate a stale print.
+ await page.locator(".patrika-personal summary").click();
+ await page.locator("#patrika-name").fill("परीक्षण नाम");
+ assert.equal(await page.locator("#results").isVisible(),false);
+ await page.locator("#patrika-gotra").fill("परीक्षण गोत्र");
+ await page.locator("#patrika-father").fill("परीक्षण पिता");
+ await page.locator("#patrika-mother").fill("परीक्षण माता");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ const filled=await page.locator("#patrika-values").textContent();
+ for(const v of ["परीक्षण नाम","परीक्षण गोत्र","परीक्षण पिता","परीक्षण माता"])assert.ok(filled.includes(v));
  // Basic export is browser-local; never request payment or an external report.
  assert.equal(await page.locator("#print-kundli").isVisible(),true);
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
@@ -256,6 +287,22 @@ try{
  await page.waitForFunction(()=>window.__printCalls===1);
  await page.emulateMedia({media:"print"});
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
+ assert.equal(await page.locator("#janma-patrika").isVisible(),true);
+ await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===240&&i.naturalHeight===262;});
+ assert.equal(await page.locator("#patrika-ganesha").isVisible(),true);
+ assert.ok((await page.locator("#patrika-ganesha").getAttribute("src")).startsWith("data:image/png;base64,"));
+ assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
+ assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
+ assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
+ assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");
+ assert.ok(await page.locator("#janma-patrika").evaluate(e=>Math.abs(e.getBoundingClientRect().width-186*96/25.4)<1),"A4 print width does not depend on mobile viewport");
+ assert.ok(await page.locator("#patrika-ganesha").evaluate(e=>Math.abs(e.getBoundingClientRect().height-30*96/25.4)<1),"Small 30mm devotional illustration");
+ assert.match(await page.locator(".patrika-verses").textContent(),/वंशो विस्तारतां यातु/);
+ const coverSizes=await page.locator("#janma-patrika").evaluate(e=>({height:e.getBoundingClientRect().height,children:[...e.querySelector(".patrika-frame").children].map(n=>({name:n.className||n.id||n.tagName,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));
+ console.log("Patrika print geometry",JSON.stringify(coverSizes));
+ assert.ok(coverSizes.height<273*96/25.4,"Sanskrit cover fits the printable A4 height: "+JSON.stringify(coverSizes));
+ for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable chart width");
+
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
  assert.equal(await page.locator("#birth-form").isVisible(),false);
  assert.equal(await page.locator("#print-kundli").isVisible(),false);
