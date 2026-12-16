@@ -7,3 +7,6 @@ The owner-approved generated illustration was cropped to the four-armed Ganesha,
 
 ## Approved line-art revision — 17 December 2026
 Replace earlier color illustration with the owner-approved maroon line-art PNG (240×262; 5,334 bytes; blob 6ba43d40bd75bf32f402a97f098cee53fd942daa). At print size 30mm high, retain both charts at 66mm maximum. Add the supplied traditional invocation and blessing verses as typeset Sanskrit with spelling normalization, without claiming a textual edition. Fix A4 cover width to 186mm instead of measuring on the 360px phone viewport; previous browser CI failed cover height. Keep unvalidated calendar era, dinaratrimana and other attributes withheld. New browser CI and PDF visual review pending.
+
+## Compact A4 follow-up
+Earlier line-art revision passed model and provider tests but failed mobile preview A4 height. Preserve 30mm image and 66mm square charts; use four-column personal detail grid and explicit print-only line heights. Log component dimensions if the A4 check fails. Add actual Moon sign lord via existing classical placements; independently assert all twelve sign-lord mappings in the browser test fixture lookup. No new calendar year or rise/set convention asserted. CI pending; do not publish before successful print check.
