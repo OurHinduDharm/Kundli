@@ -132,7 +132,9 @@ try{
  await page.locator("#clock-period").selectOption("AM");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  await page.locator("#clock-next-day").check();
- await page.locator("#date").fill("2026-12-13");
+ const upperCivilDate=await page.locator("#date").getAttribute("max");
+ assert.ok(upperCivilDate>="2026-12-17"&&upperCivilDate<="2027-01-01");
+ await page.locator("#date").fill(upperCivilDate);
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.match(await page.locator("#status").textContent(),/समर्थित अवधि/);
@@ -203,13 +205,22 @@ try{
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
+ // Regression: the old December 13 cap blocked valid recent births.
+ await page.locator("#date").fill("2026-12-16");
+ await page.locator("#clock-period").selectOption("PM");
+ await chooseTime("12:00");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ assert.equal(await page.locator("#birth-panchang-output dd").count(),6);
+ assert.doesNotMatch(await page.locator("#birth-panchang-output dd").nth(1).textContent(),/उपलब्ध नहीं/);
  // Adjacent civil date at the upper edge, and partial sensitivity coverage.
- await page.locator("#date").fill("2026-12-13");
+ await page.locator("#date").fill(upperCivilDate);
  await page.locator("#clock-period").selectOption("AM");
  await chooseTime("5:29:00");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
- assert.match(await page.locator("#details").textContent(),/2026-12-12T23:59:00/);
+ const lastSupportedMinute=new Date(Date.parse(upperCivilDate+"T00:00:00Z")-60000).toISOString().slice(0,19);
+ assert.ok((await page.locator("#details").textContent()).includes(lastSupportedMinute));
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();
  assert.match(await page.locator("#sensitivity-status").textContent(),/11 में से 6/);

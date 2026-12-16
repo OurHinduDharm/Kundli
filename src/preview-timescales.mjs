@@ -1,6 +1,6 @@
 import {decodeDailyDut1} from "./compact-dut1.mjs";
 import {createObservedUt1Provider} from "./observed-ut1.mjs";
-import {resolveTimeScales} from "./time-scales.mjs";
+import {resolveTimeScales,VALID_UNTIL_EXCLUSIVE} from "./time-scales.mjs";
 import {createHistoricalUt1Provider} from "./pre1972-time.mjs";
 import {createHistoricalDeltaTProvider} from "./historical-delta-t.mjs";
 
@@ -23,7 +23,8 @@ export function createPreviewTimeProvider(bytes,manifest,earlyBytes,earlyManifes
   reconstructed=createHistoricalDeltaTProvider(m.deltaTRows,{source:"USNO historic Delta T; sha256="+m.deltaTSha256});
  }
  const start=reconstructed?Date.parse(reconstructed.firstLabel):modernStart;
- const end=Math.min(Date.UTC(2026,11,13),last+45*86400000);
+ // Cap at the reviewed leap-second horizon as well as the bounded recent tail.
+ const end=Math.min(Date.parse(VALID_UNTIL_EXCLUSIVE),last+45*86400000);
  function at(utc){
   if(!(utc instanceof Date)||!Number.isFinite(+utc)||+utc<start||+utc>=end)throw new RangeError("जन्मक्षण उपलब्ध ऐतिहासिक समय-सीमा से बाहर है।");
   if(early&&+utc<Date.parse(early.firstUtc))return reconstructed.at(utc);

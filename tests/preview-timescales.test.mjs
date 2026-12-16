@@ -40,3 +40,16 @@ test("all historical preview time regimes join without silently using modern UTC
  assert.equal(p.at(new Date("1972-01-01T00:00:00Z")).ttMinusUtcSeconds,42.184);
  assert.throws(()=>createPreviewTimeProvider(bytes,manifest,early,{...m,c04Sha256:"e".repeat(64)}));
 });
+
+test("recent coverage derives from reviewed leap horizon and audited snapshot, not December 13",()=>{
+ const DAY=86400000,start=41317;
+ for(const [last,expected] of [["2026-11-11","2026-12-26"],["2026-12-01","2027-01-01"]]){
+  const end=Date.parse(last+"T00:00:00Z")/DAY+40587;
+  const rows=Array.from({length:end-start+1},(_,i)=>({mjd:start+i,dut1Seconds:0.1}));
+  const data=encodeDailyDut1(rows);
+  const p=createPreviewTimeProvider(data,{...manifest,lastUtc:last+"T00:00:00.000Z",observedRows:rows.length,compactBytes:data.length});
+  assert.equal(p.endUtcExclusive,expected+"T00:00:00.000Z");
+  assert.equal(p.at(new Date("2026-12-16T06:30:00Z")).ut1Approximation,true);
+  assert.throws(()=>p.at(new Date(p.endUtcExclusive)));
+ }
+});

@@ -45,6 +45,8 @@ const timeProvider=createPreviewTimeProvider(dut1Bytes,dut1Manifest,earlyBytes,e
 const core=createSphutaCore(astronomy,{getAyanamsa,getRahuPosition});
 const calculate=createChartEngine({astronomy,core});
 const $=id=>document.getElementById(id);
+// Allow the adjacent local civil date; the resolved UTC instant remains strictly checked.
+$("date").max=timeProvider.endUtcExclusive.slice(0,10);
 const NAK=["अश्विनी","भरणी","कृत्तिका","रोहिणी","मृगशिरा","आर्द्रा","पुनर्वसु","पुष्य","आश्लेषा","मघा","पूर्वाफाल्गुनी","उत्तराफाल्गुनी","हस्त","चित्रा","स्वाती","विशाखा","अनुराधा","ज्येष्ठा","मूल","पूर्वाषाढ़ा","उत्तराषाढ़ा","श्रवण","धनिष्ठा","शतभिषा","पूर्वाभाद्रपद","उत्तराभाद्रपद","रेवती"];
 const svgNS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={},text){
