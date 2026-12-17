@@ -333,6 +333,7 @@ try{
  assert.ok((await page.locator("#patrika-ganesha").getAttribute("src")).startsWith("data:image/png;base64,"));
  assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
  assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
+ assert.ok(await page.locator(".patrika-frame").evaluate(e=>getComputedStyle(e).borderImageSource.includes("data:image/svg+xml")&&parseFloat(getComputedStyle(e).borderTopWidth)>10),"Ornamental border applied in actual print layout");
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
  assert.equal(await page.locator("#d1 svg").isVisible(),false,"D1 printed once on cover");
  assert.equal(await page.locator("#d9 svg").isVisible(),true,"D9 retained in detail page");
