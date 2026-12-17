@@ -293,6 +293,17 @@ try{
  const december=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
  assert.equal(december["विक्रमसंवत्"],"2083");
  assert.equal(december["शकाब्दः (चान्द्रः)"],"1948");
+ assert.equal(december["संवत्सरः"],"रौद्र");
+ for(const field of ["राशिवर्णः","वश्यम्","नामाक्षरवर्गः"])assert.ok(december[field]&&december[field]!=="—");
+ const snapshotGrahas=await page.locator("#grahas").innerHTML();
+ await page.locator("#chart-style").selectOption("south");
+ const southValues=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
+ assert.equal(southValues["संवत्सरः"],"पराभव");
+ assert.equal(southValues["जन्मराशिः"],december["जन्मराशिः"]);
+ assert.equal(await page.locator("#grahas").innerHTML(),snapshotGrahas);
+ await page.locator("#chart-style").selectOption("north");
+ assert.match(await page.locator("#patrika-values").textContent(),/रौद्र/);
+
  await page.locator("#example").click();
  await page.locator("#results").waitFor({state:"visible"});
  // Optional family fields are entered rather than inferred, and invalidate a stale print.
