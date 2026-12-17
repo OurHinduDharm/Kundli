@@ -40,7 +40,31 @@ jobs:
           node scripts/prepare-historical-preview.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historic-deltat.data" .provider/data
       - run: node_modules/.bin/esbuild preview/main.mjs --bundle --platform=browser --loader:.bin=binary --outfile=preview/bundle.js --metafile="$RUNNER_TEMP/kundli-public-meta.json"
       - run: node scripts/check-public-build.mjs "$RUNNER_TEMP/kundli-public-meta.json"
-      - run: node tests/browser-preview.mjs
+      - name: Test mobile and retain synthetic print proofs
+        env:
+          PATRIKA_PROOF_DIR: ${{ runner.temp }}/patrika-proof
+        run: node tests/browser-preview.mjs
+      - name: Render and verify first pages of both real PDFs
+        env:
+          PROOF_DIR: ${{ runner.temp }}/patrika-proof
+        run: |
+          if ! command -v pdftoppm >/dev/null || ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
+          for style in north south; do
+            pdf="$PROOF_DIR/janma-patrika-$style.pdf"
+            pdfinfo "$pdf"
+            pdftoppm -f 1 -l 1 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-$style-first-page"
+            pdftotext -f 1 -l 1 "$pdf" "$PROOF_DIR/janma-patrika-$style-first-page.txt"
+            tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-$style-first-page.txt" | grep -qF OurHinduDharm
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: janma-patrika-print-proof
+          path: ${{ runner.temp }}/patrika-proof/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: kundli-preview-not-for-publication
