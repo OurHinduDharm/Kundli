@@ -221,3 +221,12 @@ table{font-size:16px}
 /* Keep original art and charts at approved size; compact field spacing only. */
 .patrika-class-note{font-size:8pt;line-height:1.25;color:#705b45;margin:0 0 1mm;text-align:left}
 @media print{#janma-patrika .patrika-values>div{padding:.75mm 1.5mm}#janma-patrika .patrika-values{margin-bottom:1mm}}
+
+
+/* The traditional cover already includes D1 and Chandra. Print D9 only
+   in the basic detail section; never change the interactive chart pair. */
+@media print{
+ #results>.charts{grid-template-columns:minmax(0,1fr);justify-items:center}
+ #results>.charts>figure:has(#d1){display:none!important}
+ #results>.charts>figure:has(#d9){width:100%;max-width:90mm}
+}
