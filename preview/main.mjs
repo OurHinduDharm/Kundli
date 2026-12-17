@@ -19,6 +19,8 @@ import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara,birthLunarMonth} from "../src/birth-panchang.mjs";
 import {birthSunriseDurations} from "../src/birth-sunrise-durations.mjs";
 import {birthLunarEras} from "../src/birth-lunar-eras.mjs";
+import {patrikaRegional} from "../src/patrika-regional.mjs";
+import {patrikaAvakahada} from "../src/patrika-avakahada.mjs";
 import {avakahadaFromMoon} from "../src/avakahada.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
@@ -156,7 +158,7 @@ function renderExtraChart(){
  }catch(e){figure.hidden=true;target.replaceChildren();$("extra-chart-status").textContent="चित्र उपलब्ध नहीं: "+e.message;}
 }
 $("extra-chart-kind").addEventListener("change",()=>{$("extra-chart-status").textContent="";renderExtraChart();});
-$("chart-style").addEventListener("change",()=>{if(current){renderChartStyle(current.chart);renderPatrikaCharts();}});
+$("chart-style").addEventListener("change",()=>{if(current){renderChartStyle(current.chart);renderJanmaPatrika(...(current.patrikaContext??[]));}});
 function syncChartZoomHint(){
  const zoom=$("chart-zoom").getAttribute("aria-pressed")==="true";
  const overflow=zoom&&[...$("results").querySelectorAll(".chart-viewport")].some(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);
@@ -459,10 +461,12 @@ function renderPatrikaCharts(){
 }
 function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null){
  if(!current)return;
+ current.patrikaContext=[p,vara,masa,durations,eras];
  const {chart,entry,place,patrikaName,patrikaGotra,patrikaFather,patrikaMother}=current;
  const moon=chart.graha.find(g=>g.id==="Moon");
- let av=null;try{av=avakahadaFromMoon(moon);}catch{/* retain chart even at an unreviewed sector edge */}
- const month=masa?.available?(masa.kshaya?masa.birthMonth+" (क्षयमासः)":masa.purnimanta):"—";
+ let av=null;try{av=patrikaAvakahada(moon);}catch{/* retain chart even at an unreviewed sector edge */}
+ const regional=patrikaRegional({style:$("chart-style").value,masa,eras});
+ const month=regional.month??"—";
  $("patrika-panchang").textContent="अस्मिन् जन्मकाले मासः — "+month+", पक्षः — "+(p?.paksha??"—")+
   ", तिथिः — "+(p?.tithiName??"—")+", वासरः — "+(vara?.available?vara.varaName:"—")+"। नक्षत्रम् — "+NAK[moon.nakshatra-1]+
   ", चरणः — "+moon.pada+", योगः — "+(p?.yogaName??"—")+", करणम् — "+(p?.karanaName??"—")+"।";
@@ -472,10 +476,11 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
   ["जन्मसमयः",entry.time],["जन्मस्थानम्",place||"—"],
   ["विक्रमसंवत्",eras?.available?eras.vikram:"—"],["शकाब्दः (चान्द्रः)",eras?.available?eras.shaka:"—"],
+  ["संवत्सरः",regional.samvatsara??"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
   ["राशीशः",chart.graha.find(g=>g.id===analyzeClassicalPlacements(chart).find(g=>g.id==="Moon")?.dispositor)?.name??"—"],
   ...["dinamana","ratrimana","ishtakala"].map((key,i)=>[["दिनमानम्","रात्रिमानम्","इष्टकालः"][i],durations?.available?durations[key].ghati+" घटी "+durations[key].pala+" पल":"—"]),
-  ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"]
+  ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"],["राशिवर्णः",av?.rashiVarna??"—"],["वश्यम्",av?.vashya??"—"],["नामाक्षरवर्गः",av?.nameVarga??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
   const d=el("div");d.append(el("dt",label),el("dd",String(value)));return d;
