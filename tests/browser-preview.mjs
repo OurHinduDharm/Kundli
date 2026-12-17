@@ -261,6 +261,10 @@ try{
  const birthSummary=await page.locator("#birth-identity dd").allTextContents();
  assert.equal(patrika["लग्नम्"],birthSummary[0]);
  assert.equal(patrika["जन्मराशिः"],birthSummary[1]);
+ // The built-in example is 1 January 2026, before Chaitradi turnover.
+ assert.equal(await page.locator("#date").inputValue(),"2026-01-01");
+ assert.equal(patrika["विक्रमसंवत्"],"2082");
+ assert.equal(patrika["शकाब्दः (चान्द्रः)"],"1947");
  const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
  assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
@@ -273,6 +277,24 @@ try{
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
  assert.match(moonHouse,/चन्द्र/);
+ // Independently exercise the later civil date without changing other fixture expectations.
+ // Real ephemeris checks on both unambiguous sides of the March turnover.
+ for(const [date,v,s] of [["2026-03-18","2082","1947"],["2026-03-20","2083","1948"]]){
+  await page.locator("#date").fill(date);
+  await page.locator('button[type="submit"]').click();
+  await page.locator("#results").waitFor({state:"visible"});
+  const values=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
+  assert.equal(values["विक्रमसंवत्"],v,date);
+  assert.equal(values["शकाब्दः (चान्द्रः)"],s,date);
+ }
+ await page.locator("#date").fill("2026-12-16");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ const december=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
+ assert.equal(december["विक्रमसंवत्"],"2083");
+ assert.equal(december["शकाब्दः (चान्द्रः)"],"1948");
+ await page.locator("#example").click();
+ await page.locator("#results").waitFor({state:"visible"});
  // Optional family fields are entered rather than inferred, and invalidate a stale print.
  await page.locator(".patrika-personal summary").click();
  await page.locator("#patrika-name").fill("परीक्षण नाम");
@@ -381,6 +403,8 @@ try{
  const snapshot=async(id)=>page.locator("#"+id+" [data-house]").evaluateAll(groups=>groups.map(g=>({house:g.getAttribute("data-house"),rashi:g.getAttribute("data-rashi"),grahas:[...g.querySelectorAll("[data-graha-label]")].flatMap(e=>e.textContent.trim().split(/\s+/))})).sort((a,b)=>Number(a.house)-Number(b.house)));
  const north=[await snapshot("d1"),await snapshot("d9")],originalRows=await page.locator("#grahas").innerHTML();
  await page.locator("#chart-style").selectOption("south");
+ for(const id of ["patrika-d1","patrika-chandra"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);assert.equal(await page.locator("#"+id+" [data-rashi='12']").getAttribute("data-cell"),"0,0");}
+
  for(const [i,id] of ["d1","d9"].entries()){
   assert.deepEqual(await snapshot(id),north[i]);
   assert.equal(await page.locator("#"+id+" [data-asc-label]").count(),1);
@@ -394,6 +418,7 @@ try{
  assert.equal(await page.locator("#grahas").innerHTML(),originalRows);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"South Indian chart mobile overflow");
  await page.locator("#chart-style").selectOption("north");
+ for(const id of ["patrika-d1","patrika-chandra"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),0);assert.equal(await page.locator("#"+id+" [data-house]").count(),12);}
  assert.deepEqual(await snapshot("d1"),north[0]);
  assert.deepEqual(await snapshot("d9"),north[1]);
  // Check actual rendered font size at common small phone widths.
