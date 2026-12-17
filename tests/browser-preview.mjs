@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright-core";
 import {pathToFileURL} from "node:url";
 import path from "node:path";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox"]});
 try{
  const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
@@ -370,6 +370,28 @@ try{
  const basicPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
  assert.equal(basicPdf.subarray(0,5).toString(),"%PDF-");
  assert.ok(/\/Type\s*\/Page\b/.test(basicPdf.toString("latin1")),"PDF contains a page");
+ // Store only the synthetic fixture PDF when CI explicitly requests proof.
+ const proofDir=process.env.PATRIKA_PROOF_DIR;
+ if(proofDir){
+  mkdirSync(proofDir,{recursive:true});
+  writeFileSync(path.join(proofDir,"janma-patrika-north.pdf"),basicPdf);
+  // The hidden screen control cannot be operated through print media.
+  await page.emulateMedia({media:"screen"});
+  await page.locator("#chart-style").selectOption("south");
+  await page.emulateMedia({media:"print"});
+  await page.evaluate(()=>document.fonts.ready);
+  for(const id of ["patrika-d1","patrika-chandra"]){
+   assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);
+   assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable south chart");
+  }
+  const southHeight=await page.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
+  assert.ok(southHeight<273*96/25.4,"Southern A4 cover fits: "+southHeight);
+  const southPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+  assert.equal(southPdf.subarray(0,5).toString(),"%PDF-");
+  writeFileSync(path.join(proofDir,"janma-patrika-south.pdf"),southPdf);
+  await page.emulateMedia({media:"screen"});
+  await page.locator("#chart-style").selectOption("north");
+ }
  await page.emulateMedia({media:"screen"});
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
