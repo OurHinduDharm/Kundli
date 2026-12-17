@@ -326,11 +326,15 @@ try{
  for(const v of ["परीक्षण नाम","परीक्षण गोत्र","परीक्षण पिता","परीक्षण माता"])assert.ok(filled.includes(v));
  // Basic export is browser-local; never request payment or an external report.
  assert.equal(await page.locator("#print-kundli").isVisible(),true);
+ await page.waitForFunction(()=>document.getElementById("print-kundli").dataset.fontState==="ready");
+ assert.equal(await page.locator("#print-kundli").isEnabled(),true);
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
  await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
  await page.locator("#print-kundli").click();
  await page.waitForFunction(()=>window.__printCalls===1);
  await page.emulateMedia({media:"print"});
+ await assertRenderedDevanagari("#patrika-values dd");
+ await assertRenderedDevanagari("#patrika-d1 [data-graha-label]");
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
  assert.equal(await page.locator("#janma-patrika").isVisible(),true);
  await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===240&&i.naturalHeight===262;});
@@ -828,6 +832,45 @@ try{
  await wide.setViewportSize({width:1100,height:800});
  await wide.locator("#chart-zoom-note").waitFor({state:"hidden"});
  await wide.close();
+
+ // A failed or slow font must not silently print using fallback glyphs.
+ for(const fail of [false,true]){
+  const fontsPage=await browser.newPage({viewport:{width:360,height:800},isMobile:true});
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await fontsPage.route("https://ourhindudharm.github.io/Kundli/**",async route=>{
+   const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
+   const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
+   if(file==="devanagari-5.3.2.woff2"){
+    await gate;
+    if(fail)return route.abort();
+   }
+   return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
+  });
+  try{
+   await fontsPage.goto("https://ourhindudharm.github.io/Kundli/",{waitUntil:"domcontentloaded"});
+   await fontsPage.locator("#example").click();
+   await fontsPage.locator("#results").waitFor({state:"visible"});
+   assert.equal(await fontsPage.locator("#print-kundli").isEnabled(),false);
+   await fontsPage.evaluate(()=>{
+    window.__prints=0;window.print=()=>{window.__prints++;};
+    document.getElementById("print-kundli").dispatchEvent(new Event("click"));
+   });
+   assert.equal(await fontsPage.evaluate(()=>window.__prints),0);
+   release();
+   await fontsPage.waitForFunction(state=>document.getElementById("print-kundli").dataset.fontState===state,fail?"error":"ready");
+   assert.equal(await fontsPage.locator("#print-kundli").isEnabled(),!fail);
+   if(fail){
+    assert.match(await fontsPage.locator("#print-font-status").textContent(),/फ़ॉन्ट नहीं लोड हुआ/);
+    await fontsPage.evaluate(()=>document.getElementById("print-kundli").dispatchEvent(new Event("click")));
+    assert.equal(await fontsPage.evaluate(()=>window.__prints),0);
+   }else{
+    await fontsPage.locator("#print-kundli").click();
+    assert.equal(await fontsPage.evaluate(()=>window.__prints),1);
+   }
+  }finally{release();await fontsPage.close();}
+ }
+ console.log("Print font gate: delayed load and rejected download verified");
 
  // Simulate the exact cross-origin Blogger/Pages pair without external traffic.
  const embed=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
