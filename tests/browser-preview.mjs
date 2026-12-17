@@ -350,7 +350,7 @@ try{
  assert.equal(await page.locator("#birth-form").isVisible(),false);
  assert.equal(await page.locator("#print-kundli").isVisible(),false);
  assert.equal(await page.locator(".kundli-jump").isVisible(),false);
- assert.equal(await page.locator("#d1 svg").isVisible(),true);
+ assert.equal(await page.locator("#d1 svg").isVisible(),false,"Only the cover D1 is printed");
  assert.equal(await page.locator("#d9 svg").isVisible(),true);
  assert.equal(await page.locator("#grahas tr:visible").count(),9);
  assert.equal(await page.locator("#grahas [data-asta]").count(),6);
