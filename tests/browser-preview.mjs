@@ -278,6 +278,15 @@ try{
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
  assert.match(moonHouse,/चन्द्र/);
  // Independently exercise the later civil date without changing other fixture expectations.
+ // Real ephemeris checks on both unambiguous sides of the March turnover.
+ for(const [date,v,s] of [["2026-03-18","2082","1947"],["2026-03-20","2083","1948"]]){
+  await page.locator("#date").fill(date);
+  await page.locator('button[type="submit"]').click();
+  await page.locator("#results").waitFor({state:"visible"});
+  const values=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
+  assert.equal(values["विक्रमसंवत्"],v,date);
+  assert.equal(values["शकाब्दः (चान्द्रः)"],s,date);
+ }
  await page.locator("#date").fill("2026-12-16");
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
