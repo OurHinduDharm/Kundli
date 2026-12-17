@@ -213,18 +213,42 @@ function render(chart){
 
 
 let current=null;
-// Recompute layout after the local webfont loads, without changing chart data.
-document.fonts?.addEventListener("loadingdone",()=>{
- if(!current||$("results").hidden)return;
- renderChartStyle(current.chart);
- renderPatrikaCharts();
-});
-// Printing stays in the current document, including the Blogger iframe.
-// Keep the print call synchronous with the user gesture in sandboxed/mobile browsers.
-// The bundled font is loaded by the page; the browser also waits for document loading.
+// Begin loading before birth calculation, including the weights used on the
+// Sanskrit cover and SVGs. A FontFaceSet.ready promise alone can also resolve
+// after a failed download, so require the actual named face to be loaded.
+const printFontSample="श्रीगणेशाय नमः जन्म कुण्डली शुक्र क्र रौद्र सिद्धार्थी क्ष त्र ज्ञ ऋ ष्ट";
+const printFontSpecs=[400,500,600,650,700].map(w=>w+' 18px "OHD Devanagari"');
+let printFontReady=false;
+async function preparePrintFont(){
+ const button=$("print-kundli"),status=$("print-font-status");
+ button.disabled=true;
+ button.dataset.fontState="loading";
+ status.textContent="देवनागरी फ़ॉन्ट लोड हो रहा है।";
+ try{
+  if(!document.fonts)throw Error("Font loading API unavailable");
+  const faces=await Promise.all(printFontSpecs.map(spec=>document.fonts.load(spec,printFontSample)));
+  await document.fonts.ready;
+  if(!faces.every(list=>list.length>0&&list.every(face=>face.status==="loaded"))||
+     !printFontSpecs.every(spec=>document.fonts.check(spec,printFontSample)))throw Error("Print font unavailable");
+  if(current&&!$("results").hidden){
+   // Chart text placement uses getBBox; repeat measurements with the actual face.
+   renderChartStyle(current.chart);renderPatrikaCharts();
+  }
+  printFontReady=true;
+  button.dataset.fontState="ready";button.disabled=false;status.textContent="";
+ }catch{
+  printFontReady=false;button.dataset.fontState="error";
+  status.textContent="देवनागरी फ़ॉन्ट नहीं लोड हुआ। इंटरनेट जाँचकर पृष्ठ दोबारा खोलें; सही फ़ॉन्ट के बिना PDF नहीं बनेगी।";
+ }
+}
+// The eventual print call must remain synchronous with a real mobile/iframe
+// gesture; do not await a font promise inside window.print's click handler.
 $("print-kundli").addEventListener("click",()=>{
- if(current&&!$("results").hidden)window.print();
+ if(!printFontReady||!current||$("results").hidden)return;
+ if(!printFontSpecs.every(spec=>document.fonts.check(spec,printFontSample)))return;
+ window.print();
 });
+void preparePrintFont();
 function inPreviewRange(utc){
  return +utc>=Date.parse(timeProvider.firstUtc)&&+utc<Date.parse(timeProvider.endUtcExclusive);
 }

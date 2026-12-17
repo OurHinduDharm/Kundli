@@ -265,8 +265,14 @@ try{
  assert.equal(await page.locator("#date").inputValue(),"2026-01-01");
  assert.equal(patrika["विक्रमसंवत्"],"2082");
  assert.equal(patrika["शकाब्दः (चान्द्रः)"],"1947");
+ assert.equal(patrika["संवत्सरः"],"सिद्धार्थी");
  const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
  assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
+ // Preserve the ordinary Unicode consonant + virama + ra spelling.
+ // Do not insert a joiner or replace the conjunct to mimic one typeface.
+ assert.equal(patrika["राशीशः"],"शुक्र");
+ assert.deepEqual([...patrika["राशीशः"]].map(c=>c.codePointAt(0)),[0x0936,0x0941,0x0915,0x094d,0x0930]);
+
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
  const day=toPalas(patrika["दिनमानम्"]),night=toPalas(patrika["रात्रिमानम्"]),elapsed=toPalas(patrika["इष्टकालः"]);
  assert.ok(day>0&&night>0&&Math.abs(day+night-3600)<15);
@@ -286,6 +292,7 @@ try{
   const values=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
   assert.equal(values["विक्रमसंवत्"],v,date);
   assert.equal(values["शकाब्दः (चान्द्रः)"],s,date);
+  assert.equal(values["संवत्सरः"],s==="1947"?"सिद्धार्थी":"रौद्र",date);
  }
  await page.locator("#date").fill("2026-12-16");
  await page.locator('button[type="submit"]').click();
@@ -319,11 +326,15 @@ try{
  for(const v of ["परीक्षण नाम","परीक्षण गोत्र","परीक्षण पिता","परीक्षण माता"])assert.ok(filled.includes(v));
  // Basic export is browser-local; never request payment or an external report.
  assert.equal(await page.locator("#print-kundli").isVisible(),true);
+ await page.waitForFunction(()=>document.getElementById("print-kundli").dataset.fontState==="ready");
+ assert.equal(await page.locator("#print-kundli").isEnabled(),true);
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
  await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;};});
  await page.locator("#print-kundli").click();
  await page.waitForFunction(()=>window.__printCalls===1);
  await page.emulateMedia({media:"print"});
+ await assertRenderedDevanagari("#patrika-values dd");
+ await assertRenderedDevanagari("#patrika-d1 [data-graha-label]");
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
  assert.equal(await page.locator("#janma-patrika").isVisible(),true);
  await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===240&&i.naturalHeight===262;});
@@ -331,7 +342,10 @@ try{
  assert.ok((await page.locator("#patrika-ganesha").getAttribute("src")).startsWith("data:image/png;base64,"));
  assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
  assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
+ assert.ok(await page.locator(".patrika-frame").evaluate(e=>getComputedStyle(e).borderImageSource.includes("data:image/svg+xml")&&parseFloat(getComputedStyle(e).borderTopWidth)>10),"Ornamental border applied in actual print layout");
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
+ assert.equal(await page.locator("#d1 svg").isVisible(),false,"D1 printed once on cover");
+ assert.equal(await page.locator("#d9 svg").isVisible(),true,"D9 retained in detail page");
  assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");
  assert.ok(await page.locator("#janma-patrika").evaluate(e=>Math.abs(e.getBoundingClientRect().width-186*96/25.4)<1),"A4 print width does not depend on mobile viewport");
  assert.ok(await page.locator("#patrika-ganesha").evaluate(e=>Math.abs(e.getBoundingClientRect().height-30*96/25.4)<1),"Small 30mm devotional illustration");
@@ -345,7 +359,7 @@ try{
  assert.equal(await page.locator("#birth-form").isVisible(),false);
  assert.equal(await page.locator("#print-kundli").isVisible(),false);
  assert.equal(await page.locator(".kundli-jump").isVisible(),false);
- assert.equal(await page.locator("#d1 svg").isVisible(),true);
+ assert.equal(await page.locator("#d1 svg").isVisible(),false,"Only the cover D1 is printed");
  assert.equal(await page.locator("#d9 svg").isVisible(),true);
  assert.equal(await page.locator("#grahas tr:visible").count(),9);
  assert.equal(await page.locator("#grahas [data-asta]").count(),6);
@@ -384,6 +398,8 @@ try{
    assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);
    assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable south chart");
   }
+  assert.equal(await page.locator("#d1 svg").isVisible(),false);
+  assert.equal(await page.locator("#d9 svg").isVisible(),true);
   const southHeight=await page.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
   assert.ok(southHeight<273*96/25.4,"Southern A4 cover fits: "+southHeight);
   const southPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
@@ -395,6 +411,8 @@ try{
  await page.emulateMedia({media:"screen"});
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
+ assert.equal(await page.locator("#d1 svg").isVisible(),true,"Interactive D1 unchanged");
+ assert.equal(await page.locator("#d9 svg").isVisible(),true);
  const identity=page.locator("#birth-identity");
  assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न","लग्न नक्षत्र"]);
  const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
@@ -814,6 +832,45 @@ try{
  await wide.setViewportSize({width:1100,height:800});
  await wide.locator("#chart-zoom-note").waitFor({state:"hidden"});
  await wide.close();
+
+ // A failed or slow font must not silently print using fallback glyphs.
+ for(const fail of [false,true]){
+  const fontsPage=await browser.newPage({viewport:{width:360,height:800},isMobile:true});
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await fontsPage.route("https://ourhindudharm.github.io/Kundli/**",async route=>{
+   const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
+   const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
+   if(file==="devanagari-5.3.2.woff2"){
+    await gate;
+    if(fail)return route.abort();
+   }
+   return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
+  });
+  try{
+   await fontsPage.goto("https://ourhindudharm.github.io/Kundli/",{waitUntil:"domcontentloaded"});
+   await fontsPage.locator("#example").click();
+   await fontsPage.locator("#results").waitFor({state:"visible"});
+   assert.equal(await fontsPage.locator("#print-kundli").isEnabled(),false);
+   await fontsPage.evaluate(()=>{
+    window.__prints=0;window.print=()=>{window.__prints++;};
+    document.getElementById("print-kundli").dispatchEvent(new Event("click"));
+   });
+   assert.equal(await fontsPage.evaluate(()=>window.__prints),0);
+   release();
+   await fontsPage.waitForFunction(state=>document.getElementById("print-kundli").dataset.fontState===state,fail?"error":"ready");
+   assert.equal(await fontsPage.locator("#print-kundli").isEnabled(),!fail);
+   if(fail){
+    assert.match(await fontsPage.locator("#print-font-status").textContent(),/फ़ॉन्ट नहीं लोड हुआ/);
+    await fontsPage.evaluate(()=>document.getElementById("print-kundli").dispatchEvent(new Event("click")));
+    assert.equal(await fontsPage.evaluate(()=>window.__prints),0);
+   }else{
+    await fontsPage.locator("#print-kundli").click();
+    assert.equal(await fontsPage.evaluate(()=>window.__prints),1);
+   }
+  }finally{release();await fontsPage.close();}
+ }
+ console.log("Print font gate: delayed load and rejected download verified");
 
  // Simulate the exact cross-origin Blogger/Pages pair without external traffic.
  const embed=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
