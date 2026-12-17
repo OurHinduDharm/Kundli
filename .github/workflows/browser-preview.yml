@@ -55,6 +55,9 @@ jobs:
           for style in north south; do
             pdf="$PROOF_DIR/janma-patrika-$style.pdf"
             pdfinfo "$pdf"
+            test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 2
+            pdftotext -f 2 -l 2 "$pdf" "$PROOF_DIR/janma-patrika-$style-second-page.txt"
+            pdftoppm -f 2 -l 2 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-$style-second-page"
             pdftoppm -f 1 -l 1 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-$style-first-page"
             pdftotext -f 1 -l 1 "$pdf" "$PROOF_DIR/janma-patrika-$style-first-page.txt"
             tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-$style-first-page.txt" | grep -qF OurHinduDharm
