@@ -265,6 +265,7 @@ try{
  assert.equal(await page.locator("#date").inputValue(),"2026-01-01");
  assert.equal(patrika["विक्रमसंवत्"],"2082");
  assert.equal(patrika["शकाब्दः (चान्द्रः)"],"1947");
+ assert.equal(patrika["संवत्सरः"],"सिद्धार्थी");
  const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
  assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
@@ -286,6 +287,7 @@ try{
   const values=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
   assert.equal(values["विक्रमसंवत्"],v,date);
   assert.equal(values["शकाब्दः (चान्द्रः)"],s,date);
+  assert.equal(values["संवत्सरः"],s==="1947"?"सिद्धार्थी":"रौद्र",date);
  }
  await page.locator("#date").fill("2026-12-16");
  await page.locator('button[type="submit"]').click();
@@ -332,6 +334,8 @@ try{
  assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
  assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
+ assert.equal(await page.locator("#d1 svg").isVisible(),false,"D1 printed once on cover");
+ assert.equal(await page.locator("#d9 svg").isVisible(),true,"D9 retained in detail page");
  assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");
  assert.ok(await page.locator("#janma-patrika").evaluate(e=>Math.abs(e.getBoundingClientRect().width-186*96/25.4)<1),"A4 print width does not depend on mobile viewport");
  assert.ok(await page.locator("#patrika-ganesha").evaluate(e=>Math.abs(e.getBoundingClientRect().height-30*96/25.4)<1),"Small 30mm devotional illustration");
@@ -384,6 +388,8 @@ try{
    assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);
    assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable south chart");
   }
+  assert.equal(await page.locator("#d1 svg").isVisible(),false);
+  assert.equal(await page.locator("#d9 svg").isVisible(),true);
   const southHeight=await page.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
   assert.ok(southHeight<273*96/25.4,"Southern A4 cover fits: "+southHeight);
   const southPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
@@ -395,6 +401,8 @@ try{
  await page.emulateMedia({media:"screen"});
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
+ assert.equal(await page.locator("#d1 svg").isVisible(),true,"Interactive D1 unchanged");
+ assert.equal(await page.locator("#d9 svg").isVisible(),true);
  const identity=page.locator("#birth-identity");
  assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न","लग्न नक्षत्र"]);
  const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
