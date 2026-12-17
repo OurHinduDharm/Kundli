@@ -261,8 +261,10 @@ try{
  const birthSummary=await page.locator("#birth-identity dd").allTextContents();
  assert.equal(patrika["लग्नम्"],birthSummary[0]);
  assert.equal(patrika["जन्मराशिः"],birthSummary[1]);
- assert.equal(patrika["विक्रमसंवत्"],"2083");
- assert.equal(patrika["शकाब्दः (चान्द्रः)"],"1948");
+ // The built-in example is 1 January 2026, before Chaitradi turnover.
+ assert.equal(await page.locator("#date").inputValue(),"2026-01-01");
+ assert.equal(patrika["विक्रमसंवत्"],"2082");
+ assert.equal(patrika["शकाब्दः (चान्द्रः)"],"1947");
  const rashiLords={"मेष":"मंगल","वृषभ":"शुक्र","मिथुन":"बुध","कर्क":"चन्द्र","सिंह":"सूर्य","कन्या":"बुध","तुला":"शुक्र","वृश्चिक":"मंगल","धनु":"गुरु","मकर":"शनि","कुम्भ":"शनि","मीन":"गुरु"};
  assert.equal(patrika["राशीशः"],rashiLords[birthSummary[1]]);
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
@@ -275,6 +277,15 @@ try{
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
  assert.match(moonHouse,/चन्द्र/);
+ // Independently exercise the later civil date without changing other fixture expectations.
+ await page.locator("#date").fill("2026-12-16");
+ await page.locator('button[type="submit"]').click();
+ await page.locator("#results").waitFor({state:"visible"});
+ const december=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
+ assert.equal(december["विक्रमसंवत्"],"2083");
+ assert.equal(december["शकाब्दः (चान्द्रः)"],"1948");
+ await page.locator("#example").click();
+ await page.locator("#results").waitFor({state:"visible"});
  // Optional family fields are entered rather than inferred, and invalidate a stale print.
  await page.locator(".patrika-personal summary").click();
  await page.locator("#patrika-name").fill("परीक्षण नाम");
