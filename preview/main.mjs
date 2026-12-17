@@ -156,7 +156,7 @@ function renderExtraChart(){
  }catch(e){figure.hidden=true;target.replaceChildren();$("extra-chart-status").textContent="चित्र उपलब्ध नहीं: "+e.message;}
 }
 $("extra-chart-kind").addEventListener("change",()=>{$("extra-chart-status").textContent="";renderExtraChart();});
-$("chart-style").addEventListener("change",()=>{if(current)renderChartStyle(current.chart);});
+$("chart-style").addEventListener("change",()=>{if(current){renderChartStyle(current.chart);renderPatrikaCharts();}});
 function syncChartZoomHint(){
  const zoom=$("chart-zoom").getAttribute("aria-pressed")==="true";
  const overflow=zoom&&[...$("results").querySelectorAll(".chart-viewport")].some(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+1);
@@ -452,8 +452,9 @@ function renderPatrikaCharts(){
  const panel=$("janma-patrika");
  panel.classList.add("patrika-measuring");
  try{
-  draw($("patrika-d1"),current.chart,"D1");
-  draw($("patrika-chandra"),current.chart,"Chandra");
+  const drawChart=$("chart-style").value==="south"?drawSouth:draw;
+  drawChart($("patrika-d1"),current.chart,"D1");
+  drawChart($("patrika-chandra"),current.chart,"Chandra");
  }finally{panel.classList.remove("patrika-measuring");}
 }
 function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null){
