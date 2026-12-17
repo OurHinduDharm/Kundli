@@ -248,3 +248,8 @@ table{font-size:16px}
  #results th,#results td{padding-block:2pt}
  #results .charts{margin-bottom:5pt}
 }
+
+/* Print is unavailable until the actual local Hindi face is loaded. */
+#print-kundli:disabled{opacity:.65;cursor:not-allowed}
+#print-font-status:empty{display:none}
+#print-font-status{flex-basis:100%;color:#803614}
