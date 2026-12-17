@@ -221,3 +221,11 @@ table{font-size:16px}
 /* Keep original art and charts at approved size; compact field spacing only. */
 .patrika-class-note{font-size:8pt;line-height:1.25;color:#705b45;margin:0 0 1mm;text-align:left}
 @media print{#janma-patrika .patrika-values>div{padding:.75mm 1.5mm}#janma-patrika .patrika-values{margin-bottom:1mm}}
+
+/* Basic report page after the traditional cover: avoid an almost empty third
+   sheet for the standard fixture. Keep cover artwork and charts untouched. */
+@media print{
+ #results .charts .chart-viewport svg,#results.large-charts .charts .chart-viewport svg,.large-charts #results .charts .chart-viewport svg{max-width:260px}
+ #results th,#results td{padding-block:2pt}
+ #results .charts{margin-bottom:5pt}
+}
