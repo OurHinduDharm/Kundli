@@ -46,7 +46,7 @@ jobs:
         env:
           PATRIKA_PROOF_DIR: ${{ runner.temp }}/patrika-proof
         run: node tests/browser-preview.mjs
-      - name: Render and verify first pages of both real PDFs
+      - name: Render and verify both pages of both real PDFs
         env:
           PROOF_DIR: ${{ runner.temp }}/patrika-proof
         run: |
@@ -63,6 +63,22 @@ jobs:
             pdftoppm -f 1 -l 1 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-$style-first-page"
             pdftotext -f 1 -l 1 "$pdf" "$PROOF_DIR/janma-patrika-$style-first-page.txt"
             tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-$style-first-page.txt" | grep -qF OurHinduDharm
+            if grep -Ei 'compact sha256|datacenter\.iers\.org|TT = TAI|USNO TAI-UTC' "$PROOF_DIR/janma-patrika-$style-second-page.txt"; then
+              echo "Internal technical metadata leaked into print" >&2
+              exit 1
+            fi
+          done
+          for style in north south; do
+            pdf="$PROOF_DIR/janma-patrika-long-$style.pdf"
+            test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 2
+            pdftotext -f 1 -l 1 "$pdf" "$PROOF_DIR/janma-patrika-long-$style-first-page.txt"
+            pdftotext -f 2 -l 2 "$pdf" "$PROOF_DIR/janma-patrika-long-$style-second-page.txt"
+            for marker in NAMEEND GOTRAEND FATHEREND MOTHEREND PLACEEND OurHinduDharm; do
+              tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-long-$style-first-page.txt" | grep -qF "$marker"
+            done
+            tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-long-$style-second-page.txt" | grep -qF OurHinduDharm
+            pdftoppm -f 1 -l 1 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-long-$style-first-page"
+            pdftoppm -f 2 -l 2 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-long-$style-second-page"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

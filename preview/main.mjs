@@ -485,6 +485,10 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
  if(!current)return;
  current.patrikaContext=[p,vara,masa,durations,eras];
  const {chart,entry,place,patrikaName,patrikaGotra,patrikaFather,patrikaMother}=current;
+ // Use a more space-efficient print header for unusually long optional details.
+ const longPlace=place.length>32;
+ const compact=longPlace||[patrikaName,patrikaGotra,patrikaFather,patrikaMother].some(v=>v.length>22);
+ $("janma-patrika").classList.toggle("patrika-compact",compact);
  const moon=chart.graha.find(g=>g.id==="Moon");
  let av=null;try{av=patrikaAvakahada(moon);}catch{/* retain chart even at an unreviewed sector edge */}
  const regional=patrikaRegional({style:$("chart-style").value,masa,eras});
@@ -493,10 +497,11 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
   ", तिथिः — "+(p?.tithiName??"—")+", वासरः — "+(vara?.available?vara.varaName:"—")+"। नक्षत्रम् — "+NAK[moon.nakshatra-1]+
   ", चरणः — "+moon.pada+", योगः — "+(p?.yogaName??"—")+", करणम् — "+(p?.karanaName??"—")+"।";
  const fields=[
+  ...(longPlace?[["जन्मस्थानम्",place]]:[]),
   ...(patrikaName?[["नाम",patrikaName]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
   ...(patrikaFather?[["पितुः नाम",patrikaFather]]:[]),...(patrikaMother?[["मातुः नाम",patrikaMother]]:[]),
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
-  ["जन्मसमयः",formatBirthTime(entry.time)],["जन्मस्थानम्",place||"—"],
+  ["जन्मसमयः",formatBirthTime(entry.time)],...(!longPlace?[["जन्मस्थानम्",place||"—"]]:[]),
   ["विक्रमसंवत्",eras?.available?eras.vikram:"—"],["शकाब्दः (चान्द्रः)",eras?.available?eras.shaka:"—"],
   ["संवत्सरः",regional.samvatsara??"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
@@ -505,7 +510,7 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
   ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"],["राशिवर्णः",av?.rashiVarna??"—"],["वश्यम्",av?.vashya??"—"],["नामाक्षरवर्गः",av?.nameVarga??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
-  const d=el("div");d.append(el("dt",label),el("dd",String(value)));return d;
+  const d=el("div");if(longPlace&&label==="जन्मस्थानम्")d.className="patrika-long-place";d.append(el("dt",label),el("dd",String(value)));return d;
  }));
  renderPatrikaCharts();
 }
@@ -926,7 +931,7 @@ $("birth-form").addEventListener("submit",e=>{
   current={chart,observer,nodeModel,zone:input.timeZone,entry,place:$("place").value.trim(),patrikaName:$("patrika-name").value.trim(),patrikaGotra:$("patrika-gotra").value.trim(),patrikaFather:$("patrika-father").value.trim(),patrikaMother:$("patrika-mother").value.trim()};
   render(chart);
   renderBirthPanchang();
-  $("print-metadata").textContent="स्थान: "+observer.latitude+"°, "+observer.longitude+"° · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" · अयनांश (लाहिड़ी/चित्रापक्ष): "+chart.frames.ayanamsaDegrees.toFixed(6)+"° · राशि-भाव पद्धति · "+chart.frames.timeSource;
+  $("print-metadata").textContent=(selectedCity===null?"स्थान: "+observer.latitude+"°, "+observer.longitude+"° · ":"")+"अयनांश: लाहिड़ी (चित्रापक्ष) · राशि-भाव पद्धति · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट");
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="परीक्षण गणना पूर्ण।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
