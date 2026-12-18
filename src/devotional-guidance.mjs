@@ -1,7 +1,28 @@
 import {navamshaRashi} from "./kundli.mjs";
 const SEVEN=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
 const wrap=id=>id==="MeanRahu"||id==="TrueRahu"?"Rahu":id==="MeanKetu"||id==="TrueKetu"?"Ketu":id;
-const names={shiva:"भगवान् शिव",gauri:"माता गौरी",lakshmi:"श्रीलक्ष्मी",skanda:"श्रीस्कन्द",vishnu:"श्रीविष्णु",durga:"माता दुर्गा",ganesha:"श्रीगणेश"};
+const names={shiva:"भगवान् शिव",gauri:"माता गौरी",lakshmi:"श्रीलक्ष्मी",skanda:"श्रीस्कन्द",vishnu:"श्रीविष्णु",durga:"माता दुर्गा",ganesha:"श्रीगणेश",sambashiva:"श्रीसाम्बशिव"};
+// Independent reading: Jaimini Upadesha Sutra 1.2.72–79, Tattvadarsha
+// commentary (Sitarama Sharma, p. 44). It explicitly refers to the
+// twelfth from Karakamsha. Dual graha formulations are kept conjunctive.
+// This is not an alternative reading silently applied to the Parashari rules.
+export function jaiminiDevotionalIndications(occupants){
+ const has=id=>occupants.includes(id);
+ const rules=[
+  ["shiva",72,["Sun","Ketu"]],
+  ["gauri",73,["Moon"]],
+  ["lakshmi",74,["Venus"]],
+  ["skanda",75,["Mars"]],
+  ["vishnu",76,["Mercury","Saturn"]],
+  ["sambashiva",77,["Jupiter"]],
+  ["durga",78,["Rahu"]],
+  ["ganesha",79,["Ketu"]],
+  ["skanda",79,["Ketu"]]
+ ];
+ return rules.filter(([, , required])=>required.every(has))
+  .map(([id,verse,required])=>({id,name:names[id],source:"जैमिनिसूत्र 1.2."+verse+" (तत्त्वदर्श)",required}));
+}
+// Omit practices outside the public, initiation-free devotional scope.
 // BPHS 32.1–5; 33.68–72 (alternate numbering 34.68–72).
 // D9 occupancy relative to the Atmakaraka's D9 sign, not D1 or D9 lagna.
 // No inference from empty signs, aspects or unreviewed deity associations.
@@ -22,8 +43,10 @@ export function analyzeDevotionalIndications(chart){
  return [7,8].map(count=>{
   const candidates=[...SEVEN,...(count===8?["Rahu"]:[])].map(id=>({id,degree:planets.get(id).degree,rank:id==="Rahu"?30-planets.get(id).degree:planets.get(id).degree})).sort((a,b)=>b.rank-a.rank);
   // A one-arcsecond tie is a conservative presentation guard, not ephemeris accuracy.
-  const tied=candidates.filter(g=>candidates[0].rank-g.rank<=1/3600).map(g=>g.id);
-  if(tied.length>1)return {count,status:"ambiguous",tied,candidates,indications:[]};
+  // Bound rounding from two longitudes in [0,360) before comparing ranks.
+  const tieLimit=1/3600+2*360*Number.EPSILON;
+  const tied=candidates.filter(g=>candidates[0].rank-g.rank<=tieLimit).map(g=>g.id);
+  if(tied.length>1)return {count,status:"ambiguous",tied,candidates,indications:[],jaiminiStatus:"ambiguous",jaiminiIndications:[]};
   const ak=candidates[0],karakamsha=planets.get(ak.id).navamshaRashi,twelfth=(karakamsha+10)%12+1;
   const occupants=[...planets.values()].filter(g=>g.navamshaRashi===twelfth).map(g=>g.id);
   const has=id=>occupants.includes(id),indications=[];
@@ -36,6 +59,8 @@ export function analyzeDevotionalIndications(chart){
   if(has("Ketu")&&has("Jupiter"))add("shiva",71,["Jupiter","Ketu"]);
   if(has("Rahu"))add("durga",72,["Rahu"]);
   if(occupants.length===1&&has("Ketu")){add("ganesha",72,["Ketu"]);add("skanda",72,["Ketu"]);}
-  return {count,status:indications.length?"indications":"no-reviewed-match",atmakaraka:ak,karakamsha,twelfth,occupants,candidates,indications};
+  const jaiminiIndications=jaiminiDevotionalIndications(occupants);
+  return {count,status:indications.length?"indications":"no-reviewed-match",atmakaraka:ak,karakamsha,twelfth,occupants,candidates,indications,
+   jaiminiStatus:jaiminiIndications.length?"indications":"no-reviewed-match",jaiminiIndications};
  });
 }

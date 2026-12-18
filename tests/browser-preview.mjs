@@ -77,18 +77,18 @@ try{
  await chooseTime("12:55");
  await period.evaluate(el=>{el.value="AM";el.dispatchEvent(new Event("change",{bubbles:true}));});
  assert.equal(await nextDay.isEnabled(),true);
- assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 00:55/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 12:55 AM/);
  const box=await nextDay.boundingBox(),label=await page.locator(".birth-next-day").boundingBox();
  assert.ok(box.width>=20&&box.width<=24&&box.height>=20&&box.height<=24);
  assert.ok(label.height>=44);
  await page.locator(".birth-next-day span").tap();
  assert.equal(await nextDay.isChecked(),true);
- assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 12:55 AM/);
  await page.locator("#clock-minute").selectOption("");
  assert.equal(await page.locator("#clock-normalized").textContent(),"");
  assert.equal(await page.locator("#clock-minute").evaluate(e=>e.validity.valueMissing),true);
  await chooseTime("12:55:30");
- assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55:30/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 12:55:30 AM/);
  await period.evaluate(el=>{el.value="PM";window.dispatchEvent(new Event("pageshow"));});
  assert.equal(await nextDay.isDisabled(),true);
  assert.equal(await nextDay.isChecked(),false);
@@ -104,19 +104,19 @@ try{
  await chooseTime("12:55");
  assert.equal(await page.locator("#clock-period").inputValue(),"PM");
  assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
- assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 12:55/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 12:55 PM/);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
- assert.match(await page.locator("#birth-clock-summary").textContent(),/28-07-1996 · 12:55/);
+ assert.match(await page.locator("#birth-clock-summary").textContent(),/28-07-1996 · 12:55 PM/);
  await page.locator("#clock-period").selectOption("AM");
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.equal(await page.locator("#clock-next-day").isEnabled(),true);
- assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 00:55/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/28-07-1996 · 12:55 AM/);
  await page.locator("#clock-next-day").check();
- assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 00:55/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 12:55 AM/);
  await page.locator('button[type="submit"]').click();
  await page.locator("#results").waitFor({state:"visible"});
- assert.match(await page.locator("#birth-clock-summary").textContent(),/29-07-1996 · 00:55/);
+ assert.match(await page.locator("#birth-clock-summary").textContent(),/29-07-1996 · 12:55 AM/);
  const midnightSnapshot=await Promise.all(["d1","d9","grahas","birth-identity","lagna-degree","details"].map(id=>page.locator("#"+id).innerHTML()));
  await page.locator("#clock-next-day").uncheck();
  assert.equal(await page.locator("#results").isVisible(),false);
@@ -128,7 +128,7 @@ try{
  await page.locator("#clock-period").selectOption("PM");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  assert.equal(await page.locator("#clock-next-day").isDisabled(),true);
- assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 12:55/);
+ assert.match(await page.locator("#clock-normalized").textContent(),/29-07-1996 · 12:55 PM/);
  await page.locator("#clock-period").selectOption("AM");
  assert.equal(await page.locator("#clock-next-day").isChecked(),false);
  await page.locator("#clock-next-day").check();
@@ -336,6 +336,7 @@ try{
  await assertRenderedDevanagari("#patrika-values dd");
  await assertRenderedDevanagari("#patrika-d1 [data-graha-label]");
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
+ assert.equal(await page.locator("#reading-scope").isVisible(),false,"screen introduction stays out of the A4 report");
  assert.equal(await page.locator("#janma-patrika").isVisible(),true);
  await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===240&&i.naturalHeight===262;});
  assert.equal(await page.locator("#patrika-ganesha").isVisible(),true);
@@ -504,9 +505,11 @@ try{
  assert.equal(await page.locator("#dosha-output").textContent(),"");
  const preDevotion=await page.locator("#grahas").innerHTML();
  await page.locator("#devotion-run").click();
- assert.match(await page.locator("#devotion-status").textContent(),/चरकारक/);
+ assert.match(await page.locator("#devotion-status").textContent(),/चरकारक.*पाराशरी और जैमिनि/);
  assert.match(await page.locator("#devotion-output").textContent(),/7 कारक मत/);
  assert.match(await page.locator("#devotion-output").textContent(),/8 कारक मत/);
+ assert.match(await page.locator("#devotion-output").textContent(),/नवांश \(D9\) में कारकांश से द्वादश राशि/);
+ assert.match(await page.locator("#devotion-output").textContent(),/जैमिनि \(तत्त्वदर्श\)/);
  assert.equal(await page.locator("#grahas").innerHTML(),preDevotion);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"devotion mobile overflow");
  assert.equal(await page.locator("#dosha-output").textContent(),"");
@@ -523,8 +526,9 @@ try{
  assert.match(await page.locator("#dosha-output").textContent(),/ग्रहणजन्म विचार/);
  assert.match(await page.locator("#dosha-output").textContent(),/गण्डमूल एवं गण्डान्त/);
  assert.match(await page.locator("#dosha-output").textContent(),/अभुक्तमूल/);
- assert.match(await page.locator("#dosha-output").textContent(),/माङ्गलिक दोष/);
+ assert.match(await page.locator("#dosha-output").textContent(),/मांगलिक दोष/);
  assert.match(await page.locator("#dosha-output").textContent(),/पितृदोष/);
+ assert.match(await page.locator("#dosha-output").textContent(),/शर्त उपस्थित \(अकेले पर्याप्त नहीं\)/);
  for(const d of await page.locator("#dosha-output details").all())assert.equal(await d.getAttribute("open"),null);
  assert.equal(await page.locator("#bhava-context-output").textContent(),"");
  await page.locator("#bhava-context-run").click();
@@ -538,6 +542,10 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"yoga mobile overflow");
  await page.locator("#graha-classical-run").click();
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),9);
+ assert.match(await page.locator("#graha-classical-status").textContent(),/राहु–केतु की विशेष दृष्टि पर मतभेद/);
+ assert.equal(await page.locator("#details").locator("..").getAttribute("open"),null);
+ assert.equal(await page.locator("#reading-scope").isVisible(),true);
+ assert.match(await page.locator("#reading-scope").textContent(),/सम्पूर्ण व्यक्तिगत फलादेश नहीं/);
  assert.equal(await page.locator("#graha-classical-output details").getAttribute("open"),null);
  assert.match(await page.locator("#graha-classical-output details").textContent(),/बृहज्जातक/);
  assert.equal(await page.locator("#grahas").innerHTML(),beforeClassical);
@@ -591,6 +599,7 @@ try{
  assert.equal(await page.locator("#extra-chart-figure").isVisible(),false);
  await page.locator("#sensitivity-radius").selectOption("5");
  await page.locator("#sensitivity-run").click();
+ assert.match(await page.locator("#sensitivity-output").textContent(),/जाँचा गया स्थानीय समय.*(?:AM|PM).* से .*(?:AM|PM)/);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),6);
  assert.match(await page.locator("#sensitivity-status").textContent(),/11 जन्मक्षण/);
  await page.locator("#sensitivity-radius").selectOption("15");
@@ -704,7 +713,7 @@ try{
  assert.equal(await gochara.locator("tbody tr").count(),0);
  await page.locator("#gochara-run").click();
  assert.equal(await gochara.locator(":scope > .table-wrap tbody tr").count(),9);
- assert.match(await page.locator("#gochara-status").textContent(),/2027-01-01/);
+ assert.match(await page.locator("#gochara-status").textContent(),/01-01-2027/);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"gochara mobile overflow");
 
 

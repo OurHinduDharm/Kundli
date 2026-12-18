@@ -83,12 +83,12 @@ table{font-size:16px}
  main{width:auto;max-width:none;margin:0;padding:0}
  main> :not(#results){display:none!important}
  #results{margin:0;padding:0;border:0;border-radius:0;background:white}
- #results>.feature,#results>details,.report-actions,.chart-style-control,#chart-zoom-note{display:none!important}
+ #results>.feature,#results>details,#reading-scope,.report-actions,.chart-style-control,#chart-zoom-note{display:none!important}
  #results[hidden]{display:none!important}
  .print-only{display:block}
  .print-brand{font-size:12pt;font-weight:bold;color:#803614;border-bottom:1px solid #c99b61;padding-bottom:5pt;margin-bottom:6pt}
  #results>h2{font-size:18pt;margin:0 0 6pt}
- #summary,#birth-clock-summary,#print-metadata,#lagna-degree{margin:0 0 5pt;padding:0;background:none;border:0;font-size:10pt}
+ #summary,#birth-clock-summary,#print-metadata,#lagna-degree{margin:0 0 3pt;padding:0;background:none;border:0;font-size:10pt}
  .birth-identity{grid-template-columns:repeat(4,minmax(0,1fr));gap:4pt;margin:0 0 8pt}
  .birth-identity>div{padding:5pt;background:white}
  .birth-identity dt{font-size:9pt}.birth-identity dd{font-size:12pt}
@@ -100,7 +100,7 @@ table{font-size:16px}
  #results .table-wrap{overflow:visible;max-width:100%}
  #results .chart-viewport,#results .chart-viewport svg{break-inside:avoid;page-break-inside:avoid}
  #results table{font-size:9pt;white-space:normal;table-layout:auto}
- #results th,#results td{padding:3pt 4pt;overflow-wrap:anywhere}
+ #results th,#results td{padding:2.5pt 4pt;overflow-wrap:anywhere}
  #results tr{break-inside:avoid;page-break-inside:avoid}
  #results thead{display:table-header-group}
  #results h3{font-size:13pt;break-after:avoid;margin:0 0 4pt}
@@ -220,7 +220,7 @@ table{font-size:16px}
 
 /* Keep original art and charts at approved size; compact field spacing only. */
 .patrika-class-note{font-size:8pt;line-height:1.25;color:#705b45;margin:0 0 1mm;text-align:left}
-@media print{#janma-patrika .patrika-values>div{padding:.75mm 1.5mm}#janma-patrika .patrika-values{margin-bottom:1mm}}
+@media print{#janma-patrika .patrika-values>div{padding:.6mm 1.5mm}#janma-patrika .patrika-values{margin-bottom:1mm}}
 
 
 /* The traditional cover already includes D1 and Chandra. Print D9 only
