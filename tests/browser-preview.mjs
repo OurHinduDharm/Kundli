@@ -981,9 +981,14 @@ try{
    await stress.locator("#results").waitFor({state:"visible"});
    await stress.locator(".patrika-personal summary").click();
    for(const [field,n,marker] of [["name",60,"NAMEEND"],["gotra",40,"GOTRAEND"],["father",60,"FATHEREND"],["mother",60,"MOTHEREND"]]){
-    const value="A".repeat(n-marker.length-1)+" "+marker;
+    const value="W".repeat(n-marker.length-1)+" "+marker;
     await stress.locator("#patrika-"+field).fill(value);
    }
+   await stress.locator("#place").fill("W".repeat(91)+" PLACEEND");
+   await stress.locator("#advanced-birth summary").click();
+   await stress.locator("#lat").fill("29.5828");
+   await stress.locator("#lon").fill("80.2182");
+   await stress.locator("#zone").fill("Asia/Kolkata");
    await stress.locator('button[type="submit"]').click();
    await stress.locator("#results").waitFor({state:"visible"});
    await stress.waitForFunction(()=>document.getElementById("print-kundli").dataset.fontState==="ready");
@@ -991,8 +996,21 @@ try{
    await stress.evaluate(()=>document.fonts.ready);
    assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)),"Long personal values wrap within their own fields");
    assert.equal(await stress.locator("#grahas tr:visible").count(),9);
-   const longPdf=await stress.pdf({preferCSSPageSize:true,printBackground:true});
-   writeFileSync(path.join(proofDir,"janma-patrika-long.pdf"),longPdf);
+   for(const style of ["north","south"]){
+    assert.equal(await stress.locator("#janma-patrika").evaluate(e=>e.classList.contains("patrika-compact")),true);
+    const h=await stress.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
+    assert.ok(h<273*96/25.4,"Maximum-length "+style+" cover fits printable A4: "+h+"px");
+    assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)));
+    for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await stress.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4-.5),"Readable long-detail chart");
+    const longPdf=await stress.pdf({preferCSSPageSize:true,printBackground:true});
+    writeFileSync(path.join(proofDir,"janma-patrika-long-"+style+".pdf"),longPdf);
+    if(style==="north"){
+     await stress.emulateMedia({media:"screen"});
+     await stress.locator("#chart-style").selectOption("south");
+     await stress.emulateMedia({media:"print"});
+     await stress.evaluate(()=>document.fonts.ready);
+    }
+   }
   }finally{await stress.close();}
  }
 }finally{await browser.close()}

@@ -264,3 +264,23 @@ table{font-size:16px}
 #print-kundli:disabled{opacity:.65;cursor:not-allowed}
 #print-font-status:empty{display:none}
 #print-font-status{flex-basis:100%;color:#803614}
+
+/* Only unusually long actual details switch to a two-column header.
+   Preserve the approved normal cover, full text, font sizes, and 30mm artwork. */
+.patrika-header{display:contents}
+@media print{
+ #janma-patrika.patrika-compact .patrika-header{
+  display:grid;grid-template-columns:32mm minmax(0,1fr);
+  grid-template-rows:auto auto auto;column-gap:3mm;align-items:center;
+ }
+ #janma-patrika.patrika-compact .patrika-invocation{grid-area:1/2/2/3}
+ #janma-patrika.patrika-compact .patrika-ganesha{grid-area:1/1/4/2;align-self:center}
+ #janma-patrika.patrika-compact .patrika-frame h2{grid-area:2/2/3/3}
+ #janma-patrika.patrika-compact .patrika-verses{grid-area:3/2/4/3}
+ #janma-patrika.patrika-compact .patrika-values>div{padding-block:.45mm}
+ #janma-patrika.patrika-compact .patrika-values dd{line-height:1.25}
+ #janma-patrika .patrika-long-place{grid-column:1/-1}
+ #janma-patrika.patrika-compact .patrika-chart-pair svg{
+  width:60mm;height:60mm;max-height:60mm;
+ }
+}

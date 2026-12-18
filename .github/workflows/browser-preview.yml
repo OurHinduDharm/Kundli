@@ -68,9 +68,17 @@ jobs:
               exit 1
             fi
           done
-          pdftotext "$PROOF_DIR/janma-patrika-long.pdf" "$PROOF_DIR/janma-patrika-long.txt"
-          for marker in NAMEEND GOTRAEND FATHEREND MOTHEREND; do
-            tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-long.txt" | grep -qF "$marker"
+          for style in north south; do
+            pdf="$PROOF_DIR/janma-patrika-long-$style.pdf"
+            test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 2
+            pdftotext -f 1 -l 1 "$pdf" "$PROOF_DIR/janma-patrika-long-$style-first-page.txt"
+            pdftotext -f 2 -l 2 "$pdf" "$PROOF_DIR/janma-patrika-long-$style-second-page.txt"
+            for marker in NAMEEND GOTRAEND FATHEREND MOTHEREND PLACEEND OurHinduDharm; do
+              tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-long-$style-first-page.txt" | grep -qF "$marker"
+            done
+            tr -d '[:space:]' < "$PROOF_DIR/janma-patrika-long-$style-second-page.txt" | grep -qF OurHinduDharm
+            pdftoppm -f 1 -l 1 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-long-$style-first-page"
+            pdftoppm -f 2 -l 2 -r 150 -png -singlefile "$pdf" "$PROOF_DIR/janma-patrika-long-$style-second-page"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
