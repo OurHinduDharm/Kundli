@@ -636,6 +636,12 @@ try{
  await jump.locator("a").last().focus();
  assert.ok(await jump.evaluate(nav=>nav.scrollLeft>0),"keyboard focus reveals the final jump link");
  await jump.evaluate(nav=>{nav.scrollLeft=0;});
+ // A real touch activation must navigate to the selected section.
+ await jump.locator('a[href="#graha-heading"]').tap();
+ await page.waitForFunction(()=>location.hash==="#graha-heading"&&Math.abs(document.getElementById("graha-heading").getBoundingClientRect().top)<100);
+ await page.locator(".kundli-back-top").tap();
+ await page.waitForFunction(()=>location.hash==="#result-top"&&Math.abs(document.getElementById("result-top").getBoundingClientRect().top)<100);
+
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"navigation does not overflow the page");
  assert.equal(await page.locator(".kundli-back-top").isVisible(),true);
  // Public preview must not contain the development report export.
@@ -929,6 +935,18 @@ try{
  assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
  assert.equal(embed.context().pages().length,1);
  assert.equal(await embed.locator("#ohd-kundli-embed a[target=_blank]").count(),0);
+ // Verify real touch navigation moves the outer cross-origin viewport too.
+ await frame.locator('.kundli-jump a[href="#graha-heading"]').tap();
+ await child.waitForFunction(()=>location.hash==="#graha-heading");
+ let grahaVisible=false;
+ for(let attempt=0;attempt<30;attempt++){
+  const box=await frame.locator("#graha-heading").boundingBox();
+  if(box&&box.y>=-5&&box.y<300){grahaVisible=true;break;}
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ assert.ok(grahaVisible,"embedded graha heading is visible in the outer mobile viewport");
+ assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
+
 
  await embed.waitForFunction(h=>document.querySelector("#ohd-kundli-frame").offsetHeight>h+200,before);
  const after=await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height);
