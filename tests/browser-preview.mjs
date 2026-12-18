@@ -336,6 +336,7 @@ try{
  await assertRenderedDevanagari("#patrika-values dd");
  await assertRenderedDevanagari("#patrika-d1 [data-graha-label]");
  assert.equal(await page.locator("#print-metadata").isVisible(),true);
+ assert.equal(await page.locator("#reading-scope").isVisible(),false,"screen introduction stays out of the A4 report");
  assert.equal(await page.locator("#janma-patrika").isVisible(),true);
  await page.waitForFunction(()=>{const i=document.getElementById("patrika-ganesha");return i.complete&&i.naturalWidth===240&&i.naturalHeight===262;});
  assert.equal(await page.locator("#patrika-ganesha").isVisible(),true);
@@ -543,6 +544,7 @@ try{
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),9);
  assert.match(await page.locator("#graha-classical-status").textContent(),/राहु–केतु की विशेष दृष्टि पर मतभेद/);
  assert.equal(await page.locator("#details").locator("..").getAttribute("open"),null);
+ assert.equal(await page.locator("#reading-scope").isVisible(),true);
  assert.match(await page.locator("#reading-scope").textContent(),/सम्पूर्ण व्यक्तिगत फलादेश नहीं/);
  assert.equal(await page.locator("#graha-classical-output details").getAttribute("open"),null);
  assert.match(await page.locator("#graha-classical-output details").textContent(),/बृहज्जातक/);
