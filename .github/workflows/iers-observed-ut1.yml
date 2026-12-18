@@ -29,7 +29,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" 'https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt' "$RUNNER_TEMP/iers-dut1.bin" | tee "$RUNNER_TEMP/iers-audit.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iers-observed-ut1-audit
           path: |
