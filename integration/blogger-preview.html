@@ -18,6 +18,13 @@
     if (event.origin !== "https://ourhindudharm.github.io" ||
         event.source !== frame.contentWindow) return;
     var data = event.data;
+    if (data && data.type === "ohd-kundli-jump") {
+      if (!Number.isFinite(data.top) || data.top < 0 || data.top > frame.clientHeight + 1) return;
+      requestAnimationFrame(function () {
+        window.scrollTo({top: window.scrollY + frame.getBoundingClientRect().top + data.top - 72, behavior: "instant"});
+      });
+      return;
+    }
     if (!data || data.type !== "ohd-kundli-height" ||
         !Number.isFinite(data.height) || data.height < 300 ||
         data.height > 20000) return;

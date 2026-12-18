@@ -865,7 +865,27 @@ function requestedResultSection(){
 let pendingResultSection=requestedResultSection();
 window.addEventListener("hashchange",()=>{if($("results").hidden)pendingResultSection=requestedResultSection();});
 function scrollToResultSection(target){
- if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"});}
+ if(!target)return;
+ if(!target.hasAttribute("tabindex"))target.setAttribute("tabindex","-1");
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
+ // An expanded, cross-origin iframe may not move the outer Android WebView.
+ // Send only the target's viewport offset to the trusted Blogger parent.
+ if(window.parent!==window)requestAnimationFrame(()=>{
+  const top=target.getBoundingClientRect().top;
+  if(Number.isFinite(top))window.parent.postMessage({type:"ohd-kundli-jump",top},"https://ourhindudharm.blogspot.com");
+ });
+}
+for(const link of document.querySelectorAll(".kundli-jump a,.kundli-back-top")){
+ link.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||$("results").hidden)return;
+  const hash=link.getAttribute("href");
+  const target=$(hash.slice(1));
+  if(!target)return;
+  event.preventDefault();
+  try{history.replaceState(history.state,"",hash);}catch{/* Explicit scrolling still works. */}
+  scrollToResultSection(target);
+ });
 }
 $("example").addEventListener("click",()=>{
  const values={"clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
