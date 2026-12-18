@@ -267,16 +267,20 @@ table{font-size:16px}
 
 /* Only unusually long actual details switch to a two-column header.
    Preserve the approved normal cover, full text, font sizes, and 30mm artwork. */
-.patrika-header{display:contents}
+.patrika-header,.patrika-footer{display:contents}
 @media print{
  #janma-patrika.patrika-compact .patrika-header{
-  display:grid;grid-template-columns:32mm minmax(0,1fr);
-  grid-template-rows:auto auto auto;column-gap:3mm;align-items:center;
+  display:grid;grid-template-columns:43mm minmax(0,1fr);
+  grid-template-rows:auto auto;column-gap:3mm;align-items:center;
  }
- #janma-patrika.patrika-compact .patrika-invocation{grid-area:1/2/2/3}
- #janma-patrika.patrika-compact .patrika-ganesha{grid-area:1/1/4/2;align-self:center}
- #janma-patrika.patrika-compact .patrika-frame h2{grid-area:2/2/3/3}
- #janma-patrika.patrika-compact .patrika-verses{grid-area:3/2/4/3}
+ #janma-patrika.patrika-compact .patrika-invocation{grid-area:1/1/2/2;margin:0}
+ #janma-patrika.patrika-compact .patrika-ganesha{grid-area:2/1/3/2;align-self:center}
+ #janma-patrika.patrika-compact .patrika-frame h2{grid-area:1/2/2/3}
+ #janma-patrika.patrika-compact .patrika-verses{grid-area:2/2/3/3;margin-block:.5mm}
+ #janma-patrika.patrika-compact .patrika-footer{
+  display:flex;justify-content:space-between;align-items:center;gap:2mm;margin-top:1mm;
+ }
+ #janma-patrika.patrika-compact .patrika-foot,#janma-patrika.patrika-compact .patrika-brand{margin:0}
  #janma-patrika.patrika-compact .patrika-values>div{padding-block:.45mm}
  #janma-patrika.patrika-compact .patrika-values dd{line-height:1.25}
  #janma-patrika .patrika-long-place{grid-column:1/-1}

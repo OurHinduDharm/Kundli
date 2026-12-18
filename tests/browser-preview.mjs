@@ -999,6 +999,8 @@ try{
    for(const style of ["north","south"]){
     assert.equal(await stress.locator("#janma-patrika").evaluate(e=>e.classList.contains("patrika-compact")),true);
     const h=await stress.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
+    const geometry=await stress.locator(".patrika-frame").evaluate(e=>[...e.children].map(n=>({name:n.className||n.id||n.tagName,height:n.getBoundingClientRect().height})));
+    console.log("Maximum-length "+style+" print geometry",JSON.stringify({h,geometry}));
     assert.ok(h<273*96/25.4,"Maximum-length "+style+" cover fits printable A4: "+h+"px");
     assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)));
     for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await stress.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4-.5),"Readable long-detail chart");
