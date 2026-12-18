@@ -344,6 +344,14 @@ try{
  assert.doesNotMatch(await page.locator("#janma-patrika").textContent(),/ॐ/);
  assert.equal(await page.locator("#patrika-d1 svg").isVisible(),true);
  assert.ok(await page.locator(".patrika-frame").evaluate(e=>getComputedStyle(e).borderImageSource.includes("data:image/svg+xml")&&parseFloat(getComputedStyle(e).borderTopWidth)>10),"Ornamental border applied in actual print layout");
+ const borderProof=await page.evaluate(()=>{
+  const cover=document.querySelector("#janma-patrika .patrika-frame"),detail=document.getElementById("patrika-detail");
+  const border=e=>{const s=getComputedStyle(e);return [s.borderImageSource,s.borderImageSlice,s.borderImageRepeat,s.borderTopWidth,s.outlineColor,s.outlineWidth]};
+  return {cover:border(cover),detail:border(detail),coverWidth:cover.getBoundingClientRect().width,detailWidth:detail.getBoundingClientRect().width};
+ });
+ assert.deepEqual(borderProof.detail,borderProof.cover,"Same ornamental frame on both sheets");
+ assert.ok(Math.abs(borderProof.coverWidth-borderProof.detailWidth)<1,"Matching sheet widths");
+ assert.doesNotMatch(await page.locator("#print-metadata").textContent(),/sha256|datacenter\.iers\.org|TT = TAI|USNO|https?:/i,"Internal provider diagnostics stay off print");
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
  assert.equal(await page.locator("#d1 svg").isVisible(),false,"D1 printed once on cover");
  assert.equal(await page.locator("#d9 svg").isVisible(),true,"D9 retained in detail page");
@@ -368,7 +376,7 @@ try{
  assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^शुक्र$/})}).locator("[data-asta]").getAttribute("data-asta"),"asta");
  for(const name of ["सूर्य","राहु","केतु"])assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:new RegExp("^"+name+"$")})}).locator("[data-asta]").count(),0);
  assert.match(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^शुक्र$/})}).locator("td").last().getAttribute("title"),/अस्तांश सीमा/);
- assert.equal(await page.locator("#results>.feature:visible").count(),0);
+ assert.equal(await page.locator("#results .feature:visible").count(),0);
  // Verify the print rules and produce a real Chromium PDF in memory.
  const printLayout=await page.locator("#results").evaluate(root=>({
   chartGroup:getComputedStyle(root.querySelector(".charts")).breakInside,
@@ -962,4 +970,29 @@ try{
  await embed.evaluate(()=>window.postMessage({type:"ohd-kundli-height",height:9999},"*"));
  assert.equal(await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height),after);
  console.log("Blogger cross-origin preview: real chart, adaptive height, unrelated message rejected");
+
+ // Long allowed personal values must remain legible, even if pagination grows.
+ // Keep this stress fixture separate from the standard two-page proofs.
+ if(proofDir){
+  const stress=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+  try{
+   await stress.goto(pathToFileURL(path.resolve("preview/index.html")).href);
+   await stress.locator("#example").click();
+   await stress.locator("#results").waitFor({state:"visible"});
+   await stress.locator(".patrika-personal summary").click();
+   for(const [field,n,marker] of [["name",60,"NAMEEND"],["gotra",40,"GOTRAEND"],["father",60,"FATHEREND"],["mother",60,"MOTHEREND"]]){
+    const value="A".repeat(n-marker.length-1)+" "+marker;
+    await stress.locator("#patrika-"+field).fill(value);
+   }
+   await stress.locator('button[type="submit"]').click();
+   await stress.locator("#results").waitFor({state:"visible"});
+   await stress.waitForFunction(()=>document.getElementById("print-kundli").dataset.fontState==="ready");
+   await stress.emulateMedia({media:"print"});
+   await stress.evaluate(()=>document.fonts.ready);
+   assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)),"Long personal values wrap within their own fields");
+   assert.equal(await stress.locator("#grahas tr:visible").count(),9);
+   const longPdf=await stress.pdf({preferCSSPageSize:true,printBackground:true});
+   writeFileSync(path.join(proofDir,"janma-patrika-long.pdf"),longPdf);
+  }finally{await stress.close();}
+ }
 }finally{await browser.close()}
