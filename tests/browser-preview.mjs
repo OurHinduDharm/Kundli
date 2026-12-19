@@ -250,11 +250,12 @@ try{
  await page.locator("#results").waitFor({state:"visible"});
  // The Sanskrit cover uses only the latest successful birth calculation.
  assert.equal(await page.locator("#janma-patrika").isVisible(),false);
+ assert.equal(await page.locator("#patrika-name").getAttribute("required"),"");
  assert.equal(await page.locator("#patrika-d1 [data-house]").count(),12);
  assert.equal(await page.locator("#patrika-chandra [data-house]").count(),12);
  const panchang=await page.locator("#birth-panchang-output dd").allTextContents();
  const prose=await page.locator("#patrika-panchang").textContent();
- for(const label of ["अस्मिन् जन्मकाले","मासः","पक्षः","तिथिः","वासरः","नक्षत्रम्","चरणः","योगः","करणम्"])assert.ok(prose.includes(label));
+ for(const label of ["पौषमासे","शुक्लपक्षे","त्रयोदशीतिथौ","गुरुवासरे","रोहिणीनक्षत्रे","द्वितीये पादे","शुभयोगे","कौलवकरणे","जन्माभवत्"])assert.ok(prose.includes(label),label);
  assert.ok(prose.includes(panchang[4])); // yoga
  assert.ok(prose.includes(panchang[5])); // karana
  const patrika=await page.locator("#patrika-values").evaluate(dl=>Object.fromEntries([...dl.children].map(d=>[d.querySelector("dt").textContent,d.querySelector("dd").textContent])));
@@ -279,7 +280,7 @@ try{
  assert.ok(day>0&&night>0&&Math.abs(day+night-3600)<15);
  assert.ok(elapsed>=0&&elapsed<=day+night);
 
- assert.equal(patrika["नाम"],undefined);
+ assert.equal(patrika["नाम"],"परीक्षण जातक");
  assert.equal(patrika["गोत्रम्"],undefined);
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
@@ -316,6 +317,8 @@ try{
  await page.locator("#results").waitFor({state:"visible"});
  // Optional family fields are entered rather than inferred, and invalidate a stale print.
  await page.locator(".patrika-personal summary").click();
+ await page.locator("#patrika-name").fill("   ");
+ assert.equal(await page.locator("#patrika-name").evaluate(e=>e.checkValidity()),false);
  await page.locator("#patrika-name").fill("परीक्षण नाम");
  assert.equal(await page.locator("#results").isVisible(),false);
  await page.locator("#patrika-gotra").fill("परीक्षण गोत्र");
@@ -361,11 +364,16 @@ try{
  assert.equal(await page.locator("#kundli-screen").isVisible(),false);
  const printed=await page.locator("#results").innerText();
  assert.doesNotMatch(printed,/सामाजिक जाति|मूल गणना रिपोर्ट|परीक्षण संस्करण|व्यक्तिगत फलादेश|आपकी जन्म कुण्डली|Asia\/Kolkata|D9|D1|राशि-भाव पद्धति/);
- for(const label of ["श्रीपति पद्धति","जन्म नक्षत्र स्वामी","नवांश लग्नेश","लग्न स्फुट","महादशा का भोग्यकाल","महादशा समाप्ति","सूर्योदय","सूर्यास्त","अयनांश"])assert.ok(printed.includes(label),label);
+ for(const label of ["श्रीपति पद्धति","जन्म नक्षत्र स्वामी","नवांश लग्नेश","लग्न स्फुट","महादशाभोग्यकाल","महादशा समाप्ति","सूर्योदय","सूर्यास्त","अयनांश"])assert.ok(printed.includes(label),label);
  const rows=selector=>page.locator(selector+" tr").evaluateAll(tr=>tr.map(e=>[...e.cells].map(c=>c.textContent)));
  assert.deepEqual(await rows("#patrika-grahas"),await rows("#grahas"));
  assert.equal(await page.locator("#patrika-grahas [title]").count(),0);
  assert.equal(await page.locator("#patrika-period dd").first().textContent(),"चन्द्र");
+ assert.equal(await page.locator("#patrika-current-period tbody tr").count(),3);
+ assert.deepEqual(await page.locator("#patrika-current-period tbody tr td:first-child").allTextContents(),["महादशा","अन्तर्दशा","प्रत्यन्तर्दशा"]);
+ assert.match(await page.locator("#patrika-as-of").textContent(),/पत्रिका निर्माण:/);
+ assert.ok(await page.locator("#patrika-current-period tbody tr td:nth-child(3)").evaluateAll(cells=>cells.every(e=>/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/.test(e.textContent))));
+
  assert.ok(await page.locator("#patrika-detail").evaluate(e=>e.getBoundingClientRect().height<270*96/25.4&&e.scrollWidth<=e.clientWidth+1),"Page 2 stays inside A4");
  await assertRenderedDevanagari("#patrika-grahas td");
  assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");
@@ -405,7 +413,7 @@ try{
  assert.equal(printLayout.chartOverflow,"visible");
  const basicPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
  assert.equal(basicPdf.subarray(0,5).toString(),"%PDF-");
- assert.ok(/\/Type\s*\/Page\b/.test(basicPdf.toString("latin1")),"PDF contains a page");
+ assert.equal((basicPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,2);
  // Store only the synthetic fixture PDF when CI explicitly requests proof.
  const proofDir=process.env.PATRIKA_PROOF_DIR;
  if(proofDir){
@@ -426,6 +434,7 @@ try{
   assert.ok(southHeight<273*96/25.4,"Southern A4 cover fits: "+southHeight);
   const southPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
   assert.equal(southPdf.subarray(0,5).toString(),"%PDF-");
+  assert.equal((southPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,2);
   writeFileSync(path.join(proofDir,"janma-patrika-south.pdf"),southPdf);
   await page.emulateMedia({media:"screen"});
   await page.locator("#chart-style").selectOption("north");
@@ -1047,6 +1056,7 @@ try{
  await offline.evaluate(()=>document.fonts.ready);
  assert.equal(await offline.locator("svg:visible").count(),4);
  assert.equal(await offline.locator("#patrika-grahas tr:visible").count(),9);
+ assert.equal(await offline.locator("#patrika-current-period tbody tr").count(),3);
  assert.ok(await offline.evaluate(()=>[...document.fonts].some(f=>f.status==="loaded")));
  assert.equal(await offline.locator("#patrika-values").textContent(),await child.locator("#patrika-values").textContent());
  const appPdf=await offline.pdf({preferCSSPageSize:true,printBackground:true});
@@ -1093,6 +1103,7 @@ try{
     assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)));
     for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"])assert.ok(await stress.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4-.5),"Readable long-detail chart");
     const longPdf=await stress.pdf({preferCSSPageSize:true,printBackground:true});
+    assert.equal((longPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,2);
     writeFileSync(path.join(proofDir,"janma-patrika-long-"+style+".pdf"),longPdf);
     if(style==="north"){
      await stress.emulateMedia({media:"screen"});

@@ -20,6 +20,7 @@ import {analyzeClassicalPlacements,LORDS as signLords} from "../src/graha-classi
 import {birthLunarLimbs,birthVara,birthLunarMonth} from "../src/birth-panchang.mjs";
 import {birthSunriseDurations} from "../src/birth-sunrise-durations.mjs";
 import {birthLunarEras} from "../src/birth-lunar-eras.mjs";
+import {patrikaBirthProse,patrikaBirthClock} from "../src/patrika-language.mjs";
 import {patrikaRegional} from "../src/patrika-regional.mjs";
 import {patrikaAvakahada} from "../src/patrika-avakahada.mjs";
 import {avakahadaFromMoon} from "../src/avakahada.mjs";
@@ -249,8 +250,10 @@ $("print-kundli").addEventListener("click",event=>{
  if(!printFontReady||!current||$("results").hidden)return;
  if(!printFontSpecs.every(spec=>document.fonts.check(spec,printFontSample)))return;
  const birth=current;
+ renderPatrikaPeriod(new Date());
  requestPrint(event,()=>birth===current&&!$("results").hidden);
 });
+window.addEventListener("beforeprint",()=>renderPatrikaPeriod(new Date()));
 void preparePrintFont();
 function inPreviewRange(utc){
  return +utc>=Date.parse(timeProvider.firstUtc)&&+utc<Date.parse(timeProvider.endUtcExclusive);
@@ -503,16 +506,13 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
  const moon=chart.graha.find(g=>g.id==="Moon");
  let av=null;try{av=patrikaAvakahada(moon);}catch{/* retain chart even at an unreviewed sector edge */}
  const regional=patrikaRegional({style:$("chart-style").value,masa,eras});
- const month=regional.month??"—";
- $("patrika-panchang").textContent="अस्मिन् जन्मकाले मासः — "+month+", पक्षः — "+(p?.paksha??"—")+
-  ", तिथिः — "+(p?.tithiName??"—")+", वासरः — "+(vara?.available?vara.varaName:"—")+"। नक्षत्रम् — "+NAK[moon.nakshatra-1]+
-  ", चरणः — "+moon.pada+", योगः — "+(p?.yogaName??"—")+", करणम् — "+(p?.karanaName??"—")+"।";
+ $("patrika-panchang").textContent=patrikaBirthProse({month:regional.month,p,vara,nakshatra:moon.nakshatra,pada:moon.pada});
  const fields=[
-  ...(longPlace?[["जन्मस्थानम्",printPlace]]:[]),
-  ...(patrikaName?[["नाम",patrikaName]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
+  ["नाम",patrikaName],
+  ...(longPlace?[["जन्मस्थानम्",printPlace]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
   ...(patrikaFather?[["पितुः नाम",patrikaFather]]:[]),...(patrikaMother?[["मातुः नाम",patrikaMother]]:[]),
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
-  ["जन्मसमयः",formatBirthTime(entry.time)],...(!longPlace?[["जन्मस्थानम्",printPlace||"—"]]:[]),
+  ["जन्मसमयः",patrikaBirthClock(entry.time)],...(!longPlace?[["जन्मस्थानम्",printPlace||"—"]]:[]),
   ["विक्रमसंवत्",eras?.available?eras.vikram:"—"],["शकाब्दः (चान्द्रः)",eras?.available?eras.shaka:"—"],
   ["संवत्सरः",regional.samvatsara??"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["लग्नेशः",lordLabels[signLords[chart.lagna.rashi-1]]],["जन्मराशिः",moon.rashiName],
@@ -521,7 +521,7 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
   ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"],["राशिवर्णः",av?.rashiVarna??"—"],["वश्यम्",av?.vashya??"—"],["नामाक्षरवर्गः",av?.nameVarga??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
-  const d=el("div");if(longPlace&&label==="जन्मस्थानम्")d.className="patrika-long-place";d.append(el("dt",label),el("dd",String(value)));return d;
+  const d=el("div");if(longPlace&&label==="जन्मस्थानम्")d.className="patrika-long-place";if(label==="नाम")d.className="patrika-name-field";d.append(el("dt",label),el("dd",String(value)));return d;
  }));
  renderPatrikaDetails(moon,durations);
  renderPatrikaCharts();
@@ -553,8 +553,10 @@ function renderPatrikaDetails(moon,durations){
  ]);
  renderPatrikaPeriod();
 }
-function renderPatrikaPeriod(){
+function renderPatrikaPeriod(asOf=new Date()){
  $("patrika-period").replaceChildren();
+ $("patrika-current-period").replaceChildren();
+ $("patrika-as-of").textContent="";
  if(!current)return;
  try{
   const {timeline:t}=selectedDashaTimeline(current.chart),first=t.periods[0];
@@ -565,12 +567,23 @@ function renderPatrikaPeriod(){
    .map((n,i)=>n?n+" "+["वर्ष","मास","दिन"][i]:"").filter(Boolean).join(" ");
   fillDetails("patrika-period",[
    ["महादशा",lordLabels[t.birthLord]],["अन्तर्दशा",lordLabels[first.antardashas[0].lord]],
-   ["महादशा का भोग्यकाल",parts?balance:"एक दिन से कम"],["महादशा समाप्ति",formatDashaTime(first.endMs,current.zone).slice(0,16)]
+   ["महादशाभोग्यकाल",parts?balance:"एक दिन से कम"],["महादशा समाप्ति",formatDashaTime(first.endMs,current.zone).slice(0,16)]
   ]);
+  // All dates use the same selected birth-place time zone as the existing report.
+  $("patrika-as-of").textContent="पत्रिका निर्माण: "+formatDashaTime(+asOf,current.zone).slice(0,16)+" (स्थानीय समय)";
+  const active=activeDashaPeriods(t,asOf);
+  if(active){
+   const fmt=ms=>formatDashaTime(ms,current.zone).slice(0,16);
+   const rows=[["महादशा",active.mahadasha],["अन्तर्दशा",active.antardasha],["प्रत्यन्तर्दशा",active.pratyantardasha]]
+    .map(([label,period])=>row([label,lordLabels[period.lord],fmt(period.fullStartMs),fmt(period.fullEndMs)]));
+   $("patrika-current-period").append(makeTable(["दशा","ग्रह","आरम्भ","समाप्ति"],rows));
+  }else $("patrika-current-period").textContent="पत्रिका निर्माण का समय गणितीय दशा-चक्र की सीमा से बाहर है।";
   $("patrika-dasha").hidden=false;
  }catch{
   // No invented date if the chosen convention or time history is unavailable.
-  $("patrika-dasha").hidden=true;
+  $("patrika-period").textContent="चुनी हुई पद्धति में जन्मकालीन दशा उपलब्ध नहीं।";
+  $("patrika-current-period").textContent="वर्तमान दशा उपलब्ध नहीं।";
+  $("patrika-dasha").hidden=false;
  }
 }
 function renderBirthPanchang(){
@@ -841,7 +854,7 @@ for(const id of ["patrika-name","patrika-gotra","patrika-father","patrika-mother
 function clearResults(){
  current=null;resetFeature("gochara");resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
- for(const id of ["patrika-panchang","patrika-values","patrika-d1","patrika-chandra","patrika-bhava","patrika-d9","patrika-lagna","patrika-planets","patrika-period","d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
+ for(const id of ["patrika-panchang","patrika-values","patrika-d1","patrika-chandra","patrika-bhava","patrika-d9","patrika-lagna","patrika-planets","patrika-period","patrika-current-period","patrika-as-of","d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
@@ -956,7 +969,7 @@ for(const link of document.querySelectorAll(".kundli-jump a,.kundli-back-top")){
  });
 }
 $("example").addEventListener("click",()=>{
- const values={"clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ const values={"patrika-name":"परीक्षण जातक","clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
  $("clock-next-day").checked=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
@@ -975,6 +988,7 @@ $("birth-form").addEventListener("submit",e=>{
  // Bind manually supplied coordinates to the submitted birthplace.
  if(selectedCity===null)manualPlaceBound=true;
  try{
+  if(!$("patrika-name").value.trim())throw new Error("जातक का नाम लिखें।");
   const entry=birthEntry();
   const input={date:entry.date,time:entry.time,timeZone:$("zone").value.trim()};
   if(input.date<$("date").min||input.date>$("date").max)throw new RangeError("परिवर्तित जन्म दिनांक समर्थित अवधि से बाहर है।");
