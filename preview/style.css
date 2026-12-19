@@ -290,13 +290,15 @@ table{font-size:16px}
  #janma-patrika .patrika-frame,#patrika-detail{color:#291e18}
  #janma-patrika .patrika-name-field{grid-column:span 2;background:#f7e7ce}
  #janma-patrika .patrika-name-field dd{color:#74291d;font-size:12pt;line-height:1.25}
+ #janma-patrika.patrika-compact .patrika-name-field{grid-column:span 1}
+ #janma-patrika.patrika-compact .patrika-name-field dd{font-size:10.5pt}
  #janma-patrika .patrika-panchang{color:#291e18}
  #janma-patrika .patrika-chart-pair svg [stroke="#a8521a"],
  #patrika-detail .patrika-chart-pair svg [stroke="#a8521a"]{stroke:#873a20}
  #patrika-detail{gap:.7mm}
  #patrika-detail h2{padding:.6mm 1mm}
  #patrika-detail .patrika-values>div{padding:.45mm 1.4mm}
- #patrika-detail .patrika-chart-pair svg{width:60mm;height:60mm}
+ #patrika-detail .patrika-chart-pair svg{width:62mm;height:62mm}
  #patrika-detail .patrika-chart-pair figure{padding:.8mm}
  #patrika-detail .patrika-chart-pair figcaption{padding:.5mm 0;margin:0}
  #patrika-detail h3{font-size:11pt;margin:0 0 .4mm}
