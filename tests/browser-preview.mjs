@@ -271,6 +271,7 @@ try{
  // Preserve the ordinary Unicode consonant + virama + ra spelling.
  // Do not insert a joiner or replace the conjunct to mimic one typeface.
  assert.equal(patrika["राशीशः"],"शुक्र");
+ assert.equal(patrika["लग्नेशः"],"गुरु");
  assert.deepEqual([...patrika["राशीशः"]].map(c=>c.codePointAt(0)),[0x0936,0x0941,0x0915,0x094d,0x0930]);
 
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
@@ -354,7 +355,19 @@ try{
  assert.doesNotMatch(await page.locator("#print-metadata").textContent(),/sha256|datacenter\.iers\.org|TT = TAI|USNO|https?:/i,"Internal provider diagnostics stay off print");
  assert.equal(await page.locator("#patrika-chandra svg").isVisible(),true);
  assert.equal(await page.locator("#d1 svg").isVisible(),false,"D1 printed once on cover");
- assert.equal(await page.locator("#d9 svg").isVisible(),true,"D9 retained in detail page");
+ assert.equal(await page.locator("#patrika-d9 svg").isVisible(),true,"D9 retained in detail page");
+ assert.equal(await page.locator("#patrika-bhava [data-house]").count(),12);
+ assert.equal(await page.locator("#patrika-detail svg:visible").count(),2);
+ assert.equal(await page.locator("#kundli-screen").isVisible(),false);
+ const printed=await page.locator("#results").innerText();
+ assert.doesNotMatch(printed,/सामाजिक जाति|मूल गणना रिपोर्ट|परीक्षण संस्करण|व्यक्तिगत फलादेश|आपकी जन्म कुण्डली|Asia\/Kolkata|D9|D1|राशि-भाव पद्धति/);
+ for(const label of ["श्रीपति पद्धति","जन्म नक्षत्र स्वामी","नवांश लग्नेश","लग्न स्फुट","महादशा का भोग्यकाल","महादशा समाप्ति","सूर्योदय","सूर्यास्त","अयनांश"])assert.ok(printed.includes(label),label);
+ const rows=selector=>page.locator(selector+" tr").evaluateAll(tr=>tr.map(e=>[...e.cells].map(c=>c.textContent)));
+ assert.deepEqual(await rows("#patrika-grahas"),await rows("#grahas"));
+ assert.equal(await page.locator("#patrika-grahas [title]").count(),0);
+ assert.equal(await page.locator("#patrika-period dd").first().textContent(),"चन्द्र");
+ assert.ok(await page.locator("#patrika-detail").evaluate(e=>e.getBoundingClientRect().height<270*96/25.4&&e.scrollWidth<=e.clientWidth+1),"Page 2 stays inside A4");
+ await assertRenderedDevanagari("#patrika-grahas td");
  assert.equal(await page.locator("#janma-patrika").evaluate(e=>getComputedStyle(e).breakAfter),"page");
  assert.ok(await page.locator("#janma-patrika").evaluate(e=>Math.abs(e.getBoundingClientRect().width-186*96/25.4)<1),"A4 print width does not depend on mobile viewport");
  assert.ok(await page.locator("#patrika-ganesha").evaluate(e=>Math.abs(e.getBoundingClientRect().height-30*96/25.4)<1),"Small 30mm devotional illustration");
@@ -362,15 +375,15 @@ try{
  const coverSizes=await page.locator("#janma-patrika").evaluate(e=>({height:e.getBoundingClientRect().height,children:[...e.querySelector(".patrika-frame").children].map(n=>({name:n.className||n.id||n.tagName,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));
  console.log("Patrika print geometry",JSON.stringify(coverSizes));
  assert.ok(coverSizes.height<273*96/25.4,"Sanskrit cover fits the printable A4 height: "+JSON.stringify(coverSizes));
- for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable chart width");
+ for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"])assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable chart width");
 
  assert.match(await page.locator("#print-metadata").textContent(),/अयनांश/);
  assert.equal(await page.locator("#birth-form").isVisible(),false);
  assert.equal(await page.locator("#print-kundli").isVisible(),false);
  assert.equal(await page.locator(".kundli-jump").isVisible(),false);
  assert.equal(await page.locator("#d1 svg").isVisible(),false,"Only the cover D1 is printed");
- assert.equal(await page.locator("#d9 svg").isVisible(),true);
- assert.equal(await page.locator("#grahas tr:visible").count(),9);
+ assert.equal(await page.locator("#patrika-d9 svg").isVisible(),true);
+ assert.equal(await page.locator("#patrika-grahas tr:visible").count(),9);
  assert.equal(await page.locator("#grahas [data-asta]").count(),6);
  assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^मंगल$/})}).locator("[data-asta]").getAttribute("data-asta"),"asta");
  assert.equal(await page.locator("#grahas tr").filter({has:page.locator("td",{hasText:/^शुक्र$/})}).locator("[data-asta]").getAttribute("data-asta"),"asta");
@@ -379,9 +392,9 @@ try{
  assert.equal(await page.locator("#results .feature:visible").count(),0);
  // Verify the print rules and produce a real Chromium PDF in memory.
  const printLayout=await page.locator("#results").evaluate(root=>({
-  chartGroup:getComputedStyle(root.querySelector(".charts")).breakInside,
-  figures:[...root.querySelectorAll(".charts figure")].map(e=>getComputedStyle(e).breakInside),
-  rows:[...root.querySelectorAll("#grahas tr")].map(e=>getComputedStyle(e).breakInside),
+  chartGroup:getComputedStyle(root.querySelector("#patrika-detail .patrika-chart-pair")).breakInside,
+  figures:[...root.querySelectorAll(".patrika-chart-pair figure")].map(e=>getComputedStyle(e).breakInside),
+  rows:[...root.querySelectorAll("#patrika-grahas tr")].map(e=>getComputedStyle(e).breakInside),
   tableHeader:getComputedStyle(root.querySelector("table thead")).display,
   chartOverflow:getComputedStyle(root.querySelector(".chart-viewport")).overflowX
  }));
@@ -403,12 +416,12 @@ try{
   await page.locator("#chart-style").selectOption("south");
   await page.emulateMedia({media:"print"});
   await page.evaluate(()=>document.fonts.ready);
-  for(const id of ["patrika-d1","patrika-chandra"]){
+  for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"]){
    assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);
    assert.ok(await page.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4),"Readable south chart");
   }
   assert.equal(await page.locator("#d1 svg").isVisible(),false);
-  assert.equal(await page.locator("#d9 svg").isVisible(),true);
+  assert.equal(await page.locator("#patrika-d9 svg").isVisible(),true);
   const southHeight=await page.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
   assert.ok(southHeight<273*96/25.4,"Southern A4 cover fits: "+southHeight);
   const southPdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
@@ -463,7 +476,9 @@ try{
  const snapshot=async(id)=>page.locator("#"+id+" [data-house]").evaluateAll(groups=>groups.map(g=>({house:g.getAttribute("data-house"),rashi:g.getAttribute("data-rashi"),grahas:[...g.querySelectorAll("[data-graha-label]")].flatMap(e=>e.textContent.trim().split(/\s+/))})).sort((a,b)=>Number(a.house)-Number(b.house)));
  const north=[await snapshot("d1"),await snapshot("d9")],originalRows=await page.locator("#grahas").innerHTML();
  await page.locator("#chart-style").selectOption("south");
- for(const id of ["patrika-d1","patrika-chandra"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);assert.equal(await page.locator("#"+id+" [data-rashi='12']").getAttribute("data-cell"),"0,0");}
+ for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);
+  if(id==="patrika-bhava"){assert.equal(await page.locator("#patrika-bhava [data-rashi]").count(),0);continue;}
+  assert.equal(await page.locator("#"+id+" [data-rashi='12']").getAttribute("data-cell"),"0,0");}
 
  for(const [i,id] of ["d1","d9"].entries()){
   assert.deepEqual(await snapshot(id),north[i]);
@@ -478,7 +493,7 @@ try{
  assert.equal(await page.locator("#grahas").innerHTML(),originalRows);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"South Indian chart mobile overflow");
  await page.locator("#chart-style").selectOption("north");
- for(const id of ["patrika-d1","patrika-chandra"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),0);assert.equal(await page.locator("#"+id+" [data-house]").count(),12);}
+ for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),0);assert.equal(await page.locator("#"+id+" [data-house]").count(),12);}
  assert.deepEqual(await snapshot("d1"),north[0]);
  assert.deepEqual(await snapshot("d9"),north[1]);
  // Check actual rendered font size at common small phone widths.
@@ -579,10 +594,12 @@ try{
  assert.equal(await page.locator("#bhava-chart [data-cell]").count(),12);
  assert.equal(await page.locator("#bhava-chart [data-rashi]").count(),0);
  assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
+ assert.deepEqual(await snapshot("patrika-bhava"),originalBhava);
  assert.equal(await page.locator("#bhava-placements").innerHTML(),placementTable);
  await page.locator("#chart-style").selectOption("north");
  assert.equal(await page.locator("#bhava-chart [data-cell]").count(),0);
  assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
+ assert.deepEqual(await snapshot("patrika-bhava"),originalBhava);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"bhava mobile overflow");
  const extra=page.locator("#extra-chart-kind");
  assert.equal(await extra.locator("option").count(),8);
@@ -633,6 +650,11 @@ try{
  assert.deepEqual(await av.locator("details tbody tr").last().evaluate(r=>[...r.cells].slice(1).map(c=>Number(c.textContent))),[48,49,39,54,56,52,39]);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"ashtakavarga mobile overflow");
  assert.equal(await page.locator("#dasha-year").inputValue(),"365.25");
+ const previousEnd=await page.locator("#patrika-period dd").last().textContent();
+ await page.locator("#dasha-year").selectOption("360");
+ assert.notEqual(await page.locator("#patrika-period dd").last().textContent(),previousEnd);
+ await page.locator("#dasha-year").selectOption("365.25");
+ assert.equal(await page.locator("#patrika-period dd").last().textContent(),previousEnd);
  await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  assert.equal(await page.locator(".kundli-jump a").count(),14);
  assert.deepEqual(await page.locator(".kundli-jump a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),["#result-top","#birth-panchang-heading","#graha-heading","#extra-chart-heading","#bhava-heading","#graha-classical-heading","#classical-yogas-heading","#dosha-heading","#bhava-context-heading","#ashtakavarga-heading","#dasha-heading","#gochara-heading","#devotion-heading","#sensitivity-heading"]);
@@ -901,6 +923,12 @@ try{
  await embed.route("https://ourhindudharm.github.io/Kundli/**",route=>{
   const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
   const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
+  if(file==="index.html"){
+   const pageSource=readFileSync("preview/index.html","utf8")
+    .replace('href="style.css"','href="style.css?v=0123456789abcdef1234"')
+    .replace('src="bundle.js"','src="bundle.js?v=fedcba9876543210abcd"');
+   return route.fulfill({contentType:types[file],body:pageSource});
+  }
   return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
  });
  await embed.goto("https://ourhindudharm.blogspot.com/p/janam-kundli.html");
@@ -971,7 +999,67 @@ try{
  assert.equal(await embed.locator("#ohd-kundli-frame").evaluate(e=>e.style.height),after);
  console.log("Blogger cross-origin preview: real chart, adaptive height, unrelated message rejected");
 
- // Long allowed personal values must remain legible, even if pagination grows.
+ // Simulate the platform's private port, local response and offline print renderer.
+ // The same calculated form stays open without exposing report text to window messaging.
+ const key=Buffer.from(await embed.evaluate(()=>[...crypto.getRandomValues(new Uint8Array(32))]));
+ await embed.route("https://ourhindudharm.github.io/Kundli/.ohd-print-key",route=>{
+  assert.equal(route.request().headers()["x-ohd-print"],"2");
+  return route.fulfill({headers:{"X-OHD-Print":"2","Cache-Control":"no-store"},body:key});
+ });
+ await embed.evaluate(()=>{
+  window.hostEvents=[];
+  const target=document.querySelector("#ohd-kundli-frame").contentWindow;
+  const origin="https://ourhindudharm.github.io";
+  addEventListener("message",e=>{
+   if(e.source!==target||e.origin!==origin)return;
+   window.hostEvents.push(JSON.stringify(e.data));
+   if(e.data!=="ohd-print-ready-v2")return;
+   const channel=new MessageChannel();
+   channel.port1.onmessage=e=>{window.sealed=e.data;channel.port1.postMessage("opened");};
+   target.postMessage("ohd-print-channel-v2",origin,[channel.port2]);
+  });
+  target.postMessage("ohd-print-probe-v2",origin);
+ });
+ await child.waitForFunction(()=>document.querySelector("#print-kundli").textContent==="PDF सहेजें",null,{timeout:8000});
+ await child.evaluate(()=>document.querySelector("#print-kundli").click());
+ assert.equal(await embed.evaluate(()=>window.sealed),undefined,"Synthetic button click cannot export");
+ await printButton.tap();
+ await embed.waitForFunction(()=>!!window.sealed,null,{timeout:8000});
+ const payload=await embed.evaluate(()=>window.sealed);
+ assert.doesNotMatch(payload,/पिथौरागढ़|<section|जन्म/);
+ assert.ok(payload.length<1000000);
+ assert.doesNotMatch(await embed.evaluate(()=>JSON.stringify(window.hostEvents)),/पिथौरागढ़|<section|जन्म|v2\./);
+ const [tag,nonce,bytes]=payload.split(".");
+ assert.equal(tag,"v2");
+ const {webcrypto}=await import("node:crypto");
+ const imported=await webcrypto.subtle.importKey("raw",key,"AES-GCM",false,["decrypt"]);
+ const html=Buffer.from(await webcrypto.subtle.decrypt({name:"AES-GCM",iv:Buffer.from(nonce,"base64")},imported,Buffer.from(bytes,"base64"))).toString();
+ assert.ok(html.startsWith("<style>")&&html.includes("data:font/woff2;base64,"));
+ assert.doesNotMatch(html,/<form\b|<script\b|<iframe\b|<input\b|<button\b|id="kundli-screen"|Asia\/Kolkata|मूल गणना रिपोर्ट/);
+ assert.match(html,/पिथौरागढ़/);
+ const offline=await browser.newPage({viewport:{width:360,height:800},isMobile:true,javaScriptEnabled:false});
+ const loads=[];
+ offline.on("request",r=>{if(/^https?:/.test(r.url()))loads.push(r.url());});
+ await offline.emulateMedia({media:"print"});
+ const preamble='<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>जन्मपत्रिका | OurHinduDharm</title><meta http-equiv="Content-Security-Policy" content="default-src \u0027none\u0027; style-src \u0027unsafe-inline\u0027; img-src data:; font-src data:; base-uri \u0027none\u0027; form-action \u0027none\u0027">';
+ await offline.setContent(preamble+html);
+ assert.equal(await offline.title(),"जन्मपत्रिका | OurHinduDharm");
+ await offline.evaluate(()=>document.fonts.ready);
+ assert.equal(await offline.locator("svg:visible").count(),4);
+ assert.equal(await offline.locator("#patrika-grahas tr:visible").count(),9);
+ assert.ok(await offline.evaluate(()=>[...document.fonts].some(f=>f.status==="loaded")));
+ assert.equal(await offline.locator("#patrika-values").textContent(),await child.locator("#patrika-values").textContent());
+ const appPdf=await offline.pdf({preferCSSPageSize:true,printBackground:true});
+ assert.equal((appPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,2);
+ if(proofDir)writeFileSync(path.join(proofDir,"janma-patrika-app.pdf"),appPdf);
+ assert.deepEqual(loads,[]);
+ await offline.close();
+ assert.equal(await child.evaluate(()=>window.__printCalls),1);
+ assert.equal(embed.url(),"https://ourhindudharm.blogspot.com/p/janam-kundli.html");
+ assert.equal(await frame.locator("#results").isVisible(),true);
+ console.log("Blogger to app port and offline two-page print verified");
+
+ // Long allowed personal values must stay legible on two sheets.
  // Keep this stress fixture separate from the standard two-page proofs.
  if(proofDir){
   const stress=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
@@ -995,7 +1083,7 @@ try{
    await stress.emulateMedia({media:"print"});
    await stress.evaluate(()=>document.fonts.ready);
    assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)),"Long personal values wrap within their own fields");
-   assert.equal(await stress.locator("#grahas tr:visible").count(),9);
+   assert.equal(await stress.locator("#patrika-grahas tr:visible").count(),9);
    for(const style of ["north","south"]){
     assert.equal(await stress.locator("#janma-patrika").evaluate(e=>e.classList.contains("patrika-compact")),true);
     const h=await stress.locator("#janma-patrika").evaluate(e=>e.getBoundingClientRect().height);
@@ -1003,7 +1091,7 @@ try{
     console.log("Maximum-length "+style+" print geometry",JSON.stringify({h,geometry}));
     assert.ok(h<273*96/25.4,"Maximum-length "+style+" cover fits printable A4: "+h+"px");
     assert.ok(await stress.locator("#patrika-values dd").evaluateAll(cells=>cells.every(e=>e.scrollWidth<=e.clientWidth+1)));
-    for(const id of ["patrika-d1","patrika-chandra"])assert.ok(await stress.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4-.5),"Readable long-detail chart");
+    for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"])assert.ok(await stress.locator("#"+id+" svg").evaluate(e=>e.getBoundingClientRect().width>=60*96/25.4-.5),"Readable long-detail chart");
     const longPdf=await stress.pdf({preferCSSPageSize:true,printBackground:true});
     writeFileSync(path.join(proofDir,"janma-patrika-long-"+style+".pdf"),longPdf);
     if(style==="north"){

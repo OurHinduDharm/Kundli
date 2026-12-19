@@ -18,7 +18,7 @@
 .hero-intro{max-width:35rem;margin:0 auto 12px;color:#5f4530;font-size:14px}
 .hero-features{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
 .hero-features span{font-size:12px;padding:3px 8px;border:1px solid #d8b582;border-radius:100px;background:#fffcf4;color:#6c3a17;font-weight:600}
-#patrika-detail>h2{color:#803614}#summary{background:#f7e9ce;border-inline-start:3px solid #a8521a;padding:10px 12px;border-radius:6px;font-weight:600}
+#kundli-screen>h2{color:#803614}#summary{background:#f7e9ce;border-inline-start:3px solid #a8521a;padding:10px 12px;border-radius:6px;font-weight:600}
 .charts{margin-bottom:20px}.charts figure{background:linear-gradient(#fffaf0,#fffdf7);padding:12px 8px;box-shadow:inset 0 0 0 3px #fffdf7}
 .chart-kicker{display:block;color:#826245;font-size:11px;font-weight:600;letter-spacing:.06em}
 .charts figcaption{font-size:18px;line-height:1.45;margin-bottom:12px;color:#803614}
@@ -83,28 +83,14 @@ table{font-size:16px}
  main{width:auto;max-width:none;margin:0;padding:0}
  main> :not(#results){display:none!important}
  #results{margin:0;padding:0;border:0;border-radius:0;background:white}
- #results>.feature,#results>details,#patrika-detail>.feature,#patrika-detail>details,#reading-scope,.report-actions,.chart-style-control,#chart-zoom-note{display:none!important}
+ #results>:not(#janma-patrika):not(#patrika-detail){display:none!important}
  #results[hidden]{display:none!important}
  .print-only{display:block}
- .print-brand{font-size:12pt;font-weight:bold;color:#803614;border-bottom:1px solid #c99b61;padding-bottom:5pt;margin-bottom:6pt}
- #patrika-detail>h2{font-size:18pt;margin:0 0 6pt}
- #summary,#birth-clock-summary,#print-metadata,#lagna-degree{margin:0 0 3pt;padding:0;background:none;border:0;font-size:10pt}
- .birth-identity{grid-template-columns:repeat(4,minmax(0,1fr));gap:4pt;margin:0 0 8pt}
- .birth-identity>div{padding:5pt;background:white}
- .birth-identity dt{font-size:9pt}.birth-identity dd{font-size:12pt}
- #results .charts,.large-charts #results .charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt;margin:0 0 8pt;break-inside:avoid;page-break-inside:avoid}
- #results .charts figure{break-inside:avoid;page-break-inside:avoid;background:white;box-shadow:none;padding:5pt}
- #results .charts figcaption{font-size:12pt;margin:0 0 4pt}
- .chart-kicker{font-size:9pt}
- #results .chart-viewport svg,.large-charts #results .chart-viewport svg{width:100%;min-width:0;max-width:320px}
- #results .table-wrap{overflow:visible;max-width:100%}
- #results .chart-viewport,#results .chart-viewport svg{break-inside:avoid;page-break-inside:avoid}
- #results table{font-size:9pt;white-space:normal;table-layout:auto}
- #results th,#results td{padding:2.5pt 4pt;overflow-wrap:anywhere}
- #results tr{break-inside:avoid;page-break-inside:avoid}
+ #results table{font-size:10pt;white-space:normal;table-layout:auto}
+ #results th,#results td{padding:.88mm 1.2mm;overflow-wrap:anywhere}
+ #results tr,.patrika-chart-pair figure{break-inside:avoid;page-break-inside:avoid}
  #results thead{display:table-header-group}
- #results h3{font-size:13pt;break-after:avoid;margin:0 0 4pt}
- #results>.small,#patrika-detail>.small{font-size:9pt;margin:4pt 0}
+ #results h3{font-size:13pt;break-after:avoid;margin:0 0 1mm}
 }
 
 #summary, #status { overflow-wrap: anywhere; }
@@ -145,7 +131,7 @@ table{font-size:16px}
 
 /* Original traditional print design: real text, not a background image.
    A temporary off-screen layout permits SVG font measurements before print. */
-#janma-patrika.patrika-measuring{display:block!important;position:absolute;left:-12000px;top:0;width:180mm;visibility:hidden;pointer-events:none}
+#janma-patrika.patrika-measuring,#patrika-detail.patrika-measuring{display:block!important;position:absolute;left:-12000px;top:0;width:180mm;visibility:hidden;pointer-events:none}
 .patrika-frame{border:4px double #a33624;outline:1px solid #a78b42;outline-offset:3px;padding:5mm;color:#4b2d22;background:#fffdf6;text-align:center}
 .patrika-invocation{font-size:15pt;font-weight:700;color:#8d301f;margin:0 0 2mm}
 .patrika-ornament{color:#a36c22;font-size:25pt;line-height:1;margin:0 0 2mm}
@@ -219,28 +205,40 @@ table{font-size:16px}
 }
 
 /* Keep original art and charts at approved size; compact field spacing only. */
-.patrika-class-note{font-size:8pt;line-height:1.25;color:#705b45;margin:0 0 1mm;text-align:left}
 @media print{#janma-patrika .patrika-values>div{padding:.6mm 1.5mm}#janma-patrika .patrika-values{margin-bottom:1mm}}
 
 
-/* The traditional cover already includes D1 and Chandra. Print D9 only
-   in the basic detail section; never change the interactive chart pair. */
+/* Both sheets are printable on their own, independent of web controls and zoom. */
+#kundli-screen{display:contents}
 @media print{
- #patrika-detail>.charts{grid-template-columns:minmax(0,1fr);justify-items:center}
- #patrika-detail>.charts>figure:has(#d1){display:none!important}
- #patrika-detail>.charts>figure:has(#d9){width:100%;max-width:90mm}
-}
-
-
-/* The detail wrapper is layout-transparent on screen. Only the printed
-   supplementary sheet receives the matching traditional frame. */
-#patrika-detail{display:contents}
-@media print{
- #patrika-detail{display:block;width:182mm;min-height:266mm;margin:2mm 2mm 0;
+ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ #janma-patrika .patrika-frame,#patrika-detail{min-height:266mm}
+ #janma-patrika .patrika-frame{display:flex;flex-direction:column;justify-content:space-between}
+ #janma-patrika .patrika-frame>*{flex:none}
+ #janma-patrika:not(.patrika-compact) .patrika-header,#janma-patrika:not(.patrika-compact) .patrika-footer{display:block}
+ #patrika-detail{
+  display:flex;flex-direction:column;justify-content:space-between;gap:1.4mm;
+  width:182mm;margin:2mm 2mm 0;line-height:1.35;text-align:center;
   background:#fffdf6;color:#4b2d22;print-color-adjust:exact;-webkit-print-color-adjust:exact;
-  box-decoration-break:clone;-webkit-box-decoration-break:clone;overflow-wrap:anywhere}
- #patrika-detail .birth-identity{grid-template-columns:repeat(5,minmax(0,1fr))}
- #patrika-detail .print-brand{text-align:center}
+  break-inside:avoid;overflow-wrap:anywhere
+ }
+ #patrika-detail>*{flex:none}
+ #patrika-detail h2{background:#8d301f;color:#fff7db;border:2px solid #b99b5a;
+  padding:1.4mm 1mm;border-radius:2mm;font-size:18pt;margin:0}
+ #patrika-detail h3{color:#803614}
+ #patrika-detail .patrika-values{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+ #patrika-detail .patrika-values>div{padding:1mm 1.4mm}
+ #patrika-detail .patrika-values dd{font-size:10.5pt}
+ #patrika-detail .patrika-chart-pair figure{padding:1.5mm;min-width:0}
+ #patrika-detail .patrika-chart-pair figcaption{font-size:12pt;margin:0 0 1mm}
+ #patrika-detail .patrika-chart-pair svg{width:69mm;height:69mm;max-width:100%}
+ #patrika-detail .patrika-key{font-size:9pt;color:#705133;margin:0}
+ #patrika-detail table{border:1px solid #b99b5a}
+ #patrika-detail th{color:#693112;background:#f1dfbb}
+ #patrika-detail tbody tr:nth-child(even){background:#fbf1df}
+ #patrika-detail td:first-child{font-weight:600;color:#803614}
+ #patrika-detail .patrika-foot{font-size:12pt;margin:0 0 1mm}
+ #patrika-detail .patrika-brand{margin:0}
 }
 
 /* Original compact ornament: maroon vine bands, green and gold lotus
@@ -255,9 +253,6 @@ table{font-size:16px}
   box-shadow:inset 0 0 0 .35mm #d6b368;
   padding:2mm;
  }
- #results .charts .chart-viewport svg,#results.large-charts .charts .chart-viewport svg,.large-charts #results .charts .chart-viewport svg{max-width:260px}
- #results th,#results td{padding-block:2pt}
- #results .charts{margin-bottom:5pt}
 }
 
 /* Print is unavailable until the actual local Hindi face is loaded. */
