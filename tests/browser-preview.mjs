@@ -271,6 +271,7 @@ try{
  // Preserve the ordinary Unicode consonant + virama + ra spelling.
  // Do not insert a joiner or replace the conjunct to mimic one typeface.
  assert.equal(patrika["राशीशः"],"शुक्र");
+ assert.equal(patrika["लग्नेशः"],"गुरु");
  assert.deepEqual([...patrika["राशीशः"]].map(c=>c.codePointAt(0)),[0x0936,0x0941,0x0915,0x094d,0x0930]);
 
  const toPalas=s=>{const m=/^(\d+) घटी (\d+) पल$/.exec(s);assert.ok(m,s);assert.ok(+m[2]<60);return +m[1]*60+ +m[2];};
@@ -1034,12 +1035,14 @@ try{
  const loads=[];
  offline.on("request",r=>{if(/^https?:/.test(r.url()))loads.push(r.url());});
  await offline.emulateMedia({media:"print"});
- const preamble='<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \u0027none\u0027; style-src \u0027unsafe-inline\u0027; img-src data:; font-src data:; base-uri \u0027none\u0027; form-action \u0027none\u0027">';
- await offline.goto("data:text/html;base64,"+Buffer.from(preamble+html).toString("base64"));
+ const preamble='<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>जन्मपत्रिका | OurHinduDharm</title><meta http-equiv="Content-Security-Policy" content="default-src \u0027none\u0027; style-src \u0027unsafe-inline\u0027; img-src data:; font-src data:; base-uri \u0027none\u0027; form-action \u0027none\u0027">';
+ await offline.setContent(preamble+html);
+ assert.equal(await offline.title(),"जन्मपत्रिका | OurHinduDharm");
  await offline.evaluate(()=>document.fonts.ready);
  assert.equal(await offline.locator("svg:visible").count(),4);
  assert.equal(await offline.locator("#patrika-grahas tr:visible").count(),9);
  assert.ok(await offline.evaluate(()=>[...document.fonts].some(f=>f.status==="loaded")));
+ assert.equal(await offline.locator("#patrika-values").textContent(),await child.locator("#patrika-values").textContent());
  const appPdf=await offline.pdf({preferCSSPageSize:true,printBackground:true});
  assert.equal((appPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,2);
  if(proofDir)writeFileSync(path.join(proofDir,"janma-patrika-app.pdf"),appPdf);

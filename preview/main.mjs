@@ -515,7 +515,7 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
   ["जन्मसमयः",formatBirthTime(entry.time)],...(!longPlace?[["जन्मस्थानम्",printPlace||"—"]]:[]),
   ["विक्रमसंवत्",eras?.available?eras.vikram:"—"],["शकाब्दः (चान्द्रः)",eras?.available?eras.shaka:"—"],
   ["संवत्सरः",regional.samvatsara??"—"],
-  ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
+  ["लग्नम्",RASHI[chart.lagna.rashi-1]],["लग्नेशः",lordLabels[signLords[chart.lagna.rashi-1]]],["जन्मराशिः",moon.rashiName],
   ["राशीशः",lordLabels[signLords[moon.rashi-1]]],
   ...["dinamana","ratrimana","ishtakala"].map((key,i)=>[["दिनमानम्","रात्रिमानम्","इष्टकालः"][i],durations?.available?durations[key].ghati+" घटी "+durations[key].pala+" पल":"—"]),
   ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"],["राशिवर्णः",av?.rashiVarna??"—"],["वश्यम्",av?.vashya??"—"],["नामाक्षरवर्गः",av?.nameVarga??"—"]
@@ -561,7 +561,8 @@ function renderPatrikaPeriod(){
   // Divide the selected dasha year into 12 months of 30 parts for display.
   // The local end instant comes from the full, unrounded timeline.
   const parts=Math.round(t.balanceYears*360);
-  const balance=[Math.floor(parts/360)+" वर्ष",Math.floor(parts%360/30)+" मास",parts%30+" दिन"].join(" ");
+  const balance=[Math.floor(parts/360),Math.floor(parts%360/30),parts%30]
+   .map((n,i)=>n?n+" "+["वर्ष","मास","दिन"][i]:"").filter(Boolean).join(" ");
   fillDetails("patrika-period",[
    ["महादशा",lordLabels[t.birthLord]],["अन्तर्दशा",lordLabels[first.antardashas[0].lord]],
    ["महादशा का भोग्यकाल",parts?balance:"एक दिन से कम"],["महादशा समाप्ति",formatDashaTime(first.endMs,current.zone).slice(0,16)]

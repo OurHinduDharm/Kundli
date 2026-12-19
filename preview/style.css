@@ -87,7 +87,7 @@ table{font-size:16px}
  #results[hidden]{display:none!important}
  .print-only{display:block}
  #results table{font-size:10pt;white-space:normal;table-layout:auto}
- #results th,#results td{padding:1.1mm 1.2mm;overflow-wrap:anywhere}
+ #results th,#results td{padding:.88mm 1.2mm;overflow-wrap:anywhere}
  #results tr,.patrika-chart-pair figure{break-inside:avoid;page-break-inside:avoid}
  #results thead{display:table-header-group}
  #results h3{font-size:13pt;break-after:avoid;margin:0 0 1mm}
@@ -213,6 +213,9 @@ table{font-size:16px}
 @media print{
  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  #janma-patrika .patrika-frame,#patrika-detail{min-height:266mm}
+ #janma-patrika .patrika-frame{display:flex;flex-direction:column;justify-content:space-between}
+ #janma-patrika .patrika-frame>*{flex:none}
+ #janma-patrika:not(.patrika-compact) .patrika-header,#janma-patrika:not(.patrika-compact) .patrika-footer{display:block}
  #patrika-detail{
   display:flex;flex-direction:column;justify-content:space-between;gap:1.4mm;
   width:182mm;margin:2mm 2mm 0;line-height:1.35;text-align:center;
