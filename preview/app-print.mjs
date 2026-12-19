@@ -12,7 +12,13 @@ function base64(bytes){
  return btoa(raw);
 }
 async function pageStyle(){
- const sheet=[...document.styleSheets].find(item=>item.href===new URL("style.css",location.href).href);
+ // The deployed sheet has a cache-busting ?v= hash. Match the exact origin and path.
+ const target=new URL("style.css",location.href);
+ const sheet=[...document.styleSheets].find(item=>{
+  if(!item.href)return false;
+  const url=new URL(item.href);
+  return url.origin===target.origin&&url.pathname===target.pathname;
+ });
  const css=Array.from(sheet.cssRules,rule=>rule.cssText).join("\n");
  const font=await fetch("./devanagari-5.3.2.woff2",{...request,cache:"force-cache"});
  if(!font.ok)throw Error("Missing font");

@@ -923,6 +923,12 @@ try{
  await embed.route("https://ourhindudharm.github.io/Kundli/**",route=>{
   const file=new URL(route.request().url()).pathname.split("/").pop()||"index.html";
   const types={"index.html":"text/html; charset=utf-8","style.css":"text/css","bundle.js":"application/javascript","devanagari-5.3.2.woff2":"font/woff2"};
+  if(file==="index.html"){
+   const pageSource=readFileSync("preview/index.html","utf8")
+    .replace('href="style.css"','href="style.css?v=0123456789abcdef1234"')
+    .replace('src="bundle.js"','src="bundle.js?v=fedcba9876543210abcd"');
+   return route.fulfill({contentType:types[file],body:pageSource});
+  }
   return Object.hasOwn(types,file)?route.fulfill({contentType:types[file],body:readFileSync("preview/"+file)}):route.abort();
  });
  await embed.goto("https://ourhindudharm.blogspot.com/p/janam-kundli.html");
