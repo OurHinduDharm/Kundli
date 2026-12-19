@@ -433,7 +433,7 @@ try{
  assert.equal(await page.locator("#print-metadata").isVisible(),false);
 
  assert.equal(await page.locator("#d1 svg").isVisible(),true,"Interactive D1 unchanged");
- assert.equal(await page.locator("#patrika-d9 svg").isVisible(),true);
+ assert.equal(await page.locator("#d9 svg").isVisible(),true);
  const identity=page.locator("#birth-identity");
  assert.deepEqual(await identity.locator("dt").allTextContents(),["लग्न","जन्म राशि","जन्म नक्षत्र","नवांश लग्न","लग्न नक्षत्र"]);
  const moon=page.locator("#grahas tr").filter({has:page.locator("td", {hasText:/^चन्द्र$/})});
