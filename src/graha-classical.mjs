@@ -13,7 +13,7 @@ const mod=(v,n)=>((v%n)+n)%n;
 const sign=(n)=>mod(n-1,12)+1;
 // BPHS chapter 3.51–58, explicit convention; Phaladeepika 1.7 differs for Venus.
 const MOOLA=Object.freeze({Sun:[0,20],Moon:[3,30],Mars:[0,12],Mercury:[15,20],Jupiter:[0,10],Venus:[0,15],Saturn:[0,20]});
-const LORDS=Object.freeze(["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"]);
+export const LORDS=Object.freeze(["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"]);
 const naturalFriends=new Set([2,4,5,8,9,12]),temporaryFriends=new Set([2,3,4,10,11,12]);
 export function moolatrikonaPosition(id,longitude){
  if(!Number.isFinite(longitude)||longitude<0||longitude>=360)throw new RangeError("Unrounded longitude required");

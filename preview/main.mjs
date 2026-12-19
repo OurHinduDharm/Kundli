@@ -1,3 +1,4 @@
+import {setupAppPrint,requestPrint} from "./app-print.mjs";
 import * as astronomy from "astronomy-engine";
 import {getAyanamsa} from "@ishubhamx/panchangam-js/dist/ephemeris/ayanamsa.js";
 import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
@@ -15,7 +16,7 @@ import {analyzeClassicalDoshas} from "../src/classical-doshas.mjs";
 import {analyzeKartari} from "../src/kartari-yogas.mjs";
 import {analyzeClassicalYogas} from "../src/classical-yogas.mjs";
 import {analyzeBhavaContext,publicBhavaSummary} from "../src/bhava-context.mjs";
-import {analyzeClassicalPlacements} from "../src/graha-classical.mjs";
+import {analyzeClassicalPlacements,LORDS as signLords} from "../src/graha-classical.mjs";
 import {birthLunarLimbs,birthVara,birthLunarMonth} from "../src/birth-panchang.mjs";
 import {birthSunriseDurations} from "../src/birth-sunrise-durations.mjs";
 import {birthLunarEras} from "../src/birth-lunar-eras.mjs";
@@ -34,7 +35,7 @@ import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms,formatCi
 import {analyzeBirthSensitivity,summarizeBirthSensitivity} from "../src/birth-sensitivity.mjs";
 import {conditionalDashaStotras} from "../src/dasha-stotra.mjs";
 import {dashaDevotionalChoices} from "../src/dasha-devotion.mjs";
-import {buildVimshottari,activeDashaPeriods} from "../src/vimshottari.mjs";
+import {buildVimshottari,activeDashaPeriods,LORDS as dashaLords} from "../src/vimshottari.mjs";
 import {nakshatraTimeBalance} from "../src/nakshatra-time-balance.mjs";
 import {matchPlaces} from "../.provider/annual-tara-place-search.mjs";
 import cityIndex from "../.provider/data/tara-india-places.json";
@@ -114,7 +115,7 @@ function drawSouth(target,chart,kind,houses){
  s.append(svg("rect",{x:1,y:1,width:398,height:398,fill:"#fff9ee",stroke:"#a8521a","stroke-width":2}));
  s.append(svg("rect",{x:100,y:100,width:200,height:200,fill:"#fffdf7",stroke:"#a8521a"}));
  s.append(svg("text",{x:200,y:190,"text-anchor":"middle","font-size":20,"font-weight":700,fill:"#803614"},bhava?"भाव चलित":PUBLIC_CHART_NAMES[kind]));
- s.append(svg("text",{x:200,y:216,"text-anchor":"middle","font-size":16,fill:"#705b45"},bhava?"श्रीपति":kind==="Chandra"?"चन्द्र लग्न":kind));
+ s.append(svg("text",{x:200,y:216,"text-anchor":"middle","font-size":16,fill:"#705b45"},bhava?"श्रीपति":kind==="Chandra"?"चन्द्र लग्न":target.id.startsWith("patrika-")?RASHI[(kind==="D9"?chart.lagna.navamshaRashi:chart.lagna.rashi)-1]+" लग्न":kind));
  for(const h of bhava?southBhavaHouses(houses,chart.lagna.rashi):southChartSigns(chart,kind)){
   const [col,r]=h.cell,x=col*100,y=r*100;
   const g=svg("g",{"data-house":h.house,...(bhava?{}:{"data-rashi":h.rashi}),"data-cell":h.cell.join(",")});
@@ -243,10 +244,12 @@ async function preparePrintFont(){
 }
 // The eventual print call must remain synchronous with a real mobile/iframe
 // gesture; do not await a font promise inside window.print's click handler.
-$("print-kundli").addEventListener("click",()=>{
+setupAppPrint();
+$("print-kundli").addEventListener("click",event=>{
  if(!printFontReady||!current||$("results").hidden)return;
  if(!printFontSpecs.every(spec=>document.fonts.check(spec,printFontSample)))return;
- window.print();
+ const birth=current;
+ requestPrint(event,()=>birth===current&&!$("results").hidden);
 });
 void preparePrintFont();
 function inPreviewRange(utc){
@@ -473,20 +476,28 @@ $("graha-classical-run").addEventListener("click",()=>{
 // form or a second independent calculation. Personal fields remain local.
 function renderPatrikaCharts(){
  if(!current)return;
- const panel=$("janma-patrika");
- panel.classList.add("patrika-measuring");
+ const panels=[$("janma-patrika"),$("patrika-detail")];
+ for(const panel of panels)panel.classList.add("patrika-measuring");
  try{
   const drawChart=$("chart-style").value==="south"?drawSouth:draw;
   drawChart($("patrika-d1"),current.chart,"D1");
   drawChart($("patrika-chandra"),current.chart,"Chandra");
- }finally{panel.classList.remove("patrika-measuring");}
+  drawChart($("patrika-d9"),current.chart,"D9");
+  const target=$("patrika-bhava");
+  try{
+   drawChart(target,current.chart,"Sripati",bhavaData().houses);
+  }catch{
+   target.replaceChildren(el("p","इस जन्मस्थान पर भावचलित की गणना उपलब्ध नहीं है।"));
+  }
+ }finally{for(const panel of panels)panel.classList.remove("patrika-measuring");}
 }
 function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null){
  if(!current)return;
  current.patrikaContext=[p,vara,masa,durations,eras];
  const {chart,entry,place,patrikaName,patrikaGotra,patrikaFather,patrikaMother}=current;
  // Use a more space-efficient print header for unusually long optional details.
- const longPlace=place.length>32;
+ const printPlace=selectedCity==="example"?"पिथौरागढ़":place;
+ const longPlace=printPlace.length>32;
  const compact=longPlace||[patrikaName,patrikaGotra,patrikaFather,patrikaMother].some(v=>v.length>22);
  $("janma-patrika").classList.toggle("patrika-compact",compact);
  const moon=chart.graha.find(g=>g.id==="Moon");
@@ -497,22 +508,69 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
   ", तिथिः — "+(p?.tithiName??"—")+", वासरः — "+(vara?.available?vara.varaName:"—")+"। नक्षत्रम् — "+NAK[moon.nakshatra-1]+
   ", चरणः — "+moon.pada+", योगः — "+(p?.yogaName??"—")+", करणम् — "+(p?.karanaName??"—")+"।";
  const fields=[
-  ...(longPlace?[["जन्मस्थानम्",place]]:[]),
+  ...(longPlace?[["जन्मस्थानम्",printPlace]]:[]),
   ...(patrikaName?[["नाम",patrikaName]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
   ...(patrikaFather?[["पितुः नाम",patrikaFather]]:[]),...(patrikaMother?[["मातुः नाम",patrikaMother]]:[]),
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
-  ["जन्मसमयः",formatBirthTime(entry.time)],...(!longPlace?[["जन्मस्थानम्",place||"—"]]:[]),
+  ["जन्मसमयः",formatBirthTime(entry.time)],...(!longPlace?[["जन्मस्थानम्",printPlace||"—"]]:[]),
   ["विक्रमसंवत्",eras?.available?eras.vikram:"—"],["शकाब्दः (चान्द्रः)",eras?.available?eras.shaka:"—"],
   ["संवत्सरः",regional.samvatsara??"—"],
   ["लग्नम्",RASHI[chart.lagna.rashi-1]],["जन्मराशिः",moon.rashiName],
-  ["राशीशः",chart.graha.find(g=>g.id===analyzeClassicalPlacements(chart).find(g=>g.id==="Moon")?.dispositor)?.name??"—"],
+  ["राशीशः",lordLabels[signLords[moon.rashi-1]]],
   ...["dinamana","ratrimana","ishtakala"].map((key,i)=>[["दिनमानम्","रात्रिमानम्","इष्टकालः"][i],durations?.available?durations[key].ghati+" घटी "+durations[key].pala+" पल":"—"]),
   ["नामाक्षरम्",av?.nameSyllable??"—"],["योनिः",av?.yoni??"—"],["गणः",av?.gana??"—"],["नाडी",av?.nadi??"—"],["राशिवर्णः",av?.rashiVarna??"—"],["वश्यम्",av?.vashya??"—"],["नामाक्षरवर्गः",av?.nameVarga??"—"]
  ];
  $("patrika-values").replaceChildren(...fields.map(([label,value])=>{
   const d=el("div");if(longPlace&&label==="जन्मस्थानम्")d.className="patrika-long-place";d.append(el("dt",label),el("dd",String(value)));return d;
  }));
+ renderPatrikaDetails(moon,durations);
  renderPatrikaCharts();
+}
+function fillDetails(id,fields){
+ $(id).replaceChildren(...fields.map(([label,value])=>{
+  const box=el("div");box.append(el("dt",label),el("dd",value));return box;
+ }));
+}
+function renderPatrikaDetails(moon,durations){
+ const {chart,zone,nodeModel}=current;
+ const l=chart.lagna,signLord=r=>lordLabels[signLords[r-1]];
+ fillDetails("patrika-lagna",[
+  ["लग्न स्फुट",RASHI[l.rashi-1]+" "+formatRashiDms(l.longitude)],["लग्नेश",signLord(l.rashi)],
+  ["लग्न नक्षत्र",NAK[l.nakshatra-1]+" · चरण "+l.pada],["जन्म नक्षत्र",NAK[moon.nakshatra-1]+" · चरण "+moon.pada],
+  ["नवांश लग्न",RASHI[l.navamshaRashi-1]],["नवांश लग्नेश",signLord(l.navamshaRashi)],
+  ["राशीश",signLord(moon.rashi)],["जन्म नक्षत्र स्वामी",lordLabels[dashaLords[(moon.nakshatra-1)%9]]]
+ ]);
+ // Only the existing seven-column table is copied. Keep the public and print rows identical.
+ const table=$("grahas").closest("table").cloneNode(true);
+ table.querySelector("tbody").id="patrika-grahas";
+ for(const item of table.querySelectorAll("[title]"))item.removeAttribute("title");
+ $("patrika-planets").replaceChildren(table);
+ // Use the same sunrise-based day as the vara, including pre-dawn births.
+ const event=ms=>formatDashaTime(ms,zone).slice(0,16);
+ fillDetails("print-metadata",[
+  ...(durations?.available?[["सूर्योदय",event(durations.sunriseMs)],["सूर्यास्त",event(durations.sunsetMs)]]:[]),
+  ["अयनांश · लाहिड़ी",formatRashiDms(chart.frames.ayanamsaDegrees)],["राहु एवं केतु",nodeModel==="Mean"?"मध्यम":"स्पष्ट"]
+ ]);
+ renderPatrikaPeriod();
+}
+function renderPatrikaPeriod(){
+ $("patrika-period").replaceChildren();
+ if(!current)return;
+ try{
+  const {timeline:t}=selectedDashaTimeline(current.chart),first=t.periods[0];
+  // Divide the selected dasha year into 12 months of 30 parts for display.
+  // The local end instant comes from the full, unrounded timeline.
+  const parts=Math.round(t.balanceYears*360);
+  const balance=[Math.floor(parts/360)+" वर्ष",Math.floor(parts%360/30)+" मास",parts%30+" दिन"].join(" ");
+  fillDetails("patrika-period",[
+   ["महादशा",lordLabels[t.birthLord]],["अन्तर्दशा",lordLabels[first.antardashas[0].lord]],
+   ["महादशा का भोग्यकाल",parts?balance:"एक दिन से कम"],["महादशा समाप्ति",formatDashaTime(first.endMs,current.zone).slice(0,16)]
+  ]);
+  $("patrika-dasha").hidden=false;
+ }catch{
+  // No invented date if the chosen convention or time history is unavailable.
+  $("patrika-dasha").hidden=true;
+ }
 }
 function renderBirthPanchang(){
  resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;if(!current)return;
@@ -551,9 +609,8 @@ function renderBirthPanchang(){
  }catch(e){renderJanmaPatrika();resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;$("birth-panchang-run").hidden=false;}
 }
 $("birth-panchang-run").addEventListener("click",renderBirthPanchang);
-$("bhava-run").addEventListener("click",()=>{
- resetFeature("bhava");if(!current)return;
- try{
+function bhavaData(){
+  if(current.sripati)return current.sripati;
   const {chart,observer}=current;
   const s=calculateSripati({...chart.frames,longitude:observer.longitude,latitude:observer.latitude});
   const houses=s.houses.map(h=>({...h,grahas:[]}));
@@ -562,6 +619,12 @@ $("bhava-run").addEventListener("click",()=>{
    houses[p.house-1].grahas.push({id:g.id,name:g.name,short:SHORT[g.id]});
    return {g,p};
   });
+  return current.sripati={s,houses,placements};
+}
+$("bhava-run").addEventListener("click",()=>{
+ resetFeature("bhava");if(!current)return;
+ try{
+  const {chart}=current,{s,houses,placements}=bhavaData();
   const out=$("bhava-output"),figure=el("figure"),target=el("div");
   target.id="bhava-chart";target.className="chart-viewport";target.tabIndex=0;target.setAttribute("aria-label","भाव चलित चित्र");figure.append(el("figcaption","श्रीपति भाव चलित"),target);
   out.append(figure,el("p","चित्र में अंक भाव संख्या हैं, राशि संख्या नहीं। दक्षिण भारतीय शैली में प्रथम भाव का स्थान जन्मलग्न की राशि से आरम्भ होता है; यह केवल चित्र की व्यवस्था है।"));
@@ -576,8 +639,9 @@ $("bhava-run").addEventListener("click",()=>{
  }catch(e){resetFeature("bhava");$("bhava-status").textContent="भाव चलित उपलब्ध नहीं: "+e.message;}
 });
 $("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
-$("dasha-year").addEventListener("change",()=>resetFeature("dasha"));
-$("dasha-method").addEventListener("change",()=>resetFeature("dasha"));
+for(const id of ["dasha-year","dasha-method"])$(id).addEventListener("change",()=>{
+ resetFeature("dasha");renderPatrikaPeriod();
+});
 $("sensitivity-run").addEventListener("click",()=>{
  resetFeature("sensitivity");if(!current)return;
  try{
@@ -776,7 +840,7 @@ for(const id of ["patrika-name","patrika-gotra","patrika-father","patrika-mother
 function clearResults(){
  current=null;resetFeature("gochara");resetFeature("ashtakavarga");$("extra-chart-kind").value="";$("extra-chart-status").textContent="";renderExtraChart();resetFeature("sensitivity");resetFeature("dasha");resetFeature("bhava");resetFeature("birth-panchang");$("birth-panchang-run").hidden=true;resetFeature("graha-classical");resetFeature("classical-yogas");resetFeature("devotion");resetFeature("dosha");resetFeature("bhava-context");
  $("results").hidden=true;
- for(const id of ["patrika-panchang","patrika-values","patrika-d1","patrika-chandra","d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
+ for(const id of ["patrika-panchang","patrika-values","patrika-d1","patrika-chandra","patrika-bhava","patrika-d9","patrika-lagna","patrika-planets","patrika-period","d1","d9","grahas","details","summary","birth-identity","lagna-degree","birth-clock-summary","print-metadata"])$(id).replaceChildren();
 }
 function resetFold(){
  $("fold-label").hidden=true;
@@ -931,7 +995,6 @@ $("birth-form").addEventListener("submit",e=>{
   current={chart,observer,nodeModel,zone:input.timeZone,entry,place:$("place").value.trim(),patrikaName:$("patrika-name").value.trim(),patrikaGotra:$("patrika-gotra").value.trim(),patrikaFather:$("patrika-father").value.trim(),patrikaMother:$("patrika-mother").value.trim()};
   render(chart);
   renderBirthPanchang();
-  $("print-metadata").textContent=(selectedCity===null?"स्थान: "+observer.latitude+"°, "+observer.longitude+"° · ":"")+"अयनांश: लाहिड़ी (चित्रापक्ष) · राशि-भाव पद्धति · राहु-केतु: "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट");
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="परीक्षण गणना पूर्ण।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
