@@ -475,7 +475,9 @@ try{
  const snapshot=async(id)=>page.locator("#"+id+" [data-house]").evaluateAll(groups=>groups.map(g=>({house:g.getAttribute("data-house"),rashi:g.getAttribute("data-rashi"),grahas:[...g.querySelectorAll("[data-graha-label]")].flatMap(e=>e.textContent.trim().split(/\s+/))})).sort((a,b)=>Number(a.house)-Number(b.house)));
  const north=[await snapshot("d1"),await snapshot("d9")],originalRows=await page.locator("#grahas").innerHTML();
  await page.locator("#chart-style").selectOption("south");
- for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);assert.equal(await page.locator("#"+id+" [data-rashi='12']").getAttribute("data-cell"),"0,0");}
+ for(const id of ["patrika-d1","patrika-chandra","patrika-d9","patrika-bhava"]){assert.equal(await page.locator("#"+id+" [data-cell]").count(),12);
+  if(id==="patrika-bhava"){assert.equal(await page.locator("#patrika-bhava [data-rashi]").count(),0);continue;}
+  assert.equal(await page.locator("#"+id+" [data-rashi='12']").getAttribute("data-cell"),"0,0");}
 
  for(const [i,id] of ["d1","d9"].entries()){
   assert.deepEqual(await snapshot(id),north[i]);
@@ -591,10 +593,12 @@ try{
  assert.equal(await page.locator("#bhava-chart [data-cell]").count(),12);
  assert.equal(await page.locator("#bhava-chart [data-rashi]").count(),0);
  assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
+ assert.deepEqual(await snapshot("patrika-bhava"),originalBhava);
  assert.equal(await page.locator("#bhava-placements").innerHTML(),placementTable);
  await page.locator("#chart-style").selectOption("north");
  assert.equal(await page.locator("#bhava-chart [data-cell]").count(),0);
  assert.deepEqual(await snapshot("bhava-chart"),originalBhava);
+ assert.deepEqual(await snapshot("patrika-bhava"),originalBhava);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"bhava mobile overflow");
  const extra=page.locator("#extra-chart-kind");
  assert.equal(await extra.locator("option").count(),8);
