@@ -508,8 +508,8 @@ function renderJanmaPatrika(p=null,vara=null,masa=null,durations=null,eras=null)
  const regional=patrikaRegional({style:$("chart-style").value,masa,eras});
  $("patrika-panchang").textContent=patrikaBirthProse({month:regional.month,p,vara,nakshatra:moon.nakshatra,pada:moon.pada});
  const fields=[
-  ["नाम",patrikaName],
-  ...(longPlace?[["जन्मस्थानम्",printPlace]]:[]),...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
+  ...(longPlace?[["जन्मस्थानम्",printPlace]]:[]),
+  ["नाम",patrikaName],...(patrikaGotra?[["गोत्रम्",patrikaGotra]]:[]),
   ...(patrikaFather?[["पितुः नाम",patrikaFather]]:[]),...(patrikaMother?[["मातुः नाम",patrikaMother]]:[]),
   ["जन्मदिनाङ्कः",entry.date.split("-").reverse().join("-")],
   ["जन्मसमयः",patrikaBirthClock(entry.time)],...(!longPlace?[["जन्मस्थानम्",printPlace||"—"]]:[]),
