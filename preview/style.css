@@ -283,3 +283,30 @@ table{font-size:16px}
   width:60mm;height:60mm;max-height:60mm;
  }
 }
+
+/* Preserve the original ornament and readable charts; reclaim vertical space
+   from inter-section gaps and duplicate header padding, not from body text. */
+@media print{
+ #janma-patrika .patrika-frame,#patrika-detail{color:#291e18}
+ #janma-patrika .patrika-name-field{grid-column:span 2;background:#f7e7ce}
+ #janma-patrika .patrika-name-field dd{color:#74291d;font-size:12pt;line-height:1.25}
+ #janma-patrika.patrika-compact .patrika-name-field{grid-column:span 1}
+ #janma-patrika.patrika-compact .patrika-name-field dd{font-size:10.5pt}
+ #janma-patrika .patrika-panchang{color:#291e18}
+ #janma-patrika .patrika-chart-pair svg [stroke="#a8521a"],
+ #patrika-detail .patrika-chart-pair svg [stroke="#a8521a"]{stroke:#873a20}
+ #patrika-detail{gap:.7mm}
+ #patrika-detail h2{padding:.6mm 1mm}
+ #patrika-detail .patrika-values>div{padding:.45mm 1.4mm}
+ #patrika-detail .patrika-chart-pair svg{width:62mm;height:62mm}
+ #patrika-detail .patrika-chart-pair figure{padding:.8mm}
+ #patrika-detail .patrika-chart-pair figcaption{padding:.5mm 0;margin:0}
+ #patrika-detail h3{font-size:11pt;margin:0 0 .4mm}
+ #patrika-detail th,#patrika-detail td{padding:.43mm 1mm}
+ #patrika-detail .patrika-key{line-height:1.25}
+ #patrika-dasha h3:nth-of-type(2){margin-top:.8mm}
+ #patrika-as-of{font-size:9pt;line-height:1.3;margin:0 0 .5mm;color:#28543b}
+ #patrika-current-period table{table-layout:fixed}
+ #patrika-current-period th:nth-child(1){width:26%}
+ #patrika-current-period th:nth-child(2){width:14%}
+}
