@@ -1,0 +1,76 @@
+name: C04 versus Bulletin B independent comparison
+on:
+  pull_request:
+    paths:
+      - 'src/observed-ut1.mjs'
+      - 'src/finals2000a.mjs'
+      - 'scripts/compare-c04-bulletin-b.mjs'
+      - '.github/workflows/c04-bulletin-b-compare.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Download official C04 daily source with Paris mirror fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/iers-c04.txt"
+          PRIMARY='https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt'
+          MIRROR='https://hpiers.obspm.fr/iers/eop/eopc04/eopc04.1962-now'
+          if curl --fail --location --retry 2 --retry-all-errors --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$PRIMARY" -o "$DEST"; then
+            SOURCE="$PRIMARY"
+          elif curl --fail --location --retry 2 --retry-all-errors --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$MIRROR" -o "$DEST"; then
+            SOURCE="$MIRROR"
+          else
+            echo 'Both official C04 endpoints unavailable.' >&2
+            exit 1
+          fi
+          test -s "$DEST"
+          printf '%s\n' "$SOURCE" > "$RUNNER_TEMP/c04-source.txt"
+      - name: Download official USNO finals2000A
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/finals2000A.all"
+          SOURCE=''
+          for URL in \
+            'https://maia.usno.navy.mil/ser7/finals2000A.all' \
+            'https://datacenter.iers.org/data/9/finals2000A.all'; do
+            TMP="$DEST.download"
+            rm -f "$TMP"
+            if curl --fail --location --retry 2 --retry-all-errors --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$URL" -o "$TMP"; then
+              if test "$(wc -c < "$TMP")" -ge 1000000 && head -c 1 "$TMP" | grep -Eq '[0-9]'; then
+                mv "$TMP" "$DEST"
+                SOURCE="$URL"
+                break
+              fi
+            fi
+            rm -f "$TMP"
+          done
+          test -n "$SOURCE" || { echo 'USNO and IERS finals2000A endpoints unavailable or invalid.' >&2; exit 1; }
+          printf '%s\n' "$SOURCE" > "$RUNNER_TEMP/finals-source.txt"
+      - name: Compare only same-day C04 and Bulletin B final values
+        run: |
+          set -o pipefail
+          node scripts/compare-c04-bulletin-b.mjs \
+            "$RUNNER_TEMP/iers-c04.txt" "$(cat "$RUNNER_TEMP/c04-source.txt")" \
+            "$RUNNER_TEMP/finals2000A.all" "$(cat "$RUNNER_TEMP/finals-source.txt")" \
+            | tee "$RUNNER_TEMP/c04-bulletin-b-comparison.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: c04-bulletin-b-independent-comparison
+          path: |
+            ${{ runner.temp }}/c04-bulletin-b-comparison.json
+            ${{ runner.temp }}/c04-source.txt
+            ${{ runner.temp }}/finals-source.txt
+          retention-days: 14
