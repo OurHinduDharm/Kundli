@@ -302,7 +302,7 @@ $("devotion-run").addEventListener("click",()=>{
   basis.append(el("p","बृहत्पाराशर होराशास्त्र 32.1–5 तथा 33.68–72 (अन्य पाठ में अध्याय 34)। यह द्वादश राशि आत्मकारक के नवांश (कारकांश) से है, सामान्य जन्म या नवांश लग्न से नहीं। जैमिनिसूत्र 1.2.72–79 (तत्त्वदर्श व्याख्या) के संकेत अलग हैं। उदाहरणतः पाराशरी गौरी-संकेत के लिए चन्द्र–केतु साथ चाहिए, जबकि इस जैमिनि मत में चन्द्र पर्याप्त है। बुध–शनि दोनों का योग लिया गया है, अकेला बुध पर्याप्त नहीं।"));
   out.append(basis,el("p","कुलदेवता, गुरु-प्रदत्त उपासना तथा अपनी श्रद्धा यथावत रखें।"));
   $("devotion-status").textContent="सात एवं आठ चरकारक पद्धतियों से पाराशरी और जैमिनि मत अलग-अलग; उपासना का चयन आपका है।";
- }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 function currentGandanta(){
  const {chart,observer,zone}=current;
@@ -383,7 +383,7 @@ $("dosha-run").addEventListener("click",()=>{
   if(nc.worship)nd.append(el("h4","सुलभ स्तोत्रात्मक उपासना"),el("p",nc.worship.name+" — संबंधित श्लोक: "+nc.worship.verses.map(x=>lordLabels[x.id]+" ("+x.verse+")").join(", ")+"।"),el("p",nc.worship.scope));
   out.append(nd);
   $("dosha-status").textContent="पारंपरिक ग्रह-संयोजन और उनके अपवाद; विवाह, आयु या सन्तान का निश्चित फलादेश नहीं।";
- }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष विचार उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("dosha");$("dosha-status").textContent="दोष-विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 $("classical-yogas-run").addEventListener("click",()=>{
  resetFeature("classical-yogas");if(!current)return;
@@ -444,7 +444,7 @@ $("classical-yogas-run").addEventListener("click",()=>{
   }
   if(!applicable.length&&!result.neechaBhanga.length&&kartari.status==="absent")out.append(el("p","इन शास्त्रीय नियमों के अनुसार यह योग नहीं बनता।"));
   $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा योग।";
- }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग-विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 $("bhava-context-run").addEventListener("click",()=>{
  resetFeature("bhava-context");if(!current)return;
@@ -456,7 +456,7 @@ $("bhava-context-run").addEventListener("click",()=>{
    out.append(d);
   }
   $("bhava-context-status").textContent="पाराशरी भाव-विवेक का संक्षिप्त विचार (पूर्ण भावबल नहीं)।";
- }catch(e){resetFeature("bhava-context");$("bhava-context-status").textContent="भाव विचार उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("bhava-context");$("bhava-context-status").textContent="भाव-विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 $("graha-classical-run").addEventListener("click",()=>{
  resetFeature("graha-classical");if(!current)return;
@@ -473,7 +473,7 @@ $("graha-classical-run").addEventListener("click",()=>{
   source.append(el("summary","शास्त्रीय आधार एवं पद्धति"),el("p","बृहज्जातक 1.6, 1.13–14 तथा 2.13 के अनुसार राशि-स्वामित्व, उच्च-नीच राशि, वर्गोत्तम और पूर्ण ग्रहदृष्टि। ये राशिगत स्थितियाँ हैं, षड्बल की गणना नहीं। राहु-केतु की विवादित उच्च-नीच और दृष्टि नहीं जोड़ी गई हैं। मूलत्रिकोण और पंचधा मैत्री बृहत्पाराशर होराशास्त्र 3.51–58 के अनुसार हैं। शुक्र के लिए पाराशरी 0–15° तुला का मत लिया है; फलदीपिका में 0–5° का भिन्न मत है। मूलत्रिकोण और उच्च राशि अलग संकेत हैं; मैत्री ग्रह से राशि स्वामी की ओर है।"));
   out.append(source);
   $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रहों की पूर्ण दृष्टि का विचार।";
- }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह विचार उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह-विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 // The first print page is real text and actual chart SVGs, never a raster
 // form or a second independent calculation. Personal fields remain local.
@@ -620,7 +620,7 @@ function renderBirthPanchang(){
   }
   $("birth-panchang-status").textContent=masa?.kshaya?"क्षय मास में जन्ममास तिथि के अर्ध से; वार पूर्ववर्ती सूर्योदय से।":"मास पूर्णिमान्त पद्धति से; वार पूर्ववर्ती सूर्योदय से।";
   if(masa?.kshaya&&masa.half===null)out.append(el("p","तिथि के अर्ध की सीमा के पास दोनों मास नाम दर्शाए गए हैं।"));
- }catch(e){renderJanmaPatrika();resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म पंचांग उपलब्ध नहीं: "+e.message;$("birth-panchang-run").hidden=false;}
+ }catch(e){renderJanmaPatrika();resetFeature("birth-panchang");$("birth-panchang-status").textContent="जन्म-पंचांग अभी प्रदर्शित नहीं हो सका। जन्म विवरण जाँचकर पुनः प्रयास करें।";$("birth-panchang-run").hidden=false;}
 }
 $("birth-panchang-run").addEventListener("click",renderBirthPanchang);
 function bhavaData(){
@@ -650,7 +650,7 @@ $("bhava-run").addEventListener("click",()=>{
   const d=el("details");d.append(el("summary","भाव मध्य एवं सन्धि देखें"),makeTable(["भाव","आरम्भ","मध्य","समाप्ति"],s.houses.map(h=>row([h.house,fmt(h.start),fmt(h.madhya),fmt(h.end)]))));
   out.append(d);
   $("bhava-status").textContent="भाव-पद्धति: श्रीपति (भाव-मध्य एवं सन्धि)।";
- }catch(e){resetFeature("bhava");$("bhava-status").textContent="भाव चलित उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("bhava");$("bhava-status").textContent="भावचलित अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 $("sensitivity-radius").addEventListener("change",()=>resetFeature("sensitivity"));
 for(const id of ["dasha-year","dasha-method"])$(id).addEventListener("change",()=>{
@@ -694,9 +694,9 @@ $("sensitivity-run").addEventListener("click",()=>{
    const d=el("details");d.append(el("summary",featureLabels[key]+" — परिवर्तन की समय-सीमा"),list);detail.append(d);
   }
   $("sensitivity-status").textContent=outside
-   ? `आंशिक जाँच — ${r.sampleCount} में से ${r.sampleCount-outside} जन्मक्षण उपलब्ध। ${outside} समय-सीमा से बाहर हैं।`
+   ? `इस जाँच में ${r.sampleCount-outside} जन्मक्षण शामिल हुए; ${outside} जन्मक्षण उपलब्ध समय-सीमा से बाहर रहे।`
    : r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
- }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="जाँच उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="समय-संवेदनशीलता जाँच पूरी नहीं हो सकी। जन्म विवरण जाँचकर पुनः प्रयास करें।";}
 });
 $("ashtakavarga-run").addEventListener("click",()=>{
  resetFeature("ashtakavarga");if(!current)return;
@@ -709,7 +709,7 @@ $("ashtakavarga-run").addEventListener("click",()=>{
   const rows=RASHI.map((name,i)=>row([name,...ASHTAKA_PLANETS.map(id=>String(r.bav[id].points[i]))]));
   rows.push(row(["कुल योग",...ASHTAKA_PLANETS.map(id=>String(r.bav[id].total))]));
   detail.append(makeTable(headers,rows));out.append(detail);
- }catch(e){resetFeature("ashtakavarga");$("ashtakavarga-status").textContent="अष्टकवर्ग उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("ashtakavarga");$("ashtakavarga-status").textContent="अष्टकवर्ग अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 function selectedDashaTimeline(chart){
   if(!$("dasha-year").value)throw Error("दशा-वर्ष की अवधि चुनें।");
@@ -764,7 +764,7 @@ $("gochara-run").addEventListener("click",()=>{
   av.append(el("p","राहु-केतु का पृथक् भिन्नाष्टकवर्ग नहीं है। उनके सामने केवल गोचर राशि का सर्वाष्टकवर्ग दिया गया है, ग्रह का निजी बल नहीं।"));
   out.append(av);
   const note=el("p","बृहज्जातक ९.१–७; फलदीपिका २३.१६–१९, २६.१–८, २६.४१। गोचर, वेध, दशा और शुभ बिन्दु पृथक् संकेत हैं; संयुक्त निश्चित फलादेश नहीं।");note.className="small";out.append(note);
- }catch(e){$("gochara-status").textContent=e.message;}
+ }catch(e){$("gochara-status").textContent="गोचर-विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
 });
 $("dasha-run").addEventListener("click",()=>{
  resetFeature("dasha");if(!current)return;
@@ -847,7 +847,7 @@ $("dasha-run").addEventListener("click",()=>{
    out.append(d);
   }
   if(freePeriods.length)out.append(el("p","इस संक्षिप्त सारणी में केवल वर्तमान और अगले 365 दिनों में लागू दशाएँ हैं। उनकी वास्तविक आरम्भ और समाप्ति तिथियाँ दिखाई गई हैं।"));
- }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा उपलब्ध नहीं: "+e.message;}
+ }catch(e){resetFeature("dasha");$("dasha-status").textContent="दशा-विवरण अभी प्रदर्शित नहीं हो सका। जन्म विवरण जाँचकर पुनः प्रयास करें।";}
 });
 
 for(const id of ["patrika-name","patrika-gotra","patrika-father","patrika-mother"])$(id).addEventListener("input",()=>{clearResults();$("status").textContent="";});
@@ -1012,7 +1012,7 @@ $("birth-form").addEventListener("submit",e=>{
   renderBirthPanchang();
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="उदाहरण कुण्डली तैयार है।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
- }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
+ }catch(err){clearResults();$("status").textContent="कुण्डली तैयार नहीं हो सकी। जन्म दिनांक, समय और स्थान जाँचकर पुनः प्रयास करें।";}
 });
 
 // The Blogger host may resize the cross-origin iframe. Send only layout height,
