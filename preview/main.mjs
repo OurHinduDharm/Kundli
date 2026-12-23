@@ -1012,7 +1012,22 @@ $("birth-form").addEventListener("submit",e=>{
   renderBirthPanchang();
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="उदाहरण कुण्डली तैयार है।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
- }catch(err){clearResults();$("status").textContent="यह जन्म-समय समर्थित अवधि की समय-सीमा से बाहर है। कृपया समर्थित अवधि के भीतर दिनांक और समय चुनें।";}
+ }catch(err){
+  clearResults();
+  const reason=String(err?.message??"");
+  if(reason.includes("Polar-circle ascendant convention"))
+   $("status").textContent="इस ध्रुवीय क्षेत्र के लिए लग्न गणना अभी उपलब्ध नहीं है। कृपया ध्रुवीय वृत्तों से बाहर का स्थान चुनें।";
+  else if(reason.includes("Outside observed EOP coverage")||reason.includes("समर्थित अवधि से बाहर"))
+   $("status").textContent="यह जन्म-समय समर्थित अवधि की समय-सीमा से बाहर है। कृपया समर्थित अवधि के भीतर दिनांक और समय चुनें।";
+  else if(reason.includes("Invalid coordinates"))
+   $("status").textContent="अक्षांश और देशान्तर सही सीमा में भरें।";
+  else if(reason.includes("IANA timezone")||reason.includes("Invalid time zone"))
+   $("status").textContent="कृपया जन्मस्थान का मान्य समय-क्षेत्र चुनें।";
+  else if(reason.includes("जातक का नाम"))
+   $("status").textContent="कृपया जातक का नाम लिखें।";
+  else
+   $("status").textContent="जन्म दिनांक, समय, स्थान और समय-क्षेत्र जाँचकर पुनः प्रयास करें।";
+ }
 });
 
 // The Blogger host may resize the cross-origin iframe. Send only layout height,
