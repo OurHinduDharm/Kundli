@@ -16,7 +16,7 @@ export function parseFinals2000A(text){
   if(previousMjd!==null&&mjd<=previousMjd)throw new RangeError("Duplicate or reversed finals2000A epoch at line "+(index+1));previousMjd=mjd;
   const flag=line.slice(57,58).trim().toUpperCase(),rapid=number(line,58,68),error=number(line,68,78),final=number(line,154,165);
   let classification,dut1Seconds,uncertaintySeconds=null;
-  if(final!==null){classification="final";dut1Seconds=final;}
+  if(final!==null){classification="bulletin-b-final";dut1Seconds=final;}
   else if(flag==="I"&&rapid!==null){classification="rapid";dut1Seconds=rapid;uncertaintySeconds=error;}
   else if(flag==="P"&&rapid!==null){classification="predicted";dut1Seconds=rapid;uncertaintySeconds=error;}
   else if(flag===""&&rapid===null&&final===null)continue; // trailing calendar rows beyond the published solution horizon\n  else throw new RangeError("No classified UT1-UTC value at "+date);
@@ -26,4 +26,4 @@ export function parseFinals2000A(text){
  }
  if(!rows.length)throw new RangeError("No finals2000A records found");return rows;
 }
-export function summarizeFinals2000A(rows){const counts={final:0,rapid:0,predicted:0};for(const row of rows)counts[row.classification]++;return Object.freeze({recordCount:rows.length,firstDate:rows[0].date,lastDate:rows.at(-1).date,counts});}
+export function summarizeFinals2000A(rows){const counts={"bulletin-b-final":0,rapid:0,predicted:0};for(const row of rows)counts[row.classification]++;return Object.freeze({recordCount:rows.length,firstDate:rows[0].date,lastDate:rows.at(-1).date,counts});}
