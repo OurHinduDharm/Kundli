@@ -18,3 +18,23 @@ OHD1 stores a 12-byte header and one little-endian signed int32 per day in units
 
 ### Recent birth date coverage
 Removed stale 2026-12-13 cap. The exclusive UTC endpoint is the earlier of the reviewed atomic-time horizon (currently 2027-01-01) and last audited C04 sample plus 45 days. The input permits the adjacent civil date but validates the resolved UTC instant, including next-day notation. The existing UTC approximation remains explicitly labelled and bounded; no 2027 leap-second assumption or fabricated observation is introduced. Browser regression covers December 16, 2026 at noon IST and dynamic final-minute sensitivity. The preview still has finite coverage and may stop before year-end if the source snapshot is stale. The next IERS Bulletin C review is a separate task.
+
+
+## Free official source failover — 2026-12-23
+
+The observed-data audit workflow now tries the IERS data-centre C04 20u24 file first:
+`https://datacenter.iers.org/data/254/eopc04_20u24.1962-now.txt`
+If that endpoint cannot be fetched, it tries the IERS Earth Orientation Centre's Paris Observatory mirror:
+`https://hpiers.obspm.fr/iers/eop/eopc04/eopc04.1962-now`
+Both are official C04 distribution endpoints. The selected URL is passed into the existing parser/audit and saved with the artifact; the raw-source SHA-256 remains in the audit JSON. The fallback is not accepted merely because HTTP succeeds: the existing parser, coverage, continuity, leap-boundary and lossless compact round-trip checks must all pass before the workflow succeeds.
+
+IERS also identifies USNO Bulletin A / `finals2000A.all` as its rapid-and-predicted EOP source. NASA CDDIS provides a backup mirror of those USNO rapid products. These are useful free secondary sources, but they are **not C04-format interchangeable files**: `finals2000A.all` has its own fixed-width format and contains rapid values plus predictions (up to one year). Do not feed it to `parseC04Daily`, do not label predicted rows as observations, and do not silently mix it into the C04 final series. A separate parser with explicit observed/rapid/predicted classification and independent regression fixtures is required before using USNO/CDDIS as an automated third fallback.
+
+Official references:
+- IERS service disruption notice and alternative endpoints: https://www.iers.org/iers/en/newsmeetings/news/news-2
+- IERS C04 20u24 product metadata (format, fields and Paris source): https://datacenter.iers.org/versionMetadata.php?filename=latestVersionMeta/254_EOP_C04_20u24.62-NOW254.txt
+- Paris C04 directory: https://hpiers.obspm.fr/iers/eop/eopc04/
+- USNO Bulletin A product definitions: https://maia.usno.navy.mil/products/bulletin-a
+- NASA CDDIS backup-mirror description: https://data.nasa.gov/dataset/earth-orientation-parameters-eop-products-from-the-international-earth-rotation-and-reference
+
+No paid API or private Actions runner is required for this source failover. This workflow only downloads and audits public source data; it does not publish an embedded dataset or change preview calculations.
