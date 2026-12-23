@@ -105,3 +105,12 @@ The pinned upstream source is MIT-licensed and available at https://github.com/c
 `360 × 1.00273781191135448 × (UT1 − modeled UT)` degrees, modulo 360. This independently documents the assumption used in `src/chart-engine.mjs`; it does not certify the separate time-scale provider, pre-1972 ΔT model, polar motion, subdaily EOP, or any other planetary/ayanamsa calculation.
 
 The audit exporter now calls `createChartEngine` rather than duplicating its sidereal-frame and lagna calculation. It still does not change runtime output or mark the frame certified. Keep `frameStatus` as draft until the remaining historical-timescale and production-data gates are independently reviewed.
+
+
+## Pre-1972 observed C04 frame validation — in progress
+
+The next independent SOFA audit adds 256 stratified epochs from the 1962-01-01 to 1971-12-31 observed C04 interval, using the separately implemented USNO historical TAI−UTC drift table and `createHistoricalUt1Provider`. It retains 1,024 stratified post-1972 epochs through the modern observed provider. Both groups exercise the actual `createChartEngine` path with the same neutral sphuta fixture, so the test isolates time-scale and sidereal-frame behavior without asserting planetary ephemeris or ayanamsa correctness.
+
+The pre-1972 and post-1972 groups are reported separately by epoch label. This is important: pre-1972 clock labels are not modern UTC, and the historical UTC rate changes must not be flattened into a constant offset. The C04 observations provide UT1−UTC; the historical USNO table provides the variable TAI−UTC conversion used to reconstruct TT and interpolate UT1−TAI. The audit does not extend before 1962, where observed C04 coverage is unavailable and the separate historical ΔT model remains an approximation.
+
+No production calculation or supported birth-date range is changed by this audit. Results and source checksum will be added after the independent ERFA job completes.
