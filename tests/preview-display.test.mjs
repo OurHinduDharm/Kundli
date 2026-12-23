@@ -75,7 +75,7 @@ test("partial pitri conditions do not read like a positive overall diagnosis",()
  assert.equal(formatPitriCheck({status:"yes"},"no-match"),"शर्त उपस्थित (अकेले पर्याप्त नहीं)");
  assert.equal(formatPitriCheck({status:"yes"},"conditions-match"),"शर्त उपस्थित");
  assert.equal(formatPitriCheck({status:"no"},"no-match"),"शर्त अनुपस्थित");
- assert.equal(formatPitriCheck({status:"uncertain"},"indeterminate"),"अनिर्णीत");
+ assert.equal(formatPitriCheck({status:"uncertain"},"indeterminate"),"स्थिति स्पष्ट नहीं");
 });
 
 import {localBirthFormatter} from "../preview/display.mjs";

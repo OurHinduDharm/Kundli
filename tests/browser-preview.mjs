@@ -280,7 +280,7 @@ try{
  assert.ok(day>0&&night>0&&Math.abs(day+night-3600)<15);
  assert.ok(elapsed>=0&&elapsed<=day+night);
 
- assert.equal(patrika["नाम"],"परीक्षण जातक");
+ assert.equal(patrika["नाम"],"उदाहरण जातक");
  assert.equal(patrika["गोत्रम्"],undefined);
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
@@ -574,10 +574,10 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"yoga mobile overflow");
  await page.locator("#graha-classical-run").click();
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),9);
- assert.match(await page.locator("#graha-classical-status").textContent(),/राहु–केतु की विशेष दृष्टि पर मतभेद/);
+ assert.match(await page.locator("#graha-classical-status").textContent(),/राशि कुण्डली \(D1\) के आधार पर ग्रहों की पूर्ण दृष्टि/);
  assert.equal(await page.locator("#details").locator("..").getAttribute("open"),null);
  assert.equal(await page.locator("#reading-scope").isVisible(),true);
- assert.match(await page.locator("#reading-scope").textContent(),/सम्पूर्ण व्यक्तिगत फलादेश नहीं/);
+ assert.match(await page.locator("#reading-scope").textContent(),/जन्मकुण्डली/);
  assert.equal(await page.locator("#graha-classical-output details").getAttribute("open"),null);
  assert.match(await page.locator("#graha-classical-output details").textContent(),/बृहज्जातक/);
  assert.equal(await page.locator("#grahas").innerHTML(),beforeClassical);
@@ -839,7 +839,7 @@ try{
  await page.locator("#lat").fill("80");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
- assert.match(await page.locator("#status").textContent(),/Polar/);
+ assert.match(await page.locator("#status").textContent(),/ध्रुवीय क्षेत्र/);
  await page.locator("#example").click();
  await page.locator("#date").fill("2024-11-03");
  await chooseTime("01:30:00");
