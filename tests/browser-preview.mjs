@@ -280,7 +280,7 @@ try{
  assert.ok(day>0&&night>0&&Math.abs(day+night-3600)<15);
  assert.ok(elapsed>=0&&elapsed<=day+night);
 
- assert.equal(patrika["नाम"],"परीक्षण जातक");
+ assert.equal(patrika["नाम"],"उदाहरण जातक");
  assert.equal(patrika["गोत्रम्"],undefined);
  assert.equal(await page.locator("#patrika-d1 [data-house='1']").getAttribute("data-rashi"),await page.locator("#d1 [data-house='1']").getAttribute("data-rashi"));
  const moonHouse=await page.locator("#patrika-chandra [data-house='1'] title").textContent();
