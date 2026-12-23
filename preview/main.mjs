@@ -157,7 +157,7 @@ function renderExtraChart(){
   figure.hidden=false;
   ($("chart-style").value==="south"?drawSouth:draw)(target,current.chart,kind);
   $("extra-chart-status").textContent=kind==="Chandra"?"चन्द्रमा की जन्म राशि को प्रथम भाव माना गया है।":"पाराशरी वर्ग गणना; वर्ग का लग्न और ग्रह अलग-अलग स्फुट से निकाले गए हैं।";
- }catch(e){figure.hidden=true;target.replaceChildren();$("extra-chart-status").textContent="चित्र उपलब्ध नहीं: "+e.message;}
+ }catch(e){figure.hidden=true;target.replaceChildren();$("extra-chart-status").textContent="कुण्डली चित्र प्रदर्शित नहीं हो सका।";}
 }
 $("extra-chart-kind").addEventListener("change",()=>{$("extra-chart-status").textContent="";renderExtraChart();});
 $("chart-style").addEventListener("change",()=>{if(current){renderChartStyle(current.chart);renderJanmaPatrika(...(current.patrikaContext??[]));}});
@@ -190,7 +190,7 @@ function render(chart){
   dt.textContent=label;dd.textContent=value;item.append(dt,dd);return item;
  }));
  const astaById=new Map(analyzeClassicalAsta(chart).map(a=>[a.id,a]));
- const astaLabels={asta:"अस्त","not-asta":"अनस्त",boundary:"अस्त सीमा",indeterminate:"अस्तत्व अनिर्णीत"};
+ const astaLabels={asta:"अस्त","not-asta":"अनस्त",boundary:"अस्त सीमा",indeterminate:"स्थिति स्पष्ट नहीं"};
  const rows=chart.graha.map(g=>{
   const tr=document.createElement("tr");
   for(const v of [g.name,g.rashiName,formatRashiDms(g.longitude),NAK[g.nakshatra-1],g.pada,g.navamshaRashiName,g.retrograde===null?"—":g.retrograde?"वक्री":"मार्गी"]){
@@ -293,7 +293,7 @@ $("devotion-run").addEventListener("click",()=>{
   if(pending.length)out.append(el("p",pending.map(r=>r.count).join(" और ")+" कारक मत में दो या अधिक ग्रहों के अंश लगभग समान हैं। इसलिए इन आधारों पर इष्टदेवता का निर्णय नहीं किया गया।"));
   if(!grouped.size&&pending.length<results.length)out.append(el("p","जिन मतों में आत्मकारक स्पष्ट है, उनके नियमों से कोई विशिष्ट देवता-संकेत नहीं मिला। अपनी उपासना जारी रख सकते हैं।"));
   const basis=el("details");basis.append(el("summary","कारकांश एवं शास्त्रीय आधार"));
-  const label=status=>status==="indications"?"संकेत प्राप्त":status==="ambiguous"?"निर्णय शेष":"निर्दिष्ट शर्त नहीं मिली";
+  const label=status=>status==="indications"?"संकेत प्राप्त":status==="ambiguous"?"स्पष्ट निष्कर्ष नहीं":"निर्दिष्ट शर्त नहीं मिली";
   for(const r of results){
    if(r.status==="ambiguous"){basis.append(el("p",r.count+" कारक मत: आत्मकारक के अंश लगभग समान हैं — "+r.tied.map(id=>lordLabels[id]).join(", ")));continue;}
    basis.append(el("p",r.count+" कारक मत: आत्मकारक "+lordLabels[r.atmakaraka.id]+"; कारकांश "+RASHI[r.karakamsha-1]+"; नवांश (D9) में कारकांश से द्वादश राशि "+RASHI[r.twelfth-1]+" — स्थित ग्रह: "+(r.occupants.map(id=>lordLabels[id]).join(", ")||"कोई नहीं")+"।"));
@@ -322,7 +322,7 @@ $("dosha-run").addEventListener("click",()=>{
   const refs={lagna:"लग्न",moon:"चन्द्र",venus:"शुक्र"};
   d.append(el("p","छह-भाव पद्धति (अलग विचार): "+m.popularScreen.map(g=>refs[g.base]+" से "+bhavaNames[g.house]+" भाव — "+(g.flag?"विचारणीय":"नहीं")).join("। ")+"।"),el("p",m.scope),el("p","प्रमाण: "+m.source));out.append(d);
   const p=el("details"),matches=pitri.rules.filter(r=>r.status==="conditions-match"),unknown=pitri.rules.some(r=>r.status==="indeterminate");
-  p.append(el("summary","पितृदोष — "+(matches.length?"शास्त्रीय संयोजन विद्यमान":unknown?"निर्णय शेष":"इन दो नियमों के अनुसार नहीं")));
+  p.append(el("summary","पितृदोष — "+(matches.length?"शास्त्रीय संयोजन विद्यमान":unknown?"स्पष्ट निष्कर्ष नहीं":"इन दो नियमों के अनुसार नहीं")));
   for(const rule of pitri.rules){
    p.append(el("h4",rule.source));
    const ul=el("ul");for(const check of rule.checks)ul.append(el("li",check.label+" — "+formatPitriCheck(check,rule.status)));p.append(ul);
@@ -330,7 +330,7 @@ $("dosha-run").addEventListener("click",()=>{
   p.append(el("p",pitri.scope));out.append(p);
   const gandanta=currentGandanta(),g=el("details"),gm=gandanta.gandamula;
   const gUncertain=gandanta.rules.some(r=>r.status==="boundary"||r.status==="unavailable");
-  g.append(el("summary","गण्डमूल एवं गण्डान्त — "+("गण्डमूल "+(gm.member?"है":"नहीं है")+"; गण्डान्त "+(gandanta.rules.some(r=>r.status==="present")?"है":gUncertain?"निर्णय शेष":"नहीं है"))),el("p","जन्म नक्षत्र: "+NAK[gm.nakshatra-1]+" · चरण "+gm.pada+" — "+(gm.member?"गण्डमूल नक्षत्र समूह में":"गण्डमूल नक्षत्र समूह में नहीं")));
+  g.append(el("summary","गण्डमूल एवं गण्डान्त — "+("गण्डमूल "+(gm.member?"है":"नहीं है")+"; गण्डान्त "+(gandanta.rules.some(r=>r.status==="present")?"है":gUncertain?"स्पष्ट निष्कर्ष नहीं":"नहीं है"))),el("p","जन्म नक्षत्र: "+NAK[gm.nakshatra-1]+" · चरण "+gm.pada+" — "+(gm.member?"गण्डमूल नक्षत्र समूह में":"गण्डमूल नक्षत्र समूह में नहीं")));
   const names={tithi:"तिथि गण्डान्त",nakshatra:"नक्षत्र गण्डान्त",lagna:"लग्न गण्डान्त",abhuktamula:"अभुक्तमूल"};
   const states={present:"है",absent:"नहीं है",boundary:"समय-सीमा के निकट",unavailable:"गणना उपलब्ध नहीं"};
   const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
@@ -349,15 +349,15 @@ $("dosha-run").addEventListener("click",()=>{
    if(Number.isFinite(r.startMs)&&Number.isFinite(r.endMs))e.append(el("p","गणितीय संपर्क (स्थानीय समय, मानक मॉडल): "+fmt.format(new Date(r.startMs))+" से "+fmt.format(new Date(r.endMs))+"।"));
    if(r.penumbral&&r.status==="absent")e.append(el("p","उपच्छाया काल अलग है; मुख्य छाया की शर्त नहीं मिली।"));
   }
-  e.append(el("p",eclipse.scope),el("p","प्रमाण: "+eclipse.source),el("p","गणना मानक समुद्रतल क्षितिज पर आधारित है; पुराने ग्रहणों के आरम्भ और समाप्ति समय का स्वतंत्र सत्यापन शेष है।"));out.append(e);
+  e.append(el("p",eclipse.scope),el("p","प्रमाण: "+eclipse.source),el("p","ग्रहण की स्थानीय दृश्यता स्थान के क्षितिज और भौगोलिक स्थिति के अनुसार अलग हो सकती है।"));out.append(e);
   const nc=analyzeNodeContext(current.chart),nd=el("details");
   nd.append(el("summary","राहु–केतु की स्थिति एवं ग्रहयुति"));
   for(const n of nc.placements)nd.append(el("p",lordLabels[n.id]+" — "+bhavaNames[n.house]+" राशि-भाव, "+RASHI[n.rashi-1]+" राशि। (भावाश्रयफल: "+n.source+")"));
-  const rr=nc.rahuDashaRule,rs={absent:"षष्ठ, अष्टम अथवा द्वादश भाव की शर्त नहीं मिली",exception:"शुभ दृष्टि/युति का शास्त्रोक्त अपवाद मिला",indeterminate:"शुभ संबंध का वर्गीकरण अनिर्णीत","conditions-match":"राहु की अपनी दशा के लिए निर्दिष्ट कष्ट-सूचक शर्त मिली"};
+  const rr=nc.rahuDashaRule,rs={absent:"षष्ठ, अष्टम अथवा द्वादश भाव की शर्त नहीं मिली",exception:"शुभ दृष्टि/युति का शास्त्रोक्त अपवाद मिला",indeterminate:"शुभ संबंध स्पष्ट नहीं","conditions-match":"राहु की अपनी दशा के लिए निर्दिष्ट कष्ट-सूचक शर्त मिली"};
   nd.append(el("h4","राहु की अपनी दशा का नियम — "+rs[rr.status]));
   const relationText=r=>lordLabels[r.id]+" ("+[r.conjunction?"युति":null,r.aspect?"पूर्ण दृष्टि":null].filter(Boolean).join(" एवं ")+")";
   if(rr.benefics.length)nd.append(el("p","शुभ संबंध: "+rr.benefics.map(relationText).join(", ")));
-  if(rr.uncertain.length)nd.append(el("p","अनिर्णीत संबंध: "+rr.uncertain.map(relationText).join(", ")));
+  if(rr.uncertain.length)nd.append(el("p","जिन संबंधों का स्पष्ट वर्गीकरण नहीं हुआ: "+rr.uncertain.map(relationText).join(", ")));
   nd.append(el("p",rr.scope),el("p","प्रमाण: "+rr.source));
   const groups=analyzeRashiConjunctions(current.chart).groups;
   const conjunctions=el("section");conjunctions.id="rashi-conjunctions";
@@ -424,7 +424,7 @@ $("classical-yogas-run").addEventListener("click",()=>{
      const text=r.id==="mutual-kendra"?r.lords.map(id=>lordLabels[id]).join(" एवं ")+" परस्पर केन्द्र में हैं।":r.id==="dispositor-aspect"?lordLabels[r.lord]+" की "+r.distance+"वीं पूर्ण राशिगत दृष्टि नीच ग्रह पर है।":(r.id==="neecha-lord-kendra"?"नीच राशि का स्वामी ":"ग्रह की उच्च राशि का स्वामी ")+lordLabels[r.lord]+" "+r.bases.map(x=>labels[x]).join(" एवं ")+" केन्द्र में है।";
      d.append(el("p",text+" ("+r.source+")"));
     }
-    if(!v.conditions.length)d.append(el("p","इन निर्दिष्ट नियमों में कोई शर्त नहीं मिली; अन्य शास्त्रीय मत और सम्पूर्ण ग्रहबल का विचार अलग है।"));
+    if(!v.conditions.length)d.append(el("p","इन नियमों के आधार पर यह योग नहीं बनता।"));
     d.append(el("p",v.scope));section.append(d);
    }
    out.append(section);
@@ -433,7 +433,7 @@ $("classical-yogas-run").addEventListener("click",()=>{
   if(["shubha","papa","mixed"].includes(kartari.status)){
    const section=el("section");section.className="yoga-group";section.id="kartari-results";
    section.append(el("h4","कर्तरी योग विचार"));
-   const d=el("details"),names={benefic:"शुभ",malefic:"पाप",uncertain:"अनिर्णीत"};
+   const d=el("details"),names={benefic:"शुभ",malefic:"पाप",uncertain:"स्पष्ट निर्णय नहीं"};
    d.append(el("summary",kartari.status==="shubha"?"शुभकर्तरी योग":kartari.status==="papa"?"पापकर्तरी योग":"मिश्रित कर्तरी स्थिति"));
    for(const [label,side] of [["लग्न से द्वितीय",kartari.second],["लग्न से द्वादश",kartari.twelfth]]){
     d.append(el("p",label+": "+side.map(g=>lordLabels[g.id]+" ("+names[g.nature]+")").join(", ")));
@@ -452,7 +452,7 @@ $("bhava-context-run").addEventListener("click",()=>{
   const result=analyzeBhavaContext(current.chart),out=$("bhava-context-output");
   for(const h of publicBhavaSummary(result)){
    const d=el("section");d.className="yoga-group";
-   d.append(el("h4",h.topic),el("p",bhavaNames[h.house]+" भाव के स्वामी "+lordLabels[h.lord]+" "+bhavaNames[h.lordHouse]+" राशि-भाव में हैं।"),el("p",h.supportiveRelation?"परीक्षित नियम में शुभ ग्रह अथवा भावेश का अनुकूल संबंध मिला।":"इस विशेष शुभ संबंध का योग नहीं है।"));
+   d.append(el("h4",h.topic),el("p",bhavaNames[h.house]+" भाव के स्वामी "+lordLabels[h.lord]+" "+bhavaNames[h.lordHouse]+" राशि-भाव में हैं।"),el("p",h.supportiveRelation?"शुभ ग्रह अथवा भावेश का अनुकूल संबंध मिला।":"इस विशेष शुभ संबंध का योग नहीं है।"));
    out.append(d);
   }
   $("bhava-context-status").textContent="पाराशरी भाव-विवेक का संक्षिप्त विचार (पूर्ण भावबल नहीं)।";
@@ -472,7 +472,7 @@ $("graha-classical-run").addEventListener("click",()=>{
   const source=el("details");
   source.append(el("summary","शास्त्रीय आधार एवं पद्धति"),el("p","बृहज्जातक 1.6, 1.13–14 तथा 2.13 के अनुसार राशि-स्वामित्व, उच्च-नीच राशि, वर्गोत्तम और पूर्ण ग्रहदृष्टि। ये राशिगत स्थितियाँ हैं, षड्बल की गणना नहीं। राहु-केतु की विवादित उच्च-नीच और दृष्टि नहीं जोड़ी गई हैं। मूलत्रिकोण और पंचधा मैत्री बृहत्पाराशर होराशास्त्र 3.51–58 के अनुसार हैं। शुक्र के लिए पाराशरी 0–15° तुला का मत लिया है; फलदीपिका में 0–5° का भिन्न मत है। मूलत्रिकोण और उच्च राशि अलग संकेत हैं; मैत्री ग्रह से राशि स्वामी की ओर है।"));
   out.append(source);
-  $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रह विचार। राहु–केतु की विशेष दृष्टि पर मतभेद के कारण यहाँ सप्तग्रहों की पूर्ण दृष्टि है।";
+  $("graha-classical-status").textContent="राशि कुण्डली (D1) के आधार पर ग्रहों की पूर्ण दृष्टि का विचार।";
  }catch(e){resetFeature("graha-classical");$("graha-classical-status").textContent="ग्रह विचार उपलब्ध नहीं: "+e.message;}
 });
 // The first print page is real text and actual chart SVGs, never a raster
@@ -750,9 +750,9 @@ $("gochara-run").addEventListener("click",()=>{
   out.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+(review.byId.Moon.rashi?"राशि-सन्धि":r.moonHouse+"वाँ स्थान")+" · तारा: "+(review.taraSensitive?"नक्षत्र-सन्धि":r.tara.name)));
   if(review.byId.Saturn.rashi)out.append(el("p","शनि राशि-सन्धि पर है; चरण का निर्णय स्थगित।"));
   else if(r.saturnPhase)out.append(el("p",r.saturnPhase+" (प्रचलित संज्ञा)"));
-  const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध विचार शेष";
-  if(review.signSensitive)out.append(el("p","किसी ग्रह का स्फुट राशि-सन्धि के निकट है; गोचर और वेध का निश्चित निर्णय स्थगित है।"));
-  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName+(review.byId[g.id].rashi?" (सन्धि)":""),review.byId[g.id].rashi?"—":String(g.house),review.signSensitive?"सन्धि-विचार शेष":vedhaLabel(g)]))));
+  const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध का स्पष्ट निष्कर्ष नहीं";
+  if(review.signSensitive)out.append(el("p","कुछ ग्रह राशि-सन्धि के निकट हैं; इसलिए गोचर और वेध का फल सावधानी से देखें।"));
+  out.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName+(review.byId[g.id].rashi?" (सन्धि)":""),review.byId[g.id].rashi?"—":String(g.house),review.signSensitive?"राशि-सन्धि के कारण परिणाम निश्चित नहीं":vedhaLabel(g)]))));
   try{
    const active=activeDashaPeriods(selectedDashaTimeline(current.chart).timeline,utc);
    if(active)out.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
@@ -815,7 +815,7 @@ $("dasha-run").addEventListener("click",()=>{
    }
    if(!remedies.shanti.length)panel.append(el("p","वर्तमान दशा के जाँचे गए नियमों में विशेष ग्रहशान्ति का विधान नहीं मिला। सामान्य उपासना अलग है।"));
    if(remedies.rahuRule.status==="exception")panel.append(el("p","राहु के निर्दिष्ट दशा-नियम में शुभ दृष्टि अथवा युति का अपवाद मिला है।"));
-   panel.append(el("h4","ग्रहबल-वृद्धि"),el("p","समग्र ग्रहबल और भावाधिपत्य की समीक्षा पूर्ण हुए बिना रत्न या अन्य बलवर्धक उपाय निर्धारित नहीं किए गए हैं।"));
+   panel.append(el("h4","ग्रहबल-वृद्धि"),el("p","रत्न या अन्य बलवर्धक उपाय इस सामान्य कुण्डली में निर्धारित नहीं किए जाते।"));
    panel.append(makeTable(["ग्रह","स्थिति (राशि-भाव)","स्वामित्व के भाव"],remedies.planets.map(v=>row([lordLabels[v.id],String(v.house),v.ownedHouses.join(", ")||"—"]))));
    panel.append(el("p",remedies.scope));activeCard.append(panel);
   }else activeCard.append(el("p","वर्तमान दिनांक चुनी गई दशा-सारणी की सीमा से बाहर है।"));
@@ -969,10 +969,10 @@ for(const link of document.querySelectorAll(".kundli-jump a,.kundli-back-top")){
  });
 }
 $("example").addEventListener("click",()=>{
- const values={"patrika-name":"परीक्षण जातक","clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (परीक्षण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ const values={"patrika-name":"उदाहरण जातक","clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (उदाहरण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
  $("clock-next-day").checked=false;updateClockFields();
- clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="परीक्षण विवरण भरे गए हैं।";
+ clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="उदाहरण जन्म-विवरण भरे गए हैं।";
  const requested=pendingResultSection;
  $("birth-form").requestSubmit();
  if(!$("results").hidden&&!requested)scrollToResultSection($("result-top"));
@@ -1010,7 +1010,7 @@ $("birth-form").addEventListener("submit",e=>{
   current={chart,observer,nodeModel,zone:input.timeZone,entry,place:$("place").value.trim(),patrikaName:$("patrika-name").value.trim(),patrikaGotra:$("patrika-gotra").value.trim(),patrikaFather:$("patrika-father").value.trim(),patrikaMother:$("patrika-mother").value.trim()};
   render(chart);
   renderBirthPanchang();
-  $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="परीक्षण गणना पूर्ण।";
+  $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="उदाहरण कुण्डली तैयार है।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
  }catch(err){clearResults();$("status").textContent="गणना उपलब्ध नहीं: "+(err instanceof Error?err.message:"अमान्य विवरण");}
 });
