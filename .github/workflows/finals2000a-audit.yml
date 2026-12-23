@@ -26,10 +26,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL='https://maia.usno.navy.mil/ser7/finals2000A.all'
-          curl --fail --location --retry 2 --retry-all-errors --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$URL" -o "$RUNNER_TEMP/finals2000A.all"
-          test -s "$RUNNER_TEMP/finals2000A.all"
-          printf '%s\n' "$URL" > "$RUNNER_TEMP/finals2000A-source.txt"
+          DEST="$RUNNER_TEMP/finals2000A.all"
+          SOURCE=''
+          for URL in \
+            'https://maia.usno.navy.mil/ser7/finals2000A.all' \
+            'https://datacenter.iers.org/data/9/finals2000A.all'; do
+            TMP="$DEST.download"
+            rm -f "$TMP"
+            if curl --fail --location --retry 2 --retry-all-errors --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' "$URL" -o "$TMP"; then
+              # HTTP 200 can still be a login/error page; require plausible fixed-width data.
+              if test "$(wc -c < "$TMP")" -ge 1000000 && head -c 1 "$TMP" | grep -Eq '[0-9]'; then
+                mv "$TMP" "$DEST"
+                SOURCE="$URL"
+                break
+              fi
+            fi
+            rm -f "$TMP"
+          done
+          test -n "$SOURCE" || { echo 'USNO and IERS rapid EOP endpoints unavailable or returned non-data content.' >&2; exit 1; }
+          printf '%s\n' "$SOURCE" > "$RUNNER_TEMP/finals2000A-source.txt"
+          echo "Selected finals2000A source: $SOURCE"
       - name: Audit provenance classes and coverage
         run: |
           set -o pipefail
