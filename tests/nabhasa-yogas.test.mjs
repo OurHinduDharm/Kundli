@@ -4,6 +4,7 @@ import {analyzeNabhasaYogas} from "../src/nabhasa-yogas.mjs";
 const ids=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
 const chart=(asc,signs)=>({lagna:{rashi:asc},graha:ids.map(id=>({id,rashi:signs[id]??1,longitude:((signs[id]??1)-1)*30+5}))});
 const by=(c,id,options)=>analyzeNabhasaYogas(c,options).rules.find(x=>x.id===id);
+const nature=(benefics,malefics)=>Object.fromEntries(ids.map(id=>[id,benefics.includes(id)?"benefic":malefics.includes(id)?"malefic":"neutral"]));
 test("seven classical grahas only; nodes do not affect formations",()=>{
  const c=chart(1,{Sun:1,Moon:1,Mars:1,Mercury:1,Jupiter:1,Venus:1,Saturn:1});
  const a=analyzeNabhasaYogas(c);c.graha.push({id:"MeanRahu",rashi:4,longitude:95},{id:"MeanKetu",rashi:10,longitude:275});
@@ -33,24 +34,66 @@ test("Ardhachandra uses a non-kendra seven-house start per Saravali 21.13",()=>{
   assert.equal(by(c,"ardhachandra").status,"present");
  }
 });
-test("Hala searches all 12 possible reference houses, not only Lagna trines",()=>{
- const c=chart(1,{Sun:2,Moon:6,Mars:10,Mercury:2,Jupiter:6,Venus:10,Saturn:2});
- const r=by(c,"hala");assert.equal(r.status,"present");
- assert.ok(r.evidence.referenceHouses.includes(2));
+test("Hala is limited to the three non-lagna trines; Shringataka is separate",()=>{
+ for(const set of [[2,6,10],[3,7,11],[4,8,12]]){
+  const signs=Object.fromEntries(ids.map((id,i)=>[id,set[i%3]]));
+  assert.equal(by(chart(1,signs),"hala").status,"present");
+ }
+ const shringataka=chart(1,{Sun:1,Moon:5,Mars:9,Mercury:1,Jupiter:5,Venus:9,Saturn:1});
+ assert.equal(by(shringataka,"hala").status,"absent");
+ assert.equal(by(shringataka,"shringataka").status,"present");
+ const incomplete=chart(1,{Sun:2,Moon:6,Mars:2,Mercury:6,Jupiter:2,Venus:6,Saturn:2});
+ assert.equal(by(incomplete,"hala").status,"absent");
+});
+test("Gada, Shakata and Vihaga require both named houses occupied",()=>{
+ const oneHouse=chart(1,{Sun:1,Moon:1,Mars:1,Mercury:1,Jupiter:1,Venus:1,Saturn:1});
+ assert.equal(by(oneHouse,"gada").status,"absent");
+ assert.equal(by(oneHouse,"shakata").status,"absent");
+ const bothGada=chart(1,{Sun:1,Moon:1,Mars:1,Mercury:4,Jupiter:4,Venus:4,Saturn:4});
+ assert.equal(by(bothGada,"gada").status,"present");
+ const bothShakata=chart(1,{Sun:1,Moon:1,Mars:1,Mercury:7,Jupiter:7,Venus:7,Saturn:7});
+ assert.equal(by(bothShakata,"shakata").status,"present");
+ const bothVihaga=chart(1,{Sun:4,Moon:4,Mars:4,Mercury:10,Jupiter:10,Venus:10,Saturn:10});
+ assert.equal(by(bothVihaga,"vihaga").status,"present");
+});
+test("Vapi preserves BPHS non-kendra and BJ/Saravali exclusive-set variants",()=>{
+ const mixed=chart(1,{Sun:2,Moon:3,Mars:5,Mercury:6,Jupiter:8,Venus:9,Saturn:11});
+ let variants=by(mixed,"vapi").evidence.variants;
+ assert.equal(variants.find(x=>x.id==="bphs-non-kendra").status,"present");
+ assert.equal(variants.find(x=>x.id==="brihat-jataka-panaphara").status,"absent");
+ assert.equal(variants.find(x=>x.id==="brihat-jataka-apoklima").status,"absent");
+ const panaphara=chart(1,{Sun:2,Moon:5,Mars:8,Mercury:11,Jupiter:2,Venus:5,Saturn:8});
+ variants=by(panaphara,"vapi").evidence.variants;
+ assert.equal(variants.find(x=>x.id==="brihat-jataka-panaphara").status,"present");
+ assert.equal(variants.find(x=>x.id==="saravali-panaphara").status,"present");
+ assert.equal(variants.find(x=>x.id==="brihat-jataka-apoklima").status,"absent");
+ const apoklima=chart(1,{Sun:3,Moon:6,Mars:9,Mercury:12,Jupiter:3,Venus:6,Saturn:9});
+ variants=by(apoklima,"vapi").evidence.variants;
+ assert.equal(variants.find(x=>x.id==="brihat-jataka-apoklima").status,"present");
+ assert.equal(variants.find(x=>x.id==="saravali-apoklima").status,"present");
+});
+test("Dala source traditions remain separately indeterminate",()=>{
+ const c=chart(1,{Sun:1,Moon:4,Mars:7,Mercury:10,Jupiter:2,Venus:5,Saturn:8});
+ for(const id of ["mala","sarpa"]){
+  const r=by(c,id);
+  assert.equal(r.status,"indeterminate");
+  assert.ok(r.evidence.sourceProfiles.some(x=>x.id==="brihat-jataka-badarayana"));
+  assert.ok(r.evidence.sourceProfiles.some(x=>x.id==="brihat-jataka-garga"));
+ }
+});
+test("Vajra/Yava require explicit nature and occupancy of both houses on both axes",()=>{
+ const c=chart(1,{Sun:4,Moon:1,Mars:10,Mercury:7,Jupiter:1,Venus:7,Saturn:4});
+ assert.equal(by(c,"vajra").status,"indeterminate");
+ const classes=nature(["Moon","Mercury","Jupiter","Venus"],["Sun","Mars","Saturn"]);
+ assert.equal(by(c,"vajra",{naturalNature:classes}).status,"present");
+ const missingAxis=chart(1,{Sun:4,Moon:1,Mars:4,Mercury:1,Jupiter:1,Venus:1,Saturn:4});
+ assert.equal(by(missingAxis,"vajra",{naturalNature:classes}).status,"absent");
+ const neutral={...classes,Moon:"neutral"};
+ assert.equal(by(c,"vajra",{naturalNature:neutral}).status,"indeterminate");
 });
 test("Sankhya is retained but suppressed by a prior Nabhasa match",()=>{
  const c=chart(1,{Sun:1,Moon:1,Mars:1,Mercury:1,Jupiter:1,Venus:1,Saturn:1});
  const r=by(c,"gola");assert.equal(r.status,"suppressed");assert.ok(r.suppressedBy.includes("rajju"));
-});
-test("Dala remains indeterminate unless Saravali profile and explicit natural classes supplied",()=>{
- const c=chart(1,{Sun:2,Moon:1,Mars:5,Mercury:4,Jupiter:7,Venus:10,Saturn:8});
- assert.equal(by(c,"mala").status,"indeterminate");
- const nature=Object.fromEntries(ids.map(id=>[id,["Jupiter","Venus","Mercury","Moon"].includes(id)?"benefic":"malefic"]));
- assert.equal(by(c,"mala",{dalaProfile:"saravali-santhanam-exclusive-four-kendra",naturalNature:nature}).status,"present");
-});
-test("Vajra/Yava never guess benefic/malefic nature",()=>{
- const c=chart(1,{Sun:4,Moon:1,Mars:10,Mercury:7,Jupiter:1,Venus:7,Saturn:4});
- assert.equal(by(c,"vajra").status,"indeterminate");
 });
 test("the registry exposes all 32 named formations",()=>{
  const r=analyzeNabhasaYogas(chart(1,{}));
