@@ -38,3 +38,28 @@ Official references:
 - NASA CDDIS backup-mirror description: https://data.nasa.gov/dataset/earth-orientation-parameters-eop-products-from-the-international-earth-rotation-and-reference
 
 No paid API or private Actions runner is required for this source failover. This workflow only downloads and audits public source data; it does not publish an embedded dataset or change preview calculations.
+
+
+## USNO finals2000A parser and source audit — 2026-12-23
+
+A separate fixed-width parser is added at `src/finals2000a.mjs`. It reads the official 187-character `finals2000A` record layout by documented byte positions, not whitespace splitting. It explicitly distinguishes:
+- `bulletin-b-final`: populated Bulletin B UT1−UTC field;
+- `rapid`: Bulletin A UT1−UTC with the `I` flag;
+- `predicted`: Bulletin A UT1−UTC with the `P` flag.
+
+Empty calendar placeholders beyond the published solution horizon are skipped; malformed dates, MJD mismatches, unknown flags with missing values, non-monotonic epochs, implausible DUT1 and negative uncertainties fail closed. The two-digit year pivot follows the documented MJD boundary (51543/51544). The parser does not convert any of these classes into C04 observations or feed them to the Kundli time-scale provider.
+
+The live audit workflow downloads USNO first and uses the IERS Rapid EOP distribution endpoint as a secondary mirror only if the primary fetch fails or returns content that is too small / does not begin with a data-record digit. It records the exact selected URL, SHA-256, byte count, date coverage and class counts in a short-lived artifact. A successful HTTP status alone is not accepted as proof of a valid download.
+
+The first live run exposed an unclassified empty trailing date row (2027-12-25). That was not an EOP observation or prediction; the parser was corrected to ignore only fully blank UT1 rows, while retaining strict failure for malformed/nonblank records. The corrected live audit passed on 2026-12-23. Deterministic parser tests also pass.
+
+NASA CDDIS is a documented mirror of USNO rapid products, but its official archive requires Earthdata Login. Therefore it is not a no-credential fallback for a public GitHub Actions workflow and is intentionally not configured as an unattended download source. Do not use HEAD response size as proof of access; CDDIS can redirect a GET to the login flow. If authenticated private credentials are ever considered, keep them out of the public repository and do not make this a requirement for ordinary users.
+
+Official references:
+- USNO/IERS Rapid Service product definitions and weekly publication: https://www.iers.org/iers/en/organization/productcentres/rapidservicepredictioncentre/rapid
+- USNO Bulletin A product page and fixed-width readme: https://maia.usno.navy.mil/products/bulletin-a and https://maia.usno.navy.mil/ser7/readme.finals2000A
+- IERS rapid products metadata: https://datacenter.iers.org/versionMetadata.php?filename=latestVersionMeta/9_FINALS.ALL_IAU2000_V2013_019.txt
+- NASA CDDIS mirror description: https://data.nasa.gov/dataset/earth-orientation-parameters-eop-products-from-the-international-earth-rotation-and-reference
+- NASA CDDIS archive authentication requirement: https://cddis.nasa.gov/Web_Unification.html and https://cddis.nasa.gov/About/CDDIS_File_Download_FAQ.html
+
+The audit proves parser compatibility with the current live USNO file and records its provenance. It does not prove equivalence to C04, subdaily accuracy, or suitability for production chart calculations. A separately reviewed provider integration remains out of scope.
