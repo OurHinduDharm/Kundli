@@ -86,3 +86,22 @@ The existing `tests/lagna.test.mjs` includes eight tropical ascendant geometry w
 No Swiss Ephemeris runtime or CI dependency was added. Astrodienst documents Swiss Ephemeris under a dual AGPL/professional licensing model, including its language bindings. Before adding a live Swiss Ephemeris package to public CI or distributing a dependent tool, review the applicable license and choose the intended compliance path. Official documentation: https://www.astro.com/swisseph/swephprg.htm and https://www.astro.com/swisseph/secont_e_2609.pdf .
 
 Next gate: review the recorded ERFA differences, then decide whether a licensed Swiss end-to-end reference run is necessary. Do not tune formulas to force the two implementations to zero difference, and do not change production calculations based only on these sampled diagnostics.
+
+
+## Expanded 1,024-epoch SOFA audit — 2026-12-23
+
+The independent ERFA audit was expanded from 64 to 1,024 deterministic stratified epochs over the complete downloaded C04 daily series, with UTC clock times varied across the day. The corrected exporter now invokes the actual `createChartEngine` implementation using a neutral sphuta fixture and zero ayanamsa. This isolates the real chart-engine GAST, true-obliquity and tropical-ascendant path without claiming to validate planetary ephemerides or sidereal ayanamsa.
+
+For source snapshot SHA-256 `439c7f7ebbbd7278a4a4f74eb81574f7c1019b290cfc064855585340c288fdd1` and 1,024 epochs, ERFA 2.0.1.5 reported:
+- GAST: median absolute difference 0.04904 arcsec; p95 0.13589 arcsec; maximum 0.21006 arcsec.
+- True obliquity: median 0.01696 arcsec; p95 0.04844 arcsec; maximum 0.06913 arcsec.
+- Tropical ascendant: median 0.04733 arcsec; p95 0.14348 arcsec; maximum 1.26040 arcsec.
+
+The largest ascendant difference is larger than the GAST and obliquity differences because the horizon/ecliptic intersection can amplify small angular input differences at particular geometries. It is not a universal error bound and must not be used as a pass/fail tolerance. All values are diagnostic results for this source snapshot and deterministic sample only. Successful 1,024-epoch artifact: https://github.com/OurHinduDharm/Kundli/actions/runs/51317986214/artifacts/17655597812 .
+
+### Astronomy Engine 2.1.19 sidereal-time implementation audit
+
+The pinned upstream source is MIT-licensed and available at https://github.com/cosinekitty/astronomy/blob/v2.1.19/source/js/astronomy.js . In that version, `sidereal_time(time)` calculates GAST as the Earth Rotation Angle from `era(time)`, plus a polynomial in TT and the equation-of-equinoxes term from `e_tilt(time)`. The `era(time)` function uses `time.ut` and its coefficient is (360(1+0.00273781191135448)) degrees per UT day. The polynomial and equation-of-equinoxes terms depend on TT. Therefore, holding TT fixed while replacing the provider's modeled UT with externally supplied UT1 requires the exact additive correction
+`360 × 1.00273781191135448 × (UT1 − modeled UT)` degrees, modulo 360. This independently documents the assumption used in `src/chart-engine.mjs`; it does not certify the separate time-scale provider, pre-1972 ΔT model, polar motion, subdaily EOP, or any other planetary/ayanamsa calculation.
+
+The audit exporter now calls `createChartEngine` rather than duplicating its sidereal-frame and lagna calculation. It still does not change runtime output or mark the frame certified. Keep `frameStatus` as draft until the remaining historical-timescale and production-data gates are independently reviewed.
