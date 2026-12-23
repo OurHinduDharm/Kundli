@@ -57,7 +57,7 @@ export function formatGrahaDignity(value){
 export function formatPitriCheck(check,ruleStatus){
  return check.status==="yes"
   ?ruleStatus==="conditions-match"?"शर्त उपस्थित":"शर्त उपस्थित (अकेले पर्याप्त नहीं)"
-  :check.status==="no"?"शर्त अनुपस्थित":"अनिर्णीत";
+  :check.status==="no"?"शर्त अनुपस्थित":"स्थिति स्पष्ट नहीं";
 }
 
 // Include the civil date and offset at each endpoint, even across a DST fold.
