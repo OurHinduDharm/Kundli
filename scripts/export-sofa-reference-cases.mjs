@@ -12,7 +12,8 @@ const provider=createObservedUt1Provider(rows,{source:"IERS C04; sha256="+sha256
 const DAY=86400000,J2000=Date.UTC(2000,0,1,12),RATE=360*1.00273781191135448;
 const normalize=x=>((x%360)+360)%360;
 const cases=[];
-// 1024 stratified epochs cover the full source interval at roughly 20-day spacing.\nconst count=Math.min(1024,rows.length-1);
+// 1024 stratified epochs cover the full source interval at roughly 20-day spacing.
+const count=Math.min(1024,rows.length-1);
 for(let i=0;i<count;i++){
  const index=Math.round(i*(rows.length-2)/(count-1));
  const row=rows[index],hour=(i*7)%24,minute=(i*17)%60,second=(i*29)%60;
