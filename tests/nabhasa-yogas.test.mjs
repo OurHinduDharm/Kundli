@@ -43,7 +43,7 @@ test("Sankhya is retained but suppressed by a prior Nabhasa match",()=>{
  const r=by(c,"gola");assert.equal(r.status,"suppressed");assert.ok(r.suppressedBy.includes("rajju"));
 });
 test("Dala remains indeterminate unless Saravali profile and explicit natural classes supplied",()=>{
- const c=chart(1,{Sun:1,Moon:1,Mars:1,Mercury:4,Jupiter:7,Venus:10,Saturn:8});
+ const c=chart(1,{Sun:2,Moon:1,Mars:5,Mercury:4,Jupiter:7,Venus:10,Saturn:8});
  assert.equal(by(c,"mala").status,"indeterminate");
  const nature=Object.fromEntries(ids.map(id=>[id,["Jupiter","Venus","Mercury","Moon"].includes(id)?"benefic":"malefic"]));
  assert.equal(by(c,"mala",{dalaProfile:"saravali-santhanam-exclusive-four-kendra",naturalNature:nature}).status,"present");
