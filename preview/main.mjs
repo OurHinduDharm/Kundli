@@ -263,7 +263,7 @@ function computePreview(utc,observer,nodeModel,speed=false){
  return calculate({utc,...time,observer,nodeModel,speed});
 }
 const featureLabels={lagnaRashi:"लग्न राशि",lagnaNavamsha:"लग्न नवांश",moonRashi:"जन्म राशि",moonNakshatra:"जन्म नक्षत्र",moonPada:"नक्षत्र चरण",moonNavamsha:"चन्द्र नवांश"};
-const statusLabels={"variation-observed":"परिवर्तन मिला","no-variation-observed":"जाँचे गए समय में स्थिर","unavailable":"गणना अनुपलब्ध"};
+const statusLabels={"variation-observed":"परिवर्तन मिला","no-variation-observed":"जाँचे गए समय में स्थिर","unavailable":"परिणाम उपलब्ध नहीं"};
 const bhavaNames=["","प्रथम","द्वितीय","तृतीय","चतुर्थ","पंचम","षष्ठ","सप्तम","अष्टम","नवम","दशम","एकादश","द्वादश"];
 const lordLabels={Sun:"सूर्य",Moon:"चन्द्र",Mars:"मंगल",Mercury:"बुध",Jupiter:"गुरु",Venus:"शुक्र",Saturn:"शनि",Rahu:"राहु",Ketu:"केतु"};
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
@@ -332,7 +332,7 @@ $("dosha-run").addEventListener("click",()=>{
   const gUncertain=gandanta.rules.some(r=>r.status==="boundary"||r.status==="unavailable");
   g.append(el("summary","गण्डमूल एवं गण्डान्त — "+("गण्डमूल "+(gm.member?"है":"नहीं है")+"; गण्डान्त "+(gandanta.rules.some(r=>r.status==="present")?"है":gUncertain?"स्पष्ट निष्कर्ष नहीं":"नहीं है"))),el("p","जन्म नक्षत्र: "+NAK[gm.nakshatra-1]+" · चरण "+gm.pada+" — "+(gm.member?"गण्डमूल नक्षत्र समूह में":"गण्डमूल नक्षत्र समूह में नहीं")));
   const names={tithi:"तिथि गण्डान्त",nakshatra:"नक्षत्र गण्डान्त",lagna:"लग्न गण्डान्त",abhuktamula:"अभुक्तमूल"};
-  const states={present:"है",absent:"नहीं है",boundary:"समय-सीमा के निकट",unavailable:"गणना उपलब्ध नहीं"};
+  const states={present:"है",absent:"नहीं है",boundary:"समय-सीमा के निकट",unavailable:"परिणाम उपलब्ध नहीं"};
   const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:current.zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
   for(const rule of gandanta.rules){
    g.append(el("h4",names[rule.id]+" — "+states[rule.status]),el("p","सन्धि से पूर्व "+rule.beforeMinutes+" मिनट एवं पश्चात् "+rule.afterMinutes+" मिनट।"));
@@ -687,7 +687,7 @@ $("sensitivity-run").addEventListener("click",()=>{
   }
   if(list.children.length){out.append(el("h4","जन्मसमय बदलने पर सम्भावित अंतर"),list);}
   if(unchanged.length)out.append(el("p","चुनी गई समय-सीमा में "+unchanged.join(", ")+" के जाँचे गए समयों पर परिवर्तन नहीं मिला।"));
-  if(unavailable.length)out.append(el("p","इनकी पूरी समय-सीमा की जाँच उपलब्ध नहीं है: "+unavailable.join(", ")+"।"));
+  if(unavailable.length)out.append(el("p","इनके परिणाम केवल उपलब्ध समय-बिंदुओं के लिए दिखाए गए हैं: "+unavailable.join(", ")+"।"));
   const detail=el("details");detail.append(el("summary","विस्तृत समय एवं गणना देखें"),makeTable(["अंग","परिणाम","देखे गए मान"],rows));out.append(detail);
   for(const [key,f] of Object.entries(r.features))if(f.changes.length){
    const list=el("ul");for(const c of f.changes)list.append(el("li",val(key,c.from)+" → "+val(key,c.to)+": "+fmt(new Date(c.bracketStart))+" – "+fmt(new Date(c.bracketEnd))));
