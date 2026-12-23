@@ -63,3 +63,26 @@ Official references:
 - NASA CDDIS archive authentication requirement: https://cddis.nasa.gov/Web_Unification.html and https://cddis.nasa.gov/About/CDDIS_File_Download_FAQ.html
 
 The audit proves parser compatibility with the current live USNO file and records its provenance. It does not prove equivalence to C04, subdaily accuracy, or suitability for production chart calculations. A separately reviewed provider integration remains out of scope.
+
+
+## Independent SOFA-compatible sidereal-frame audit — 2026-12-23
+
+A separate CI job compared the chart engine's GAST and true obliquity against the IAU SOFA-compatible ERFA implementation, using 64 deterministic epochs sampled across the audited IERS C04 daily series. Both implementations received the same C04-derived UT1 and leap-table-derived TT instants. ERFA used two-part Julian Dates and the routines `gst06a`, `obl06`, and `nut06a`. The audit also independently recomputed the geometric tropical ascendant from the ERFA GAST and true obliquity.
+
+Source snapshot SHA-256: `439c7f7ebbbd7278a4a4f74eb81574f7c1019b290cfc064855585340c288fdd1`; 20,050 daily rows, 1972-01-01 through 2026-11-22. ERFA version: `2.0.1.5`. Reproducible CI run: https://github.com/OurHinduDharm/Kundli/actions/runs/51316355775 . Artifact `independent-sofa-erfa-reference-audit`, retained for 14 days.
+
+| Quantity | Median absolute difference | 95th percentile | Maximum absolute difference |
+|---|---:|---:|---:|
+| GAST | 0.05627 arcsec | 0.12762 arcsec | 0.16342 arcsec |
+| True obliquity | 0.02058 arcsec | 0.04948 arcsec | 0.06540 arcsec |
+| Tropical ascendant | 0.05752 arcsec | 0.15085 arcsec | 0.19323 arcsec |
+
+These are measured differences for this fixed source snapshot and these 64 sample epochs, not universal error bounds. No arbitrary pass/fail tolerance was set. The results show close numerical agreement for the sampled epochs, but do not certify all historical dates, subdaily Earth-orientation corrections, observer height, polar motion, refraction, or the complete planetary/ayanamsa pipeline. No runtime chart calculation was changed.
+
+### Swiss Ephemeris validation scope and licensing
+
+The existing `tests/lagna.test.mjs` includes eight tropical ascendant geometry witnesses labelled Swiss Ephemeris 2.10.03 `houses_armc`, with supplied ARMC, latitude and obliquity. They test the geometric ascendant calculation independently; they do **not** validate the C04-to-UT1, TT, or end-to-end GAST chain. The SOFA-compatible ERFA audit above addresses that time/frame chain.
+
+No Swiss Ephemeris runtime or CI dependency was added. Astrodienst documents Swiss Ephemeris under a dual AGPL/professional licensing model, including its language bindings. Before adding a live Swiss Ephemeris package to public CI or distributing a dependent tool, review the applicable license and choose the intended compliance path. Official documentation: https://www.astro.com/swisseph/swephprg.htm and https://www.astro.com/swisseph/secont_e_2609.pdf .
+
+Next gate: review the recorded ERFA differences, then decide whether a licensed Swiss end-to-end reference run is necessary. Do not tune formulas to force the two implementations to zero difference, and do not change production calculations based only on these sampled diagnostics.
