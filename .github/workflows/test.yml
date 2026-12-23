@@ -50,7 +50,7 @@ jobs:
             exit 1
           fi
           test -s "$DEST"
-          printf '%s\\n' "$SOURCE" > "$RUNNER_TEMP/c04-source.txt"
+          printf '%s\n' "$SOURCE" > "$RUNNER_TEMP/c04-source.txt"
       - name: Export chart epochs and compare against SOFA-compatible ERFA
         run: |
           node scripts/export-sofa-reference-cases.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/sofa-cases.json"
