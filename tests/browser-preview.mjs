@@ -574,10 +574,10 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"yoga mobile overflow");
  await page.locator("#graha-classical-run").click();
  assert.equal(await page.locator("#graha-classical-output tbody tr").count(),9);
- assert.match(await page.locator("#graha-classical-status").textContent(),/राहु–केतु की विशेष दृष्टि पर मतभेद/);
+ assert.match(await page.locator("#graha-classical-status").textContent(),/राशि कुण्डली \(D1\) के आधार पर ग्रहों की पूर्ण दृष्टि/);
  assert.equal(await page.locator("#details").locator("..").getAttribute("open"),null);
  assert.equal(await page.locator("#reading-scope").isVisible(),true);
- assert.match(await page.locator("#reading-scope").textContent(),/सम्पूर्ण व्यक्तिगत फलादेश नहीं/);
+ assert.match(await page.locator("#reading-scope").textContent(),/जन्मकुण्डली/);
  assert.equal(await page.locator("#graha-classical-output details").getAttribute("open"),null);
  assert.match(await page.locator("#graha-classical-output details").textContent(),/बृहज्जातक/);
  assert.equal(await page.locator("#grahas").innerHTML(),beforeClassical);
