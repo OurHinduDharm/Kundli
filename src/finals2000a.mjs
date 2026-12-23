@@ -19,7 +19,7 @@ export function parseFinals2000A(text){
   if(final!==null){classification="final";dut1Seconds=final;}
   else if(flag==="I"&&rapid!==null){classification="rapid";dut1Seconds=rapid;uncertaintySeconds=error;}
   else if(flag==="P"&&rapid!==null){classification="predicted";dut1Seconds=rapid;uncertaintySeconds=error;}
-  else throw new RangeError("No classified UT1-UTC value at "+date);
+  else if(flag===""&&rapid===null&&final===null)continue; // trailing calendar rows beyond the published solution horizon\n  else throw new RangeError("No classified UT1-UTC value at "+date);
   if(Math.abs(dut1Seconds)>0.9)throw new RangeError("UT1-UTC outside sanity bound at "+date);
   if(uncertaintySeconds!==null&&uncertaintySeconds<0)throw new RangeError("Negative UT1 uncertainty at "+date);
   rows.push(Object.freeze({date,mjd,dut1Seconds,classification,uncertaintySeconds}));
