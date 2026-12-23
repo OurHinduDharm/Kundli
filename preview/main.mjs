@@ -316,7 +316,7 @@ $("dosha-run").addEventListener("click",()=>{
  resetFeature("dosha");if(!current)return;
  try{
   const {mangala:m,pitri}=analyzeClassicalDoshas(current.chart),out=$("dosha-output");
-  const status={"absent":"पाराशरी नियम के अनुसार नहीं",exception:"परिहार विद्यमान","conditions-match":"पाराशरी नियम के अनुसार है",indeterminate:"निर्णय शेष"};
+  const status={"absent":"पाराशरी नियम के अनुसार नहीं",exception:"परिहार विद्यमान","conditions-match":"पाराशरी नियम के अनुसार है",indeterminate:"स्पष्ट निष्कर्ष नहीं"};
   const d=el("details");const other=m.popularScreen.filter(g=>g.flag);d.append(el("summary","मांगलिक दोष — "+status[m.status]+(other.length&&m.status==="absent"?" · अन्य पद्धति में विचारणीय": "")),el("p","लग्न से मंगल "+bhavaNames[m.house]+" राशि-भाव में है।"));
   if(m.benefics.length)d.append(el("p","शुभ संबंध: "+m.benefics.map(g=>lordLabels[g.id]+" ("+[g.conjunction?"युति":null,g.aspect?"पूर्ण दृष्टि":null].filter(Boolean).join(" एवं ")+")").join(", ")));
   const refs={lagna:"लग्न",moon:"चन्द्र",venus:"शुक्र"};
@@ -442,7 +442,7 @@ $("classical-yogas-run").addEventListener("click",()=>{
    else d.append(el("p",kartari.status==="shubha"?"पारंपरिक विचार में अनुकूल परिवेश का संकेत।":"पारंपरिक विचार में बाधाओं का संकेत; यह निश्चित प्रतिकूल परिणाम नहीं है।"));
    d.append(el("p",kartari.scope),el("p","प्रमाण: "+kartari.source));section.append(d);out.append(section);
   }
-  if(!applicable.length&&!result.neechaBhanga.length&&kartari.status==="absent")out.append(el("p","इन परीक्षित नियमों में कोई योग नहीं मिला।"));
+  if(!applicable.length&&!result.neechaBhanga.length&&kartari.status==="absent")out.append(el("p","इन शास्त्रीय नियमों के अनुसार यह योग नहीं बनता।"));
   $("classical-yogas-status").textContent="फलदीपिका एवं बृहज्जातक के चुनिंदा योग।";
  }catch(e){resetFeature("classical-yogas");$("classical-yogas-status").textContent="योग विचार उपलब्ध नहीं: "+e.message;}
 });
@@ -616,7 +616,7 @@ function renderBirthPanchang(){
   out.append(dl);
   if(vara?.available){
    const fmt=new Intl.DateTimeFormat("hi-IN",{timeZone:zone,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
-   const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · मानक क्षितिज, समुद्र-तल संदर्भ एवं Astronomy Engine का समय मॉडल। वास्तविक स्थानीय क्षितिज का स्वतंत्र सत्यापन शेष है।"));out.append(d);
+   const d=el("details");d.append(el("summary","वार का गणना आधार"),el("p","पूर्ववर्ती सूर्योदय: "+fmt.format(new Date(vara.sunriseMs))+" · सूर्योदय स्थान के भौगोलिक क्षितिज के अनुसार थोड़ा बदल सकता है।"));out.append(d);
   }
   $("birth-panchang-status").textContent=masa?.kshaya?"क्षय मास में जन्ममास तिथि के अर्ध से; वार पूर्ववर्ती सूर्योदय से।":"मास पूर्णिमान्त पद्धति से; वार पूर्ववर्ती सूर्योदय से।";
   if(masa?.kshaya&&masa.half===null)out.append(el("p","तिथि के अर्ध की सीमा के पास दोनों मास नाम दर्शाए गए हैं।"));
