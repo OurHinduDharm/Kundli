@@ -6,3 +6,5 @@ test("distinguishes Bulletin B final, Bulletin A rapid and prediction",()=>{cons
 test("uses documented year pivot and validates MJD",()=>{const r=parseFinals2000A([record({yy:"99",month:"01",day:"01",mjd:"51179.00"}),record({yy:"00",month:"01",day:"01",mjd:"51544.00"})].join("\n"));assert.deepEqual(r.map(x=>x.date),["1999-01-01","2000-01-01"]);});
 test("rejects malformed, missing, duplicate, reversed and unclassified rows",()=>{const v=record();for(const bad of [v.slice(0,100),record({mjd:"57755.00"}),v+"\n"+v,record({mjd:"57755.00"})+"\n"+v,record({flag:" ",rapid:"",final:""}),record({rapid:"1.0000000"}),record({error:"-0.1000000"})])assert.throws(()=>parseFinals2000A(bad));});
 test("empty input fails closed",()=>assert.throws(()=>parseFinals2000A("# no data")));
+
+test("ignores blank calendar placeholders after the published solution horizon",()=>{const blank=record({yy:"27",month:"12",day:"25",mjd:"61745.00",flag:" ",rapid:"",error:"",final:""});const rows=parseFinals2000A([record(),blank].join("\\n"));assert.equal(rows.length,1);assert.equal(rows[0].classification,"rapid");});
