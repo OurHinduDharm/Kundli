@@ -1017,7 +1017,7 @@ $("birth-form").addEventListener("submit",e=>{
   const reason=String(err?.message??"");
   if(reason.includes("Polar-circle ascendant convention"))
    $("status").textContent="इस ध्रुवीय क्षेत्र के लिए लग्न गणना अभी उपलब्ध नहीं है। कृपया ध्रुवीय वृत्तों से बाहर का स्थान चुनें।";
-  else if(reason.includes("Outside observed EOP coverage")||reason.includes("समर्थित अवधि से बाहर"))
+  else if(reason.includes("Outside observed EOP coverage")||reason.includes("समर्थित अवधि से बाहर")||reason.includes("ऐतिहासिक समय-सीमा से बाहर"))
    $("status").textContent="यह जन्म-समय समर्थित अवधि की समय-सीमा से बाहर है। कृपया समर्थित अवधि के भीतर दिनांक और समय चुनें।";
   else if(reason.includes("Invalid coordinates"))
    $("status").textContent="अक्षांश और देशान्तर सही सीमा में भरें।";
