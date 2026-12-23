@@ -1012,7 +1012,7 @@ $("birth-form").addEventListener("submit",e=>{
   renderBirthPanchang();
   $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="उदाहरण कुण्डली तैयार है।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
- }catch(err){clearResults();$("status").textContent="यह जन्म-समय समर्थित अवधि से बाहर है। कृपया समर्थित अवधि के भीतर दिनांक और समय चुनें।";}
+ }catch(err){clearResults();$("status").textContent="यह जन्म-समय समर्थित अवधि की समय-सीमा से बाहर है। कृपया समर्थित अवधि के भीतर दिनांक और समय चुनें।";}
 });
 
 // The Blogger host may resize the cross-origin iframe. Send only layout height,
