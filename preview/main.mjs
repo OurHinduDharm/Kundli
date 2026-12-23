@@ -694,7 +694,7 @@ $("sensitivity-run").addEventListener("click",()=>{
    const d=el("details");d.append(el("summary",featureLabels[key]+" — परिवर्तन की समय-सीमा"),list);detail.append(d);
   }
   $("sensitivity-status").textContent=outside
-   ? `इस जाँच में ${r.sampleCount-outside} जन्मक्षण शामिल हुए; ${outside} जन्मक्षण उपलब्ध समय-सीमा से बाहर रहे।`
+   ? `इस जाँच में ${r.sampleCount} में से ${r.sampleCount-outside} जन्मक्षण समर्थित समय-सीमा में आए; ${outside} जन्मक्षण सीमा से बाहर रहे।`
    : r.sampleCount+" जन्मक्षणों की जाँच (प्रति मिनट)।";
  }catch(e){resetFeature("sensitivity");$("sensitivity-status").textContent="समय-संवेदनशीलता जाँच पूरी नहीं हो सकी। जन्म विवरण जाँचकर पुनः प्रयास करें।";}
 });
