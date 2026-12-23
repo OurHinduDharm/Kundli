@@ -12,7 +12,7 @@ const provider=createObservedUt1Provider(rows,{source:"IERS C04; sha256="+sha256
 const DAY=86400000,J2000=Date.UTC(2000,0,1,12),RATE=360*1.00273781191135448;
 const normalize=x=>((x%360)+360)%360;
 const cases=[];
-const count=Math.min(64,rows.length-1);
+// 1024 stratified epochs cover the full source interval at roughly 20-day spacing.\nconst count=Math.min(1024,rows.length-1);
 for(let i=0;i<count;i++){
  const index=Math.round(i*(rows.length-2)/(count-1));
  const row=rows[index],hour=(i*7)%24,minute=(i*17)%60,second=(i*29)%60;
@@ -31,4 +31,4 @@ for(let i=0;i<count;i++){
   astronomyEngineTropicalAscendantDegrees:lagna.tropical});
 }
 writeFileSync(outputFile,JSON.stringify({source:"IERS C04 daily 0h UTC interpolated by audited provider",sourceSha256:sha256,
-  rowCount:rows.length,firstUtc:provider.firstUtc,lastUtc:provider.lastUtc,caseCount:cases.length,cases},null,2)+"\n");
+  rowCount:rows.length,firstUtc:provider.firstUtc,lastUtc:provider.lastUtc,sampling:"1024 deterministic stratified epochs across all daily source rows; varying UTC clock times",caseCount:cases.length,cases},null,2)+"\n");
