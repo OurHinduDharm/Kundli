@@ -839,7 +839,7 @@ try{
  await page.locator("#lat").fill("80");
  await page.locator('button[type="submit"]').click();
  assert.equal(await page.locator("#results").isVisible(),false);
- assert.match(await page.locator("#status").textContent(),/Polar/);
+ assert.match(await page.locator("#status").textContent(),/ध्रुवीय क्षेत्र/);
  await page.locator("#example").click();
  await page.locator("#date").fill("2024-11-03");
  await chooseTime("01:30:00");
