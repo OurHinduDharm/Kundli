@@ -2,7 +2,8 @@
 // strength, bhanga, dasha activation and interpretation.
 const IDS=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
 const MODALITY={1:"movable",2:"fixed",3:"dual",4:"movable",5:"fixed",6:"dual",7:"movable",8:"fixed",9:"dual",10:"movable",11:"fixed",12:"dual"};
-const KENDRAS=[1,4,7,10];
+const KENDRAS=[1,4,7,10],PANAPHARA=[2,5,8,11],APOKLIMA=[3,6,9,12];
+const HALA_SETS=[[2,6,10],[3,7,11],[4,8,12]];
 const relative=(from,to)=>(to-from+12)%12+1;
 const uniq=a=>[...new Set(a)];
 const source=(text,chapter,verse,edition)=>({text,chapter,verse,edition});
@@ -26,18 +27,9 @@ function windowMatch(houses,start,length){
  const allowed=Array.from({length},(_,i)=>(start-1+i)%12+1);
  return houses.every(h=>allowed.includes(h));
 }
-function anyReferenceTrine(houses){
- const references=[];
- for(let start=1;start<=12;start++){
-  const allowed=[start,(start+3)%12+1,(start+7)%12+1];
-  if(houses.every(h=>allowed.includes(h)))references.push(start);
- }
- return references;
-}
-function natureMap(input,planets){
+function natureMap(input){
  if(input===undefined)return null;
- const allowed=["benefic","malefic","neutral"];
- const out={};
+ const allowed=["benefic","malefic","neutral"],out={};
  for(const id of IDS){
   const v=input[id];
   if(!allowed.includes(v))throw new TypeError("Explicit natural graha nature required for all seven classical grahas");
@@ -47,39 +39,40 @@ function natureMap(input,planets){
 }
 function classPattern(planets,natures,beneficHouses,maleficHouses){
  if(!natures)return {status:"indeterminate",reason:"इस योग के लिए प्राकृतिक शुभ-पाप वर्गीकरण स्पष्ट रूप से देना आवश्यक है।"};
+ if(planets.some(p=>natures[p.id]==="neutral"))return {status:"indeterminate",reason:"तटस्थ ग्रह की योग-विशिष्ट गणना का स्रोत-नियम अभी निश्चित नहीं है।"};
  const all=planets.every(p=>natures[p.id]==="benefic"?beneficHouses.includes(p.house):natures[p.id]==="malefic"?maleficHouses.includes(p.house):false);
- return {status:all?"present":"absent",evidence:{natures:Object.fromEntries(planets.map(p=>[p.id,natures[p.id]]))}};
+ const occupied=uniq(planets.map(p=>p.house));
+ const bothAxesOccupied=[...beneficHouses,...maleficHouses].every(h=>occupied.includes(h));
+ return {status:all&&bothAxesOccupied?"present":"absent",evidence:{natures:Object.fromEntries(planets.map(p=>[p.id,natures[p.id]])),occupiedHouses:occupied,bothAxesOccupied}};
 }
-export function analyzeNabhasaYogas(chart,{dalaProfile="none",naturalNature}={}){
- const {asc,planets,all}=validate(chart),houses=all.map(p=>p.house),signs=all.map(p=>p.rashi);
- const natures=natureMap(naturalNature,planets),out=[];
- const add=(r)=>out.push(r);
- // Ashraya — BPHS Nabhasa chapter 35/36, verse 7.
+function dalaEvidence(id){
+ const target=id==="mala"?"benefic":"malefic";
+ const contrary=id==="mala"?"malefic":"benefic";
+ return {
+  sourceProfiles:[
+   {id:"bphs-root-kendratraya",status:"indeterminate",source:"BPHS 35/36.8",known:"तीन केन्द्र; exact-three बनाम at-least-three और चौथे केन्द्र का व्यवहार अभी अनिर्णीत।"},
+   {id:"brihat-jataka-garga",status:"indeterminate",source:"Bṛhat Jātaka 12.2, 1885 printed notes",known:"Garga सूची: benefic = Mercury/Jupiter/Venus; malefic = Sun/Mars/Saturn। Moon handling इस सूची से अकेले तय नहीं।"},
+   {id:"brihat-jataka-badarayana",status:"indeterminate",source:"Bṛhat Jātaka 12.2, 1885 printed notes",known:"तीन केन्द्र; "+(id==="mala"?"किसी केन्द्र में पापग्रह नहीं":"किसी केन्द्र में शुभग्रह नहीं")+"। exact-three/at-least-three और Moon handling अभी अनिर्णीत।"},
+   {id:"saravali-root",status:"indeterminate",source:"Sārāvalī 21.18",known:"मूल पाठ केन्द्रों में शुभ/पाप ग्रह कहता है; इससे exclusive four-kendra rule सिद्ध नहीं होता।"}
+  ],
+  targetClass:target,contraryClass:contrary
+ };
+}
+export function analyzeNabhasaYogas(chart,{naturalNature}={}){
+ const {asc,all}=validate(chart),houses=all.map(p=>p.house),signs=all.map(p=>p.rashi);
+ const natures=natureMap(naturalNature),out=[],add=r=>out.push(r);
  for(const [id,name,modality] of [["rajju","रज्जु","movable"],["musala","मुसल","fixed"],["nala","नल","dual"]]){
   add(result(id,name,"ashraya",signs.every(s=>MODALITY[s]===modality),source("BPHS","35/36",7),{modalities:signs.map(s=>MODALITY[s]),required:modality}));
  }
- // Dala profiles are intentionally not guessed. The BPHS/Garga three-kendra
- // reading remains indeterminate pending a fixed printed commentary.
  for(const [id,name] of [["mala","माला"],["sarpa","सर्प"]]){
-  if(dalaProfile==="saravali-santhanam-exclusive-four-kendra"){
-   if(!natures){add({id,name,group:"dala",status:"indeterminate",source:[source("Sārāvalī","21",18,"R. Santhanam")],reason:"प्राकृतिक शुभ-पाप वर्गीकरण आवश्यक है।"});continue;}
-   const occupants=all.filter(p=>KENDRAS.includes(p.house));
-   const occupied=uniq(occupants.map(p=>p.house));
-   const target=id==="mala"?"benefic":"malefic",other=id==="mala"?"malefic":"benefic";
-   const formed=occupied.length===4&&occupants.length>0&&occupants.every(p=>natures[p.id]===target);
-   add({id,name,group:"dala",status:formed?"present":"absent",source:[source("Sārāvalī","21",18,"R. Santhanam")],evidence:{occupiedKendras:occupied,occupants:Object.fromEntries(occupants.map(p=>[p.id,natures[p.id]])),requiredClass:target,contraryClass:other}});
-  } else {
-   add({id,name,group:"dala",status:"indeterminate",source:[source("BPHS","35/36",8),source("Bṛhat Jātaka","12",2,"Garga/Bādarāyaṇa variants")],reason:"तीन-केन्द्र नियम की सटीक occupancy/exclusion शर्त चुनी हुई मुद्रित टीका से तय करनी बाकी है; कोई अनुमानित formation नहीं दिखाया गया।"});
-  }
+  add({id,name,group:"dala",status:"indeterminate",source:[source("BPHS","35/36",8),source("Bṛhat Jātaka","12",2,"N. Chidambaram Iyer, Jostir Press, 1885"),source("Sārāvalī","21",18)],evidence:dalaEvidence(id),reason:"स्रोत-भेद सुरक्षित हैं; exact-three/at-least-three और चन्द्रमा का व्यवहार तय होने तक गठन का अनुमान नहीं लगाया जाएगा।"});
  }
- // Akriti — BPHS 35/36, verses 9–15; Ardhachandra from Saravali 21.13.
  const fixed=[
-  ["gada","गदा",h=>[[1,4],[4,7],[7,10],[10,1]].some(pair=>h.every(x=>pair.includes(x)))],
-  ["shakata","शकट",h=>h.every(x=>[1,7].includes(x))],
-  ["vihaga","विहंग",h=>h.every(x=>[4,10].includes(x))],
-  ["shringataka","शृंगाटक",h=>h.every(x=>[1,5,9].includes(x))],
+  ["gada","गदा",h=>[[1,4],[4,7],[7,10],[10,1]].some(pair=>pair.every(x=>h.includes(x))&&h.every(x=>pair.includes(x)))],
+  ["shakata","शकट",h=>h.every(x=>[1,7].includes(x))&&[1,7].every(x=>h.includes(x))],
+  ["vihaga","विहंग",h=>h.every(x=>[4,10].includes(x))&&[4,10].every(x=>h.includes(x))],
+  ["shringataka","शृंगाटक",h=>h.every(x=>[1,5,9].includes(x))&&[1,5,9].every(x=>h.includes(x))],
   ["kamala","कमल",h=>h.every(x=>KENDRAS.includes(x))&&KENDRAS.every(x=>h.includes(x))],
-  ["vapi","वापी",h=>h.every(x=>!KENDRAS.includes(x))],
   ["yupa","यूप",h=>windowMatch(h,1,4)],
   ["shara","शर",h=>windowMatch(h,4,4)],
   ["shakti","शक्ति",h=>windowMatch(h,7,4)],
@@ -91,25 +84,29 @@ export function analyzeNabhasaYogas(chart,{dalaProfile="none",naturalNature}={})
   ["chakra","चक्र",h=>h.every(x=>[1,3,5,7,9,11].includes(x))],
   ["samudra","समुद्र",h=>h.every(x=>[2,4,6,8,10,12].includes(x))]
  ];
- for(const [id,name,fn] of fixed)add(result(id,name,"akriti",fn(houses),source("BPHS","35/36",id==="gada"||id==="shakata"||id==="vihaga"?9:id==="shringataka"?10:id==="kamala"||id==="vapi"?12:id==="yupa"||id==="shara"||id==="shakti"||id==="danda"?13:id==="nauka"||id==="kuta"||id==="chatra"||id==="chapa"?14:15),{houses}));
- const halaRefs=anyReferenceTrine(houses);
- add({id:"hala",name:"हल",group:"akriti",status:halaRefs.length?"present":"absent",source:[source("BPHS","35/36",10)],evidence:{referenceHouses:halaRefs,planetHouses:houses},note:"सभी ग्रह किसी एक reference house से 1/5/9 में; reference लग्न तक सीमित नहीं।"});
- // Vajra/Yava need an explicit, auditable natural benefic/malefic map.
+ for(const [id,name,fn] of fixed)add(result(id,name,"akriti",fn(houses),source("BPHS","35/36",id==="gada"||id==="shakata"||id==="vihaga"?9:id==="shringataka"?10:id==="kamala"?12:id==="yupa"||id==="shara"||id==="shakti"||id==="danda"?13:id==="nauka"||id==="kuta"||id==="chatra"||id==="chapa"?14:15),{houses}));
+ const halaMatches=HALA_SETS.filter(set=>houses.every(h=>set.includes(h))&&set.every(h=>houses.includes(h)));
+ add({id:"hala",name:"हल",group:"akriti",status:halaMatches.length?"present":"absent",source:[source("BPHS","35/36",10),source("Bṛhat Jātaka","12",4,"N. Chidambaram Iyer, Jostir Press, 1885")],evidence:{matchingHouseSets:halaMatches,allowedHouseSets:HALA_SETS,planetHouses:houses},note:"हल केवल 2/6/10, 3/7/11 या 4/8/12 में; 1/5/9 शृंगाटक है।"});
+ const vapiVariants=[
+  {id:"bphs-non-kendra",source:source("BPHS","35/36",12),status:houses.every(h=>!KENDRAS.includes(h))?"present":"absent",rule:"सभी ग्रह केन्द्रों से बाहर; Panaphara/Apoklima मिश्रण स्वीकार।"},
+  {id:"brihat-jataka-panaphara",source:source("Bṛhat Jātaka","12",5,"N. Chidambaram Iyer, Jostir Press, 1885"),status:houses.every(h=>PANAPHARA.includes(h))?"present":"absent",rule:"सभी ग्रह Panaphara समूह 2/5/8/11 में।"},
+  {id:"brihat-jataka-apoklima",source:source("Bṛhat Jātaka","12",5,"N. Chidambaram Iyer, Jostir Press, 1885"),status:houses.every(h=>APOKLIMA.includes(h))?"present":"absent",rule:"सभी ग्रह Apoklima समूह 3/6/9/12 में।"},
+  {id:"saravali-panaphara",source:source("Sārāvalī","21",14),status:houses.every(h=>PANAPHARA.includes(h))?"present":"absent",rule:"सभी ग्रह Panaphara समूह 2/5/8/11 में।"},
+  {id:"saravali-apoklima",source:source("Sārāvalī","21",14),status:houses.every(h=>APOKLIMA.includes(h))?"present":"absent",rule:"सभी ग्रह Apoklima समूह 3/6/9/12 में।"}
+ ];
+ add({id:"vapi",name:"वापी",group:"akriti",status:vapiVariants.some(v=>v.status==="present")?"present":"absent",source:[source("BPHS","35/36",12),source("Bṛhat Jātaka","12",5,"N. Chidambaram Iyer, Jostir Press, 1885"),source("Sārāvalī","21",14)],evidence:{planetHouses:houses,variants:vapiVariants}});
  for(const [id,name,bh,mh] of [["vajra","वज्र",[1,7],[4,10]],["yava","यव",[4,10],[1,7]]]){
   const c=classPattern(all,natures,bh,mh);
-  add({id,name,group:"akriti",status:c.status,source:[source("BPHS","35/36",11)],evidence:{requiredBeneficHouses:bh,requiredMaleficHouses:mh,...(c.evidence??{})},reason:c.reason});
+  add({id,name,group:"akriti",status:c.status,source:[source("BPHS","35/36",11)],evidence:{coordinateSystem:"whole-sign houses derived from lagna rashi",relatedBrihatJatakaBhavaChakra:{status:"indeterminate",source:"Bṛhat Jātaka 12.6 and 1885 commentary pp.125–126",reason:"इस input में Bhava Chakra placements उपलब्ध नहीं हैं।"},requiredBeneficHouses:bh,requiredMaleficHouses:mh,...(c.evidence??{})},reason:c.reason});
  }
- // Ardhachandra: Saravali-specific, not an explicit BPHS formation verse.
  const ardhStarts=[2,3,5,6,8,9,11,12].filter(start=>windowMatch(houses,start,7));
  add({id:"ardhachandra",name:"अर्धचन्द्र",group:"akriti",status:ardhStarts.length?"present":"absent",source:[source("Sārāvalī","21",13)],evidence:{nonKendraStartHouses:ardhStarts,planetHouses:houses},note:"BPHS नाम-सूची में है; यहाँ formation केवल Sārāvalī 21.13 के आधार पर है।"});
- // Sankhya — BPHS 35/36.16–17; retain raw evidence but mark ineligible
- // whenever a non-Sankhya Nabhasa formation is already established.
  const prior=out.filter(x=>x.group!=="sankhya"&&x.status==="present").map(x=>x.id);
  const occupied=uniq(signs).length;
  const sankhya=[["gola","गोल"],["yuga","युग"],["shula","शूल"],["kedara","केदार"],["pasha","पाश"],["dama","दाम"],["veena","वीणा"]];
  for(let i=0;i<sankhya.length;i++){
   const [id,name]=sankhya[i],raw=occupied===i+1;
-  add({id,name,group:"sankhya",status:raw?(prior.length?"suppressed":"present"):"absent",source:[source("BPHS","35/36",16, "verse 17 precedence")],evidence:{occupiedSigns:occupied,requiredSigns:i+1},suppressedBy:raw?prior:[]});
+  add({id,name,group:"sankhya",status:raw?(prior.length?"suppressed":"present"):"absent",source:[source("BPHS","35/36",16,"verse 17 precedence")],evidence:{occupiedSigns:occupied,requiredSigns:i+1},suppressedBy:raw?prior:[]});
  }
  return {method:"nabhasa-seven-classical-grahas-whole-sign-v1",countedBodies:IDS,excludedBodies:["Rahu","Ketu","Lagna"],ascendantRashi:asc,rules:out,matches:out.filter(x=>x.status==="present").map(x=>x.id),indeterminate:out.filter(x=>x.status==="indeterminate").map(x=>x.id),precedence:{sankhyaSuppressedBy:prior,ashrayaToAkriti:"pairwise interpretive note only; raw formation matches preserved",universalClassPriority:false},interpretation:"नाभस योग ग्रहों के समग्र स्थान-विन्यास हैं; गठन, बल और फल-व्याख्या अलग-अलग रखे गए हैं।"};
 }
