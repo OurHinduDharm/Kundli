@@ -969,7 +969,7 @@ for(const link of document.querySelectorAll(".kundli-jump a,.kundli-back-top")){
  });
 }
 $("example").addEventListener("click",()=>{
- const values={"patrika-name":"उदाहरण जातक","clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (उदाहरण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
+ const values={"patrika-name":"उदाहरण जातक","patrika-gotra":"","patrika-father":"","patrika-mother":"","clock-period":"PM",date:"2026-01-01","clock-hour":"12","clock-minute":"00","clock-second":"00",place:"पिथौरागढ़ (उदाहरण)",zone:"Asia/Kolkata",lat:"29.5828",lon:"80.2182",node:"Mean"};
  for(const [id,v] of Object.entries(values))$(id).value=v;
  $("clock-next-day").checked=false;updateClockFields();
  clearResults();foldKey="";resetFold();resetCityList();selectedCity="example";manualPlaceBound=false;$("place-status").textContent="";$("status").textContent="उदाहरण जन्म-विवरण भरे गए हैं।";
@@ -1010,7 +1010,7 @@ $("birth-form").addEventListener("submit",e=>{
   current={chart,observer,nodeModel,zone:input.timeZone,entry,place:$("place").value.trim(),patrikaName:$("patrika-name").value.trim(),patrikaGotra:$("patrika-gotra").value.trim(),patrikaFather:$("patrika-father").value.trim(),patrikaMother:$("patrika-mother").value.trim()};
   render(chart);
   renderBirthPanchang();
-  $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="उदाहरण कुण्डली तैयार है।";
+  $("birth-clock-summary").textContent="जन्मक्षण (स्थानीय): "+formatBirthEntry(entry)+" · "+input.timeZone+(entry.notation==="next-morning"?" | दी गई रात: "+formatCivilDate(entry.enteredDate)+" · "+formatBirthTime(entry.time):"");$("status").textContent="कुण्डली तैयार है।";
   if(pendingResultSection){const target=pendingResultSection;pendingResultSection=null;scrollToResultSection(target);}
  }catch(err){
   clearResults();
