@@ -107,10 +107,16 @@ The pinned upstream source is MIT-licensed and available at https://github.com/c
 The audit exporter now calls `createChartEngine` rather than duplicating its sidereal-frame and lagna calculation. It still does not change runtime output or mark the frame certified. Keep `frameStatus` as draft until the remaining historical-timescale and production-data gates are independently reviewed.
 
 
-## Pre-1972 observed C04 frame validation — in progress
+## Pre-1972 observed C04 frame validation — complete, 2026-12-23
 
-The next independent SOFA audit adds 256 stratified epochs from the 1962-01-01 to 1971-12-31 observed C04 interval, using the separately implemented USNO historical TAI−UTC drift table and `createHistoricalUt1Provider`. It retains 1,024 stratified post-1972 epochs through the modern observed provider. Both groups exercise the actual `createChartEngine` path with the same neutral sphuta fixture, so the test isolates time-scale and sidereal-frame behavior without asserting planetary ephemeris or ayanamsa correctness.
+PR #69 added 256 stratified epochs from the observed 1962–1971 C04 interval using the historical UTC-drift table and historical observed-UT1 provider, while retaining 1,024 stratified post-1972 epochs. All 1,280 cases exercised the actual createChartEngine path with the neutral sphuta fixture. The downloaded C04 snapshot contained 23,702 daily rows from 1962-01-01 through 2026-11-22; its SHA-256 remained `439c7f7ebbbd7278a4a4f74eb81574f7c1019b290cfc064855585340c288fdd1`.
 
-The pre-1972 and post-1972 groups are reported separately by epoch label. This is important: pre-1972 clock labels are not modern UTC, and the historical UTC rate changes must not be flattened into a constant offset. The C04 observations provide UT1−UTC; the historical USNO table provides the variable TAI−UTC conversion used to reconstruct TT and interpolate UT1−TAI. The audit does not extend before 1962, where observed C04 coverage is unavailable and the separate historical ΔT model remains an approximation.
+Combined 1,280-epoch ERFA 2.0.1.5 diagnostics:
+- GAST: median absolute difference 0.04819 arcsec; p95 0.13492 arcsec; maximum 0.21676 arcsec.
+- True obliquity: median 0.01807 arcsec; p95 0.04985 arcsec; maximum 0.07780 arcsec.
+- Tropical ascendant: median 0.04713 arcsec; p95 0.14759 arcsec; maximum 3.76491 arcsec.
 
-No production calculation or supported birth-date range is changed by this audit. Results and source checksum will be added after the independent ERFA job completes.
+These are combined statistics across both eras; they are not a separate error bound for either era. The larger ascendant maximum is geometry-sensitive and is not a universal tolerance. The independent comparison uses the same C04-derived TT/UT1 inputs on both sides; it tests the chart-engine frame implementation against SOFA-compatible routines, not the independent correctness of C04, the historical UTC table, the pre-1962 ΔT model, planetary ephemerides, ayanamsa or Jyotish rules.
+
+PR #69 passed the exact-head CodeQL, unit, integration, preview and independent ERFA checks and was squash-merged as `a0f6bd9347e5345f81ccf9f283eae6caf07eff5c`. This closes the 1962+ frame-path sample audit only. No production calculation, supported birth-date range or certification status was changed. The audit artifact is retained in the successful PR workflow for its normal retention period.
+
