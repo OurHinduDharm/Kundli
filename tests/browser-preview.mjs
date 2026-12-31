@@ -96,8 +96,17 @@ try{
  assert.equal(await nextDay.isEnabled(),true);
  await page.locator("#clear-birth").click();
 
+ // Example must replace personal details as well as birth fields.
+ if(!await page.locator(".patrika-personal").evaluate(e=>e.open))await page.locator(".patrika-personal summary").click();
+ await page.locator("#patrika-gotra").fill("EXAMPLE_CLEAR_GOTRA");
+ await page.locator("#patrika-father").fill("EXAMPLE_CLEAR_FATHER");
+ await page.locator("#patrika-mother").fill("EXAMPLE_CLEAR_MOTHER");
+ await page.locator(".patrika-personal summary").click();
  // Single 12-hour clock: noon, midnight, explicit next-day and identical birth instant.
  await page.locator("#example").click();
+ for(const id of ["patrika-gotra","patrika-father","patrika-mother"])assert.equal(await page.locator("#"+id).inputValue(),"");
+ assert.doesNotMatch(await page.locator("#patrika-values").textContent(),/EXAMPLE_CLEAR_/);
+ assert.equal(await page.locator("#status").textContent(),"कुण्डली तैयार है।");
  await page.locator("#results").waitFor({state:"visible"});
  assert.equal(await page.locator("#grahas tr").count(),9);
  await page.locator("#date").fill("1996-07-28");
