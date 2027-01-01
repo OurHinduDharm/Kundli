@@ -139,3 +139,41 @@ test("numbered Akriti shapes require every named house, not a subset",()=>{
   }
  }
 });
+
+test("Dala named-triad source profiles distinguish Garga and Badarayana without guessing a global formation",()=>{
+ const triples={mala:["Mercury","Jupiter","Venus"],sarpa:["Sun","Mars","Saturn"]};
+ const axes=[1,4,7,10];
+ const profile=(r,key)=>r.evidence.sourceProfiles.find(x=>x.id==="brihat-jataka-"+key);
+ for(let asc=1;asc<=12;asc++){
+  for(const [id,target] of Object.entries(triples)){
+   const opposite=triples[id==="mala"?"sarpa":"mala"];
+   const toSign=h=>(asc+h-2)%12+1;
+   const fromHouses=hs=>chart(asc,Object.fromEntries(Object.entries(hs).map(([g,h])=>[g,toSign(h)])));
+   for(const h1 of axes)for(const h2 of axes)for(const h3 of axes){
+    if(new Set([h1,h2,h3]).size!==3)continue;
+    const houses=Object.fromEntries([...target.map((g,i)=>[g,[h1,h2,h3][i]]),...opposite.map((g,i)=>[g,[2,3,5][i]])]);
+    for(let moon=1;moon<=12;moon++){
+     const c=fromHouses({...houses,Moon:moon});
+     const r=by(c,id);
+     assert.equal(r.status,"indeterminate");
+     assert.equal(profile(r,"garga").status,"present");
+     assert.equal(profile(r,"badarayana").status,"present");
+     assert.equal(profile(r,"garga").evidence.moonCounted,false);
+     assert.equal(profile(r,"garga").evidence.moonHouse,moon);
+     assert.ok(!analyzeNabhasaYogas(c).precedence.sankhyaSuppressedBy.includes(id));
+    }
+    for(const oppositeGraha of opposite)for(const axis of axes){
+     const mixed=by(fromHouses({...houses,[oppositeGraha]:axis,Moon:1}),id);
+     assert.equal(profile(mixed,"garga").status,"present");
+     assert.equal(profile(mixed,"badarayana").status,"absent");
+    }
+    const sameKendra=by(fromHouses({...houses,[target[2]]:h1,Moon:10}),id);
+    const outsideKendra=by(fromHouses({...houses,[target[2]]:2,Moon:10}),id);
+    for(const r of [sameKendra,outsideKendra])for(const key of ["garga","badarayana"])assert.equal(profile(r,key).status,"absent");
+   }
+  }
+ }
+ const c=chart(1,{Mercury:1,Jupiter:4,Venus:7,Sun:2,Moon:10,Mars:3,Saturn:5});
+ const classes=nature(["Sun","Mars","Saturn"],["Mercury","Jupiter","Venus","Moon"]);
+ assert.deepEqual(by(c,"mala").evidence,by(c,"mala",{naturalNature:classes}).evidence);
+});
