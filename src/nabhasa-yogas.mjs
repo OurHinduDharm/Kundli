@@ -64,6 +64,8 @@ function classPattern(planets,natures,beneficHouses,maleficHouses){
 // directly checked using Wellcome Collection b2488442x:
 // https://iiif.wellcomecollection.org/image/b2488442x_0164.jp2/full/639,1024/0/default.jpg
 // https://iiif.wellcomecollection.org/image/b2488442x_0165.jp2/full/625,1024/0/default.jpg
+// Independent Sanskrit MS 2882, Jammu, Dharmartha Trust (eGangotri), scan 282:
+// https://images.sourcelibrary.org/pages/69907c3e5f855ec553e72637/0282.jpg
 // https://www.rarebooksocietyofindia.org/book_archive/196174216674_10151670519936675.pdf#page=171
 // Moon's omission is corroborated by the Garga quotation in Hora Ratnam,
 // not a universal rule for other yogas. No general Moon override.
@@ -78,8 +80,8 @@ function dalaEvidence(id,planets){
  return {
   sourceProfiles:[
    {id:"bphs-root-kendratraya",status:"indeterminate",source:"BPHS 35/36.8",known:"तीन केन्द्र; मूल श्लोक में ग्रहवर्ग, चौथे केन्द्र और चन्द्रमा के व्यवहार का स्वतंत्र निर्णय शेष।"},
-   {id:"brihat-jataka-garga",status:distinctThree?"present":"absent",source:"Bṛhat Jātaka 12.2, Bhattotpala's Jagaccandrika (Garga quotation); Iyer notes",evidenceStatus:"corroborated-digital-text-and-1885-translation-scan",scope:"quoted-condition-only",known:"गर्ग के नामित तीन ग्रह तीन पृथक् केन्द्रों में; इस उद्धरण में विरोधी ग्रह का निषेध नहीं कहा गया।",evidence:commonEvidence},
-   {id:"brihat-jataka-badarayana",status:distinctThree&&oppositeInKendras.length===0?"present":"absent",source:"Bṛhat Jātaka 12.2, Bhattotpala's Jagaccandrika (Badarayana quotation and commentary); Iyer notes",evidenceStatus:"corroborated-digital-text-and-1885-translation-scan",scope:"commentarial-synthesis-condition-only",known:"भट्टोत्पल का व्याख्यात्मक मत: तीन नामित ग्रह पृथक् केन्द्रों में और चारों केन्द्रों में विपरीत वर्ग का कोई नामित ग्रह नहीं। चन्द्रगणना इस मत में नहीं।",evidence:commonEvidence},
+   {id:"brihat-jataka-garga",status:distinctThree?"present":"absent",source:"Bṛhat Jātaka 12.2, Bhattotpala's Jagaccandrika (Garga quotation); Iyer notes",evidenceStatus:"corroborated-sanskrit-manuscript-and-1885-translation-scan",scope:"quoted-condition-only",known:"गर्ग के नामित तीन ग्रह तीन पृथक् केन्द्रों में; इस उद्धरण में विरोधी ग्रह का निषेध नहीं कहा गया।",evidence:commonEvidence},
+   {id:"brihat-jataka-badarayana",status:distinctThree&&oppositeInKendras.length===0?"present":"absent",source:"Bṛhat Jātaka 12.2, Bhattotpala's Jagaccandrika (Badarayana quotation and commentary); Iyer notes",evidenceStatus:"corroborated-sanskrit-manuscript-and-1885-translation-scan",scope:"commentarial-synthesis-condition-only",known:"भट्टोत्पल का व्याख्यात्मक मत: तीन नामित ग्रह पृथक् केन्द्रों में और चारों केन्द्रों में विपरीत वर्ग का कोई नामित ग्रह नहीं। चन्द्रगणना इस मत में नहीं।",evidence:commonEvidence},
    {id:"saravali-root",status:"indeterminate",source:"Sārāvalī 21.18",known:"मूल पाठ केन्द्रों में शुभ/पाप ग्रह कहता है; इससे exclusive four-kendra rule सिद्ध नहीं होता।"}
   ],
   targetClass:target,contraryClass:contrary
@@ -147,13 +149,15 @@ export function analyzeNabhasaYogas(chart,{naturalNature,bhavaChakraEvidence=fal
  // BJ 12.5, Bhattotpala text explicitly specifies both groups of four;
  // Iyer, Foster Press, 1885, p.124 direct scan supports the same reading.
  // https://iiif.wellcomecollection.org/image/b2488442x_0166.jp2/full/639,1024/0/default.jpg
+ // Independent Sanskrit MS 2882 scan 285 (Jammu, Dharmartha Trust):
+ // https://images.sourcelibrary.org/pages/69907c3e5f855ec553e72637/0285.jpg
  // Saravali 21.14 root says "outside" (not "all four"); its English
  // group-membership reading does not independently settle occupancy.
  const nonKendra=houses.every(h=>!KENDRAS.includes(h));
  const vapiVariants=[
   {id:"bphs-non-kendra",source:source("BPHS","35/36",12),status:nonKendra?"present":"absent",scope:"literal-exclusion-condition",rule:"सभी ग्रह केन्द्रों से बाहर; पणफर/आपोक्लिम मिश्रण स्वीकार।"},
-  {id:"brihat-jataka-panaphara",source:source("Bṛhat Jātaka","12",5,"Bhattotpala; Iyer, Foster Press, Madras, 1885, p.124"),status:exactHouseSet(houses,PANAPHARA)?"present":"absent",scope:"four-house-shape",evidenceStatus:"sanskrit-digital-commentary-and-1885-translation-scan",rule:"केवल चार पणफर भाव 2/5/8/11; चारों में ग्रह आवश्यक।"},
-  {id:"brihat-jataka-apoklima",source:source("Bṛhat Jātaka","12",5,"Bhattotpala; Iyer, Foster Press, Madras, 1885, p.124"),status:exactHouseSet(houses,APOKLIMA)?"present":"absent",scope:"four-house-shape",evidenceStatus:"sanskrit-digital-commentary-and-1885-translation-scan",rule:"केवल चार आपोक्लिम भाव 3/6/9/12; चारों में ग्रह आवश्यक।"},
+  {id:"brihat-jataka-panaphara",source:source("Bṛhat Jātaka","12",5,"Bhattotpala; Iyer, Foster Press, Madras, 1885, p.124"),status:exactHouseSet(houses,PANAPHARA)?"present":"absent",scope:"four-house-shape",evidenceStatus:"sanskrit-manuscript-and-1885-translation-scan",rule:"केवल चार पणफर भाव 2/5/8/11; चारों में ग्रह आवश्यक।"},
+  {id:"brihat-jataka-apoklima",source:source("Bṛhat Jātaka","12",5,"Bhattotpala; Iyer, Foster Press, Madras, 1885, p.124"),status:exactHouseSet(houses,APOKLIMA)?"present":"absent",scope:"four-house-shape",evidenceStatus:"sanskrit-manuscript-and-1885-translation-scan",rule:"केवल चार आपोक्लिम भाव 3/6/9/12; चारों में ग्रह आवश्यक।"},
   {id:"saravali-root-non-kendra",source:source("Sārāvalī","21",14),status:nonKendra?"present":"absent",scope:"literal-exclusion-condition",rule:"मूल पाठ का बहिःस्थितैर्वापी; पृथक् पणफर/आपोक्लिम अथवा अधिवास की गिनती स्पष्ट नहीं।"},
   {id:"saravali-panaphara",source:source("Sārāvalī","21",14,"English translation group-membership reading (R. Santhanam; direct printed image not checked)"),status:houses.every(h=>PANAPHARA.includes(h))?"present":"absent",scope:"translation-membership-condition-only",evidenceStatus:"corroborated-digital-translation",rule:"सभी ग्रह पणफर समूह में; चारों के अधिवास का स्वतंत्र प्रमाण शेष।"},
   {id:"saravali-apoklima",source:source("Sārāvalī","21",14,"English translation group-membership reading (R. Santhanam; direct printed image not checked)"),status:houses.every(h=>APOKLIMA.includes(h))?"present":"absent",scope:"translation-membership-condition-only",evidenceStatus:"corroborated-digital-translation",rule:"सभी ग्रह आपोक्लिम समूह में; चारों के अधिवास का स्वतंत्र प्रमाण शेष।"}
