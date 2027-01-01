@@ -23,9 +23,17 @@ function validate(chart){
 function result(id,name,group,formed,sourceRef,evidence,extra={}) {
  return {id,name,group,status:formed?"present":"absent",source:[sourceRef],evidence,...extra};
 }
+// BPHS 35/36.13–15 and Sārāvalī 21.11–13,16 describe the
+// numbered sets of houses/signs; a proper subset is not the stated shape.
+// Sanskrit digital witnesses (printed-image check and integration still pending):
+// https://sanskritdocuments.org/doc_z_misc_sociology_astrology/par3140.html
+// https://www.csu-lucknow.edu.in/e-books/saravali/p22.html
+function exactHouseSet(houses,allowed){
+ return houses.every(h=>allowed.includes(h))&&allowed.every(h=>houses.includes(h));
+}
 function windowMatch(houses,start,length){
  const allowed=Array.from({length},(_,i)=>(start-1+i)%12+1);
- return houses.every(h=>allowed.includes(h));
+ return exactHouseSet(houses,allowed);
 }
 function natureMap(input){
  if(input===undefined)return null;
@@ -81,8 +89,8 @@ export function analyzeNabhasaYogas(chart,{naturalNature}={}){
   ["kuta","कूट",h=>windowMatch(h,4,7)],
   ["chatra","छत्र",h=>windowMatch(h,7,7)],
   ["chapa","चाप",h=>windowMatch(h,10,7)],
-  ["chakra","चक्र",h=>h.every(x=>[1,3,5,7,9,11].includes(x))],
-  ["samudra","समुद्र",h=>h.every(x=>[2,4,6,8,10,12].includes(x))]
+  ["chakra","चक्र",h=>exactHouseSet(h,[1,3,5,7,9,11])],
+  ["samudra","समुद्र",h=>exactHouseSet(h,[2,4,6,8,10,12])]
  ];
  for(const [id,name,fn] of fixed)add(result(id,name,"akriti",fn(houses),source("BPHS","35/36",id==="gada"||id==="shakata"||id==="vihaga"?9:id==="shringataka"?10:id==="kamala"?12:id==="yupa"||id==="shara"||id==="shakti"||id==="danda"?13:id==="nauka"||id==="kuta"||id==="chatra"||id==="chapa"?14:15),{houses}));
  const halaMatches=HALA_SETS.filter(set=>houses.every(h=>set.includes(h))&&set.every(h=>houses.includes(h)));
