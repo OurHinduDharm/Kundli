@@ -58,6 +58,8 @@ try{
  // The sign-only entry works before entering any birth details.
  const rashiOnly=page.locator("#rashi-gochara-output");
  assert.equal(await page.locator("#rashi-gochara-sign option").count(),13);
+ assert.equal(await page.locator("#current-gochara a.gochara-personal-link").getAttribute("href"),"#birth-form");
+ assert.equal(await page.locator(".kundli-back-top").count(),1);
  assert.equal(await page.locator("#patrika-name").inputValue(),"");
  assert.equal(await page.locator("#date").inputValue(),"");
  await page.locator("#rashi-gochara-run").click();

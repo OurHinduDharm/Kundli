@@ -117,8 +117,8 @@ table{font-size:16px}
 
 /* Compact, accessible jump links. No sticky overlay on Blogger embeds. */
 .kundli-jump{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.kundli-jump a,.kundli-back-top{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;color:#803614;background:#fff8eb;font-size:14px;font-weight:600;text-decoration:none}
-.kundli-back-top{margin-top:14px}
+.kundli-jump a,.kundli-back-top,.gochara-personal-link{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;color:#803614;background:#fff8eb;font-size:14px;font-weight:600;text-decoration:none}
+.kundli-back-top,.gochara-personal-link{margin-top:14px}
 #results h2,#results h3{scroll-margin-top:12px}
 /* Keep one compact swipeable strip on phones, rather than several rows.
    Links remain in the native tab order; focus can scroll them into view. */
