@@ -53,27 +53,43 @@ function classPattern(planets,natures,beneficHouses,maleficHouses){
  const bothAxesOccupied=[...beneficHouses,...maleficHouses].every(h=>occupied.includes(h));
  return {status:all&&bothAxesOccupied?"present":"absent",evidence:{natures:Object.fromEntries(planets.map(p=>[p.id,natures[p.id]])),occupiedHouses:occupied,bothAxesOccupied}};
 }
-function dalaEvidence(id){
- const target=id==="mala"?"benefic":"malefic";
- const contrary=id==="mala"?"malefic":"benefic";
+// Bhattotpala's Jagaccandrika on Bṛhat Jātaka 12.2 quotes Garga's
+// named triads in three distinct kendras and Badarayana's no-opposing
+// planets in kendras. Evaluate these digital-text-supported conditions
+// separately; the generic Dala result remains indeterminate pending review.
+// https://vishvasa.github.io/jyotiSham/observation/history/hindu/prakIrNam/varAhamihiraH/bRhajjAtakam/bhaTTotpala-jagachchandrikA/01/
+// Iyer 1885 Jostir Press XII.2 notes pp.122–123 and revised 1905
+// Thompson & Co. p.127, indexed scan text (not page-image checked):
+// https://wilbourhall.org/pdfs/The_Brihat_Jataka_of_Varaha_Mihira.pdf#page=171
+// https://www.rarebooksocietyofindia.org/book_archive/196174216674_10151670519936675.pdf#page=171
+// Moon's omission is corroborated by the Garga quotation in Hora Ratnam,
+// not a universal rule for other yogas. No general Moon override.
+function dalaEvidence(id,planets){
+ const mala=id==="mala",target=mala?"benefic":"malefic",contrary=mala?"malefic":"benefic";
+ const benefics=["Mercury","Jupiter","Venus"],malefics=["Sun","Mars","Saturn"];
+ const targetIds=mala?benefics:malefics,contraryIds=mala?malefics:benefics;
+ const targetHouses=targetIds.map(p=>planets.get(p).house);
+ const oppositeInKendras=contraryIds.filter(p=>KENDRAS.includes(planets.get(p).house));
+ const distinctThree=targetHouses.every(h=>KENDRAS.includes(h))&&uniq(targetHouses).length===3;
+ const commonEvidence={targetGrahas:targetIds,targetHouses,oppositeGrahas:contraryIds,oppositeInKendras,distinctThree,moonHouse:planets.get("Moon").house,moonCounted:false};
  return {
   sourceProfiles:[
-   {id:"bphs-root-kendratraya",status:"indeterminate",source:"BPHS 35/36.8",known:"तीन केन्द्र; exact-three बनाम at-least-three और चौथे केन्द्र का व्यवहार अभी अनिर्णीत।"},
-   {id:"brihat-jataka-garga",status:"indeterminate",source:"Bṛhat Jātaka 12.2, 1885 printed notes",known:"Garga सूची: benefic = Mercury/Jupiter/Venus; malefic = Sun/Mars/Saturn। Moon handling इस सूची से अकेले तय नहीं।"},
-   {id:"brihat-jataka-badarayana",status:"indeterminate",source:"Bṛhat Jātaka 12.2, 1885 printed notes",known:"तीन केन्द्र; "+(id==="mala"?"किसी केन्द्र में पापग्रह नहीं":"किसी केन्द्र में शुभग्रह नहीं")+"। exact-three/at-least-three और Moon handling अभी अनिर्णीत।"},
+   {id:"bphs-root-kendratraya",status:"indeterminate",source:"BPHS 35/36.8",known:"तीन केन्द्र; मूल श्लोक में ग्रहवर्ग, चौथे केन्द्र और चन्द्रमा के व्यवहार का स्वतंत्र निर्णय शेष।"},
+   {id:"brihat-jataka-garga",status:distinctThree?"present":"absent",source:"Bṛhat Jātaka 12.2, Bhattotpala's Jagaccandrika (Garga quotation); Iyer notes",evidenceStatus:"corroborated-digital-text",scope:"quoted-condition-only",known:"गर्ग के नामित तीन ग्रह तीन पृथक् केन्द्रों में; इस उद्धरण में विरोधी ग्रह का निषेध नहीं कहा गया।",evidence:commonEvidence},
+   {id:"brihat-jataka-badarayana",status:distinctThree&&oppositeInKendras.length===0?"present":"absent",source:"Bṛhat Jātaka 12.2, Bhattotpala's Jagaccandrika (Badarayana quotation and commentary); Iyer notes",evidenceStatus:"corroborated-digital-text",scope:"commentarial-synthesis-condition-only",known:"भट्टोत्पल का व्याख्यात्मक मत: तीन नामित ग्रह पृथक् केन्द्रों में और चारों केन्द्रों में विपरीत वर्ग का कोई नामित ग्रह नहीं। चन्द्रगणना इस मत में नहीं।",evidence:commonEvidence},
    {id:"saravali-root",status:"indeterminate",source:"Sārāvalī 21.18",known:"मूल पाठ केन्द्रों में शुभ/पाप ग्रह कहता है; इससे exclusive four-kendra rule सिद्ध नहीं होता।"}
   ],
   targetClass:target,contraryClass:contrary
  };
 }
 export function analyzeNabhasaYogas(chart,{naturalNature}={}){
- const {asc,all}=validate(chart),houses=all.map(p=>p.house),signs=all.map(p=>p.rashi);
+ const {asc,all,planets}=validate(chart),houses=all.map(p=>p.house),signs=all.map(p=>p.rashi);
  const natures=natureMap(naturalNature),out=[],add=r=>out.push(r);
  for(const [id,name,modality] of [["rajju","रज्जु","movable"],["musala","मुसल","fixed"],["nala","नल","dual"]]){
   add(result(id,name,"ashraya",signs.every(s=>MODALITY[s]===modality),source("BPHS","35/36",7),{modalities:signs.map(s=>MODALITY[s]),required:modality}));
  }
  for(const [id,name] of [["mala","माला"],["sarpa","सर्प"]]){
-  add({id,name,group:"dala",status:"indeterminate",source:[source("BPHS","35/36",8),source("Bṛhat Jātaka","12",2,"N. Chidambaram Iyer, Jostir Press, 1885"),source("Sārāvalī","21",18)],evidence:dalaEvidence(id),reason:"स्रोत-भेद सुरक्षित हैं; exact-three/at-least-three और चन्द्रमा का व्यवहार तय होने तक गठन का अनुमान नहीं लगाया जाएगा।"});
+  add({id,name,group:"dala",status:"indeterminate",source:[source("BPHS","35/36",8),source("Bṛhat Jātaka","12",2,"N. Chidambaram Iyer, Jostir Press, 1885"),source("Sārāvalī","21",18)],evidence:dalaEvidence(id,planets),reason:"गर्ग/बादरायण की स्रोत-विशिष्ट शर्तें उपलब्ध हैं; मूल पराशर/सारावली और समग्र फल-प्रयोग की समीक्षा तक सामान्य गठन अनिर्णीत है।"});
  }
  const fixed=[
   ["gada","गदा",h=>[[1,4],[4,7],[7,10],[10,1]].some(pair=>pair.every(x=>h.includes(x))&&h.every(x=>pair.includes(x)))],
