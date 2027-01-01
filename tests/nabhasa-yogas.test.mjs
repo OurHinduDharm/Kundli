@@ -124,3 +124,18 @@ test("result evidence cannot mutate the next calculation's classical grahas or H
  assert.deepEqual(analyzeNabhasaYogas(c).countedBodies,ids);
  assert.throws(()=>analyzeNabhasaYogas({...c,graha:c.graha.slice(0,-1)}));
 });
+
+test("numbered Akriti shapes require every named house, not a subset",()=>{
+ const cases=[["yupa",1,4],["shara",4,4],["shakti",7,4],["danda",10,4],["nauka",1,7],["kuta",4,7],["chatra",7,7],["chapa",10,7],["ardhachandra",2,7],["ardhachandra",3,7],["ardhachandra",5,7],["ardhachandra",6,7],["ardhachandra",8,7],["ardhachandra",9,7],["ardhachandra",11,7],["ardhachandra",12,7],["chakra",1,6,2],["samudra",2,6,2]];
+ for(let asc=1;asc<=12;asc++){
+  for(const [id,start,count,step=1] of cases){
+   const hs=Array.from({length:count},(_,i)=>(start-1+i*step)%12+1);
+   const positions=houses=>Object.fromEntries(ids.map((g,i)=>[g,(asc+houses[i%houses.length]-2)%12+1]));
+   assert.equal(by(chart(asc,positions(hs)),id).status,"present");
+   for(let missing=0;missing<count;missing++){
+    const subset=hs.filter((_,i)=>i!==missing);
+    assert.equal(by(chart(asc,positions(subset)),id).status,"absent");
+   }
+  }
+ }
+});
