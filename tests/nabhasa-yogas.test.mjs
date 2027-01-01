@@ -111,3 +111,16 @@ test("invalid charts fail closed and input is not mutated",()=>{
  assert.throws(()=>analyzeNabhasaYogas({...c,graha:[...c.graha,c.graha[0]]}));
  const bad=chart(1,{});bad.graha[0].longitude=90;assert.throws(()=>analyzeNabhasaYogas(bad));
 });
+
+test("result evidence cannot mutate the next calculation's classical grahas or Hala sets",()=>{
+ const c=chart(1,Object.fromEntries(ids.map((id,i)=>[id,[2,6,10][i%3]])));
+ const expected=analyzeNabhasaYogas(c);
+ const copy=analyzeNabhasaYogas(c);
+ const evidence=copy.rules.find(x=>x.id==="hala").evidence;
+ evidence.allowedHouseSets[0][0]=1;
+ evidence.matchingHouseSets[0][1]=5;
+ copy.countedBodies.pop();
+ assert.deepEqual(analyzeNabhasaYogas(c),expected);
+ assert.deepEqual(analyzeNabhasaYogas(c).countedBodies,ids);
+ assert.throws(()=>analyzeNabhasaYogas({...c,graha:c.graha.slice(0,-1)}));
+});
