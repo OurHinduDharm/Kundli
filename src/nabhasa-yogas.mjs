@@ -86,7 +86,7 @@ export function analyzeNabhasaYogas(chart,{naturalNature}={}){
  ];
  for(const [id,name,fn] of fixed)add(result(id,name,"akriti",fn(houses),source("BPHS","35/36",id==="gada"||id==="shakata"||id==="vihaga"?9:id==="shringataka"?10:id==="kamala"?12:id==="yupa"||id==="shara"||id==="shakti"||id==="danda"?13:id==="nauka"||id==="kuta"||id==="chatra"||id==="chapa"?14:15),{houses}));
  const halaMatches=HALA_SETS.filter(set=>houses.every(h=>set.includes(h))&&set.every(h=>houses.includes(h)));
- add({id:"hala",name:"हल",group:"akriti",status:halaMatches.length?"present":"absent",source:[source("BPHS","35/36",10),source("Bṛhat Jātaka","12",4,"N. Chidambaram Iyer, Jostir Press, 1885")],evidence:{matchingHouseSets:halaMatches,allowedHouseSets:HALA_SETS,planetHouses:houses},note:"हल केवल 2/6/10, 3/7/11 या 4/8/12 में; 1/5/9 शृंगाटक है।"});
+ add({id:"hala",name:"हल",group:"akriti",status:halaMatches.length?"present":"absent",source:[source("BPHS","35/36",10),source("Bṛhat Jātaka","12",4,"N. Chidambaram Iyer, Jostir Press, 1885")],evidence:{matchingHouseSets:halaMatches.map(set=>[...set]),allowedHouseSets:HALA_SETS.map(set=>[...set]),planetHouses:houses},note:"हल केवल 2/6/10, 3/7/11 या 4/8/12 में; 1/5/9 शृंगाटक है।"});
  const vapiVariants=[
   {id:"bphs-non-kendra",source:source("BPHS","35/36",12),status:houses.every(h=>!KENDRAS.includes(h))?"present":"absent",rule:"सभी ग्रह केन्द्रों से बाहर; Panaphara/Apoklima मिश्रण स्वीकार।"},
   {id:"brihat-jataka-panaphara",source:source("Bṛhat Jātaka","12",5,"N. Chidambaram Iyer, Jostir Press, 1885"),status:houses.every(h=>PANAPHARA.includes(h))?"present":"absent",rule:"सभी ग्रह Panaphara समूह 2/5/8/11 में।"},
@@ -108,5 +108,5 @@ export function analyzeNabhasaYogas(chart,{naturalNature}={}){
   const [id,name]=sankhya[i],raw=occupied===i+1;
   add({id,name,group:"sankhya",status:raw?(prior.length?"suppressed":"present"):"absent",source:[source("BPHS","35/36",16,"verse 17 precedence")],evidence:{occupiedSigns:occupied,requiredSigns:i+1},suppressedBy:raw?prior:[]});
  }
- return {method:"nabhasa-seven-classical-grahas-whole-sign-v1",countedBodies:IDS,excludedBodies:["Rahu","Ketu","Lagna"],ascendantRashi:asc,rules:out,matches:out.filter(x=>x.status==="present").map(x=>x.id),indeterminate:out.filter(x=>x.status==="indeterminate").map(x=>x.id),precedence:{sankhyaSuppressedBy:prior,ashrayaToAkriti:"pairwise interpretive note only; raw formation matches preserved",universalClassPriority:false},interpretation:"नाभस योग ग्रहों के समग्र स्थान-विन्यास हैं; गठन, बल और फल-व्याख्या अलग-अलग रखे गए हैं।"};
+ return {method:"nabhasa-seven-classical-grahas-whole-sign-v1",countedBodies:[...IDS],excludedBodies:["Rahu","Ketu","Lagna"],ascendantRashi:asc,rules:out,matches:out.filter(x=>x.status==="present").map(x=>x.id),indeterminate:out.filter(x=>x.status==="indeterminate").map(x=>x.id),precedence:{sankhyaSuppressedBy:prior,ashrayaToAkriti:"pairwise interpretive note only; raw formation matches preserved",universalClassPriority:false},interpretation:"नाभस योग ग्रहों के समग्र स्थान-विन्यास हैं; गठन, बल और फल-व्याख्या अलग-अलग रखे गए हैं।"};
 }
