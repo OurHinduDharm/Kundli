@@ -27,15 +27,19 @@ function checked(chart){
  }
  return map;
 }
-export function analyzeDailyGochara(natal,transit){
- const birth=checked(natal),sky=checked(transit);
- if(!["Mean","True"].includes(natal.nodeModel)||natal.nodeModel!==transit.nodeModel)throw new RangeError("Use consistent node model");
- const moon=birth.get("Moon"),movingMoon=sky.get("Moon");
- const taraCount=(movingMoon.nakshatra-moon.nakshatra+27)%27+1;
- const taraIndex=(taraCount-1)%9;
- const tara=["जन्म","सम्पत्","विपत्","क्षेम","प्रत्यरि","साधक","नैधन","मित्र","परममित्र"][taraIndex];
+// Both entry modes use the same Moon-sign classification. The sign-only mode
+// must never fabricate a natal chart, birth nakshatra, or Tara.
+function fromMoonReference(birthRashi,sky,birthNakshatra=null){
+ if(!Number.isInteger(birthRashi)||birthRashi<1||birthRashi>12)
+  throw new RangeError("Select a natal Moon sign (1–12)");
+ let tara=null;
+ if(birthNakshatra!==null){
+  const count=(sky.get("Moon").nakshatra-birthNakshatra+27)%27+1;
+  const index=(count-1)%9+1;
+  tara={count,index,name:["जन्म","सम्पत्","विपत्","क्षेम","प्रत्यरि","साधक","नैधन","मित्र","परममित्र"][index-1]};
+ }
  const rows=IDS.map(id=>{
-  const g=sky.get(id),house=wholeSignHouse(g.rashi,moon.rashi);
+  const g=sky.get(id),house=wholeSignHouse(g.rashi,birthRashi);
   return {id,name:g.name,rashi:g.rashi,rashiName:RASHI[g.rashi-1],house,baseFavorable:FAVORABLE[id].includes(house)};
  });
  for(const r of rows){
@@ -47,8 +51,17 @@ export function analyzeDailyGochara(natal,transit){
    status:!r.baseFavorable?"not-applicable":target===undefined?"unreviewed":visible.length?"obstructed":nodes.length?"node-scope-unresolved":"clear"};
  }
  const saturn=rows.find(r=>r.id==="Saturn");
- return {birthRashi:moon.rashi,birthNakshatra:moon.nakshatra,moonHouse:rows.find(r=>r.id==="Moon").house,
-  tara:{count:taraCount,index:taraIndex+1,name:tara},rows,
+ return {birthRashi,birthNakshatra,moonHouse:rows.find(r=>r.id==="Moon").house,tara,rows,
   saturnPhase:({12:"साढ़ेसाती — प्रथम चरण",1:"साढ़ेसाती — मध्य चरण",2:"साढ़ेसाती — अन्तिम चरण",4:"चतुर्थ शनि (ढैया)",8:"अष्टम शनि (ढैया)"})[saturn.house]??null,
   source:"फलदीपिका 26.1–8",scope:"seven-visible-graha-vedha; node scope unresolved",vedhaEvaluated:true};
+}
+export function analyzeDailyGocharaByRashi(birthRashi,transit){
+ if(!["Mean","True"].includes(transit?.nodeModel))throw new RangeError("Select a transit node model");
+ return fromMoonReference(birthRashi,checked(transit));
+}
+export function analyzeDailyGochara(natal,transit){
+ const birth=checked(natal),sky=checked(transit);
+ if(!["Mean","True"].includes(natal.nodeModel)||natal.nodeModel!==transit.nodeModel)throw new RangeError("Use consistent node model");
+ const moon=birth.get("Moon");
+ return fromMoonReference(moon.rashi,sky,moon.nakshatra);
 }

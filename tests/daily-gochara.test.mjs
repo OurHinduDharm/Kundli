@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {analyzeDailyGochara,FAVORABLE,VEDHA} from "../src/daily-gochara.mjs";
+import {analyzeDailyGochara,analyzeDailyGocharaByRashi,FAVORABLE,VEDHA} from "../src/daily-gochara.mjs";
 const ids=Object.keys(FAVORABLE);
 function chart(rashi=1,nakshatra=1,nodeModel="Mean"){
  return {nodeModel,graha:ids.map(id=>({id:["Rahu","Ketu"].includes(id)?nodeModel+id:id,name:id,rashi,nakshatra}))};
@@ -64,4 +64,23 @@ test("reciprocal exceptions and unresolved node blockers are not silently declar
   assert.equal(r.vedha.status,"node-scope-unresolved");
   assert.deepEqual(r.vedha.nodeCandidates,["Rahu"]);
  }
+});
+
+test("sign-only mode matches complete-chart Moon-relative evidence without inventing Tara",()=>{
+ for(const model of ["Mean","True"])for(let birth=1;birth<=12;birth++)for(let move=1;move<=12;move++){
+  const sky=chart(move,27,model);
+  // Mix positions so the comparison exercises vedha and node candidates.
+  sky.graha.forEach((g,i)=>g.rashi=(move+i-1)%12+1);
+  const full=analyzeDailyGochara(chart(birth,13,model),sky);
+  const signOnly=analyzeDailyGocharaByRashi(birth,sky);
+  assert.deepEqual(signOnly,{...full,birthNakshatra:null,tara:null});
+  assert.notEqual(full.tara,null);
+ }
+});
+test("sign-only mode rejects invalid or absent Moon sign and snapshot",()=>{
+ for(const r of [0,13,1.5,"1",null,undefined,NaN])assert.throws(()=>analyzeDailyGocharaByRashi(r,chart()));
+ for(const model of ["",null,"unknown"])assert.throws(()=>analyzeDailyGocharaByRashi(1,chart(1,1,model)));
+ const incomplete=chart();incomplete.graha.pop();assert.throws(()=>analyzeDailyGocharaByRashi(1,incomplete));
+ const duplicate=chart();duplicate.graha[1].id="Sun";assert.throws(()=>analyzeDailyGocharaByRashi(1,duplicate));
+ assert.throws(()=>analyzeDailyGocharaByRashi(1,null));
 });
