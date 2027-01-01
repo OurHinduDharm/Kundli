@@ -67,7 +67,15 @@ try{
  await page.locator("#rashi-gochara-sign").selectOption("1");
  await page.locator("#rashi-gochara-date").fill("2026-12-12");
  await page.locator("#rashi-gochara-run").click();
- assert.equal(await rashiOnly.locator(":scope > .table-wrap tbody tr").count(),9);
+ assert.equal(await rashiOnly.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
+ assert.deepEqual(await rashiOnly.locator(".gochara-phal-group h5").allTextContents(),["चन्द्रमा का दैनिक विचार","वर्तमान गोचर","दीर्घकालिक गोचर"]);
+ assert.equal(await rashiOnly.locator(".gochara-phal-group li").count(),8);
+ assert.equal(await rashiOnly.locator(".gochara-practice h5").textContent(),"आज का सरल उपाय");
+ const rashiDetail=rashiOnly.locator(".gochara-evidence");
+ assert.equal(await rashiDetail.getAttribute("open"),null);
+ assert.equal(await rashiDetail.locator(":scope > .table-wrap tbody tr").count(),9);
+ assert.equal(await rashiDetail.locator(":scope > .table-wrap").isVisible(),false);
+ await rashiDetail.locator(":scope > summary").click();
  assert.match(await rashiOnly.innerText(),/जन्मराशि: मेष.*गोचर चन्द्र:/);
  assert.doesNotMatch(await rashiOnly.innerText(),/ · तारा:|चयनित दिन की दशा:/);
  assert.equal(await rashiOnly.locator("#gochara-ashtakavarga").count(),0);
@@ -766,7 +774,12 @@ try{
  await page.locator("#gochara-date").fill("2026-12-12");
  await page.locator("#gochara-run").click();
  const gochara=page.locator("#gochara-output");
- assert.equal(await gochara.locator(":scope > .table-wrap tbody tr").count(),9);
+ assert.equal(await gochara.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
+ assert.equal(await gochara.locator(".gochara-phal-group li").count(),8);
+ const gocharaDetail=gochara.locator(".gochara-evidence");
+ assert.equal(await gocharaDetail.getAttribute("open"),null);
+ assert.equal(await gocharaDetail.locator(":scope > .table-wrap tbody tr").count(),9);
+ await gocharaDetail.locator(":scope > summary").click();
  assert.match(await gochara.innerText(),/जन्मराशि:.*गोचर चन्द्र:.*तारा:/);
  assert.ok((await gochara.innerText()).includes("चयनित दिन की दशा: "+currentLords[0]+" — "+currentLords[1]));
  // Both entry points render identical Moon-relative evidence for the same
@@ -776,9 +789,10 @@ try{
  await page.locator("#rashi-gochara-node").selectOption(await page.locator("#node").inputValue());
  await page.locator("#rashi-gochara-date").fill("2026-12-12");
  await page.locator("#rashi-gochara-run").click();
+ assert.deepEqual(await rashiOnly.locator(".gochara-phal-group li").allTextContents(),await gochara.locator(".gochara-phal-group li").allTextContents());
  assert.deepEqual(
-  await rashiOnly.locator(":scope > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),
-  await gochara.locator(":scope > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)))
+  await rashiOnly.locator(".gochara-evidence > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),
+  await gochara.locator(".gochara-evidence > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)))
  );
  await page.locator("#rashi-gochara-date").fill("2027-01-01");
  await page.locator("#rashi-gochara-date").dispatchEvent("change");
@@ -803,7 +817,7 @@ try{
  await page.locator("#gochara-date").dispatchEvent("change");
  assert.equal(await gochara.locator("tbody tr").count(),0);
  await page.locator("#gochara-run").click();
- assert.equal(await gochara.locator(":scope > .table-wrap tbody tr").count(),9);
+ assert.equal(await gochara.locator(".gochara-evidence > .table-wrap tbody tr").count(),9);
  assert.match(await page.locator("#gochara-status").textContent(),/01-01-2027/);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"gochara mobile overflow");
 
