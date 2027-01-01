@@ -76,6 +76,8 @@ try{
  const rashiDetail=rashiOnly.locator(".gochara-evidence");
  assert.equal(await rashiDetail.getAttribute("open"),null);
  assert.equal(await rashiDetail.locator(".gochara-timing").getAttribute("open"),null);
+ assert.equal(await rashiDetail.locator(".gochara-modifiers").getAttribute("open"),null);
+ assert.equal(await rashiDetail.locator(".gochara-modifiers li").count(),7);
  assert.equal(await rashiDetail.locator(":scope > .table-wrap tbody tr").count(),9);
  assert.equal(await rashiDetail.locator(":scope > .table-wrap").isVisible(),false);
  await rashiDetail.locator(":scope > summary").click();
@@ -793,6 +795,7 @@ try{
  await page.locator("#rashi-gochara-date").fill("2026-12-12");
  await page.locator("#rashi-gochara-run").click();
  assert.deepEqual(await rashiOnly.locator(".gochara-phal-group li").allTextContents(),await gochara.locator(".gochara-phal-group li").allTextContents());
+ assert.deepEqual(await rashiOnly.locator(".gochara-modifiers li").allTextContents(),await gochara.locator(".gochara-modifiers li").allTextContents());
  assert.match(await gochara.locator(".gochara-changes").innerText(),/11-12-2026 से 12-12-2026/);
  assert.deepEqual(await rashiOnly.locator(".gochara-changes li").allTextContents(),await gochara.locator(".gochara-changes li:not([data-kind='tara'])").allTextContents());
  assert.deepEqual(

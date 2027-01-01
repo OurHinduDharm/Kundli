@@ -329,3 +329,6 @@ table{font-size:16px}
 .gochara-changes p+p{margin-top:6px}
 .gochara-changes ul{margin:7px 0;padding-left:20px;line-height:1.55}
 .gochara-changes li+li{margin-top:5px}
+
+.gochara-phal-group li .gochara-modifier-note{display:block;margin-top:3px;color:var(--ink);line-height:1.5}
+.gochara-modifiers li{overflow-wrap:anywhere;margin:6px 0}

@@ -1,3 +1,4 @@
+import {gocharaAsta} from "./gochara-modifiers.mjs";
 import {transitBoundaryReview,TRANSIT_REVIEW_ARCSEC} from "./gochara-boundary.mjs";
 import {analyzeDailyGochara,analyzeDailyGocharaByRashi,FAVORABLE} from "./daily-gochara.mjs";
 
@@ -64,6 +65,11 @@ export function compareGocharaSnapshots(previous,current,{birthRashi,natal}){
   if(old.preferred===null||old.preferred==="all")continue;
   if(old.status==="uncertain"||now.status==="uncertain")withheld.add("timing");
   else if(old.status!==now.status)changes.push({kind:"timing",id:old.id,from:old.status,to:now.status});
+ }
+ const ax=gocharaAsta(previous),ay=gocharaAsta(current);
+ for(let i=0;i<ax.length;i++){
+  if(ax[i].status==="uncertain"||ay[i].status==="uncertain")withheld.add("asta");
+  else if(ax[i].status!==ay[i].status)changes.push({kind:"asta",id:ax[i].id,from:ax[i].status,to:ay[i].status});
  }
  return {changes,withheld:[...withheld]};
 }
