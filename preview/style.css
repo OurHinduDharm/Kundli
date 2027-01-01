@@ -323,3 +323,9 @@ table{font-size:16px}
 .gochara-phal-group li small{display:inline;font-size:13px}
 .gochara-practice p+p{margin-top:5px}
 .gochara-evidence{margin:10px 0}
+
+.gochara-changes{min-width:0;background:#f5f7ec;border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
+.gochara-changes h5{font-size:16px;margin-bottom:6px;color:var(--ink)}
+.gochara-changes p+p{margin-top:6px}
+.gochara-changes ul{margin:7px 0;padding-left:20px;line-height:1.55}
+.gochara-changes li+li{margin-top:5px}

@@ -16,3 +16,9 @@ export function buildGocharaSnapshot({core,date,nodeModel}){
  const {utc,ttMinusUtcSeconds,planned}=gocharaEpoch(date);
  return {chart:buildKundli({core,utc,ttMinusUtcSeconds,nodeModel}),utc,ttMinusUtcSeconds,planned};
 }
+
+// Do not request an unsupported previous snapshot on the first covered date.
+export function previousGocharaDate(date){
+ const {utc}=gocharaEpoch(date);
+ return date===GOCHARA_FIRST?null:new Date(+utc-86400000).toISOString().slice(0,10);
+}

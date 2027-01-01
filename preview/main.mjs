@@ -27,7 +27,8 @@ import {avakahadaFromMoon} from "../src/avakahada.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
-import {gocharaEpoch,buildGocharaSnapshot} from "../src/gochara-epoch.mjs";
+import {gocharaEpoch,buildGocharaSnapshot,previousGocharaDate} from "../src/gochara-epoch.mjs";
+import {gocharaTiming,compareGocharaSnapshots} from "../src/gochara-change.mjs";
 import {transitBoundaryReview} from "../src/gochara-boundary.mjs";
 import {analyzeDailyGochara,analyzeDailyGocharaByRashi} from "../src/daily-gochara.mjs";
 import {publicGocharaPhala} from "../src/public-gochara-phala.mjs";
@@ -724,13 +725,45 @@ function selectedDashaTimeline(chart){
   return {timeline,balance};
 
 }
+// Changes between noon snapshots, not a list of exact ingress times.
+function renderGocharaChanges(date,sky,reference){
+ const card=el("section");card.className="gochara-changes";
+ card.append(el("h5","पिछली दोपहर से क्या बदला?"));
+ try{
+  const previous=previousGocharaDate(date);
+  if(!previous||(reference.natal&&gocharaEpoch(previous).utc<new Date(reference.natal.utc))){
+   card.append(el("p","इस तिथि के लिए पिछली तुलनीय दोपहर उपलब्ध नहीं है।"));return card;
+  }
+  const {chart:before}=buildGocharaSnapshot({core,date:previous,nodeModel:sky.nodeModel});
+  const result=compareGocharaSnapshots(before,sky,reference);
+  const legend=el("p",formatCivilDate(previous)+" से "+formatCivilDate(date)+" · दोनों दिन दोपहर 12 बजे (भारतीय समय)। यह ठीक परिवर्तन-समय नहीं है।");legend.className="small";card.append(legend);
+  const vedha=v=>{
+   const names=v.blockers.map(id=>lordLabels[id]).join(", "),nodes=v.nodeCandidates.map(id=>lordLabels[id]).join(", ");
+   return ({obstructed:"वेध ("+names+")",clear:"सप्तग्रह-वेध रहित","node-scope-unresolved":"राहु-केतु से निर्णय अपूर्ण",unreviewed:"वेध नियम अपूर्ण","not-applicable":"अन्य स्थान"})[v.status]+(nodes?" · विचाराधीन: "+nodes:"");
+  };
+  const list=el("ul");
+  for(const c of result.changes){
+   const planet=lordLabels[c.id];let message;
+   if(c.kind==="rashi")message=planet+" की राशि: "+RASHI[c.from-1]+" से "+RASHI[c.to-1];
+   else if(c.kind==="nakshatra")message="चन्द्र नक्षत्र: "+NAK[c.from-1]+" से "+NAK[c.to-1];
+   else if(c.kind==="tara")message="जन्म नक्षत्र से तारा: "+c.from+" से "+c.to;
+   else if(c.kind==="vedha")message=planet+" का वेध-विचार: "+vedha(c.from)+" से "+vedha(c.to);
+   else message=planet+(c.to==="emphasized"?" अब राशि के शास्त्रीय फल-प्रधान भाग में है।":" अब शास्त्रीय फल-प्रधान भाग से बाहर है; मूल फल समाप्त नहीं माना जाए।");
+   const item=el("li",message);item.dataset.kind=c.kind;list.append(item);
+  }
+  if(result.changes.length)card.append(list);
+  else card.append(el("p","तुलना किए गए संकेतों में कोई स्पष्ट परिवर्तन नहीं मिला। मूल फल को केवल तिथि बदलने पर नया नहीं माना गया है।"));
+  if(result.withheld.length){const n=el("p","कुछ सीमाओं के निकट होने से सभी संकेतों का परिवर्तन निश्चित नहीं किया गया है।");n.className="small";card.append(n);}
+ }catch{card.append(el("p","पिछली दोपहर की तुलना अभी उपलब्ध नहीं है। वर्तमान फल नीचे स्वतंत्र रूप से दिया गया है।"));}
+ return card;
+}
 // One public, fruit-first presentation for both entry modes.
-function renderGocharaPhala(out,r,review){
+function renderGocharaPhala(out,r,review,changes){
  const phala=publicGocharaPhala(r,review);
  const panel=el("section");panel.className="gochara-phal";
  panel.append(el("h4","गोचर फल-सार"));
  const intro=el("p","जन्मराशि से प्राप्त मूल शास्त्रीय संकेत। ये निश्चित घटनाएँ नहीं हैं; ग्रहस्थिति समान रहने पर मूल फल भी समान रहता है।");
- intro.className="small";panel.append(intro);
+ intro.className="small";panel.append(intro,changes);
  const labels={supportive:"अनुकूल",caution:"सावधानी",qualified:"शर्तयुक्त",uncertain:"निर्णय स्थगित"};
  for(const group of phala.groups){
   const card=el("section");card.className="gochara-phal-group";
@@ -758,7 +791,7 @@ function renderGocharaPhala(out,r,review){
  panel.append(practice);out.append(panel);
  return phala;
 }
-function renderGocharaEvidence(out,r,review,planned,phala){
+function renderGocharaEvidence(out,r,review,planned,phala,sky){
  const detail=el("details");detail.className="gochara-evidence";detail.append(el("summary","विस्तृत ज्योतिषीय आधार देखें"));
   if(planned){const n=el("p","भविष्य की गणना में वर्तमान TT–UTC अन्तर मानकर स्फुट निकाले गए हैं।");n.className="small";detail.append(n);}
   detail.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+(review.byId.Moon.rashi?"राशि-सन्धि":r.moonHouse+"वाँ स्थान")+(r.tara?" · तारा: "+(review.taraSensitive?"नक्षत्र-सन्धि":r.tara.name):"")));
@@ -767,6 +800,11 @@ function renderGocharaEvidence(out,r,review,planned,phala){
   const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध का स्पष्ट निष्कर्ष नहीं";
   if(review.signSensitive)detail.append(el("p","कुछ ग्रह राशि-सन्धि के निकट हैं; इसलिए गोचर और वेध का फल सावधानी से देखें।"));
   detail.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName+(review.byId[g.id].rashi?" (सन्धि)":""),review.byId[g.id].rashi?"—":String(g.house),review.signSensitive?"राशि-सन्धि के कारण परिणाम निश्चित नहीं":vedhaLabel(g)]))));
+ const timing=el("details");timing.className="gochara-timing";timing.append(el("summary","राशि में फल-प्रधान भाग (फलदीपिका 26.25)"));
+ timing.append(el("p","यह राशि के अंशों का विचार है, दिनों का नहीं। प्रधान भाग से बाहर मूल फल का निषेध नहीं है। सन्धि के निकट निर्णय स्थगित है।"));
+ const timingLabels={emphasized:"प्रधान भाग में",other:"अन्य भाग में",all:"पूरी राशि",uncertain:"सन्धि — निर्णय स्थगित",unavailable:"स्वतंत्र नियम नहीं"};
+ try{timing.append(el("p",gocharaTiming(sky).map(t=>lordLabels[t.id]+": "+timingLabels[t.status]).join(" · ")));}catch{timing.append(el("p","इस गणना का फलकाल निर्णय उपलब्ध नहीं है।"));}
+ detail.append(timing);
  const refs=phala.groups.flatMap(g=>g.findings).filter(f=>f.source).map(f=>lordLabels[f.id]+": "+f.source);
  const note=el("p","मूल राशि-फल का श्लोक-सन्दर्भ: "+refs.join(" · ")+". केतु के स्वतंत्र बारह राशि-फल इस चयनित पाठ में नहीं हैं।");note.className="small";detail.append(note);
  if(phala.practice){const n=el("p","सामान्य सत्कर्म का आधार: "+phala.practice.source+".");n.className="small";detail.append(n);}
@@ -785,8 +823,8 @@ $("rashi-gochara-run").addEventListener("click",()=>{
   const r=analyzeDailyGocharaByRashi(Number(selected),sky),review=transitBoundaryReview(sky);
   const out=$("rashi-gochara-output");
   $("rashi-gochara-status").textContent=formatCivilDate(date)+" · दोपहर 12 बजे, भारतीय मानक समय · "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" राहु-केतु";
-  const phala=renderGocharaPhala(out,r,review);
-  const detail=renderGocharaEvidence(out,r,review,planned,phala);
+  const phala=renderGocharaPhala(out,r,review,renderGocharaChanges(date,sky,{birthRashi:Number(selected)}));
+  const detail=renderGocharaEvidence(out,r,review,planned,phala,sky);
   const note=el("p","यह जन्मराशि आधारित गोचर है। जन्म नक्षत्र के बिना तारा तथा पूरी जन्मकुण्डली के बिना दशा और अष्टकवर्ग का विचार नहीं किया गया है। फलदीपिका २६.१–८; राहु-केतु का वेध निर्णय शोधाधीन है।");note.className="small";detail.append(note);
  }catch{
   resetFeature("rashi-gochara");$("rashi-gochara-status").textContent="गोचर प्रदर्शित नहीं हो सका। समर्थित दिनांक और जन्मराशि जाँचें।";
@@ -815,8 +853,8 @@ $("gochara-run").addEventListener("click",()=>{
    return {g,t,sav:t.sav};
   });
   $("gochara-status").textContent=formatCivilDate(date)+" · दोपहर 12 बजे, भारतीय मानक समय";
-  const phala=renderGocharaPhala(out,r,review);
-  const detail=renderGocharaEvidence(out,r,review,planned,phala);
+  const phala=renderGocharaPhala(out,r,review,renderGocharaChanges(date,sky,{natal:current.chart}));
+  const detail=renderGocharaEvidence(out,r,review,planned,phala,sky);
   try{
    const active=activeDashaPeriods(selectedDashaTimeline(current.chart).timeline,utc);
    if(active)detail.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
