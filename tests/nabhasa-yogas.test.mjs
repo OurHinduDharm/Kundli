@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {analyzeNabhasaYogas} from "../src/nabhasa-yogas.mjs";
+import {buildKundli} from "../src/kundli.mjs";
+import {calculateSripati} from "../src/sripati.mjs";
 const ids=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
 const chart=(asc,signs)=>({lagna:{rashi:asc},graha:ids.map(id=>({id,rashi:signs[id]??1,longitude:((signs[id]??1)-1)*30+5}))});
 const by=(c,id,options)=>analyzeNabhasaYogas(c,options).rules.find(x=>x.id===id);
@@ -176,4 +178,82 @@ test("Dala named-triad source profiles distinguish Garga and Badarayana without 
  const c=chart(1,{Mercury:1,Jupiter:4,Venus:7,Sun:2,Moon:10,Mars:3,Saturn:5});
  const classes=nature(["Sun","Mars","Saturn"],["Mercury","Jupiter","Venus","Moon"]);
  assert.deepEqual(by(c,"mala").evidence,by(c,"mala",{naturalNature:classes}).evidence);
+});
+
+test("BJ Vapi requires all four houses; broad literal and translation memberships remain separate",()=>{
+ const groups=[["panaphara",[2,5,8,11]],["apoklima",[3,6,9,12]]];
+ for(let asc=1;asc<=12;asc++){
+  const sign=h=>(asc+h-2)%12+1;
+  const calc=hs=>by(chart(asc,Object.fromEntries(ids.map((id,i)=>[id,sign(hs[i%hs.length])]))),"vapi");
+  for(const [name,set] of groups){
+   // Every nonempty subset, from a single house to all four.
+   for(let mask=1;mask<16;mask++){
+    const subset=set.filter((_,i)=>mask&(1<<i));
+    const r=calc(subset),profile=id=>r.evidence.variants.find(x=>x.id===id);
+    assert.equal(profile("brihat-jataka-"+name).status,mask===15?"present":"absent");
+    assert.equal(r.evidence.formationProfile,"bphs-non-kendra");
+    assert.equal(r.status,"present");
+    assert.equal(profile("bphs-non-kendra").status,"present");
+    assert.equal(profile("saravali-root-non-kendra").status,"present");
+    assert.equal(profile("saravali-"+name).scope,"translation-membership-condition-only");
+    assert.equal(profile("saravali-"+name).status,"present");
+   }
+   for(const extra of [1,4,7,10])assert.equal(calc([...set,extra]).status,"absent");
+  }
+  const mixed=calc([2,3,5,6]);
+  assert.equal(mixed.status,"present");
+  for(const v of mixed.evidence.variants.filter(v=>v.id!=="bphs-non-kendra"&&v.id!=="saravali-root-non-kendra"))assert.equal(v.status,"absent");
+ }
+});
+
+test("Nabhasa contract accepts the existing public chart builder output without changing it",()=>{
+ const position=angle=>({sidereal:angle,rashi:Math.floor(angle/30)+1,nakshatra:Math.floor(angle/360*27)+1,pada:Math.floor(angle/360*108)%4+1});
+ const longitudes={Sun:35,Moon:125,Mars:215,Mercury:35,Jupiter:305,Venus:125,Saturn:215,MeanRahu:80,MeanKetu:260,TrueRahu:85,TrueKetu:265};
+ const core={at:()=>({position:id=>position(longitudes[id])})};
+ for(const nodeModel of ["Mean","True"]){
+  const c=buildKundli({core,utc:new Date("2020-01-01T00:00:00Z"),ttMinusUtcSeconds:69.184,nodeModel,lagna:position(5)});
+  const original=JSON.stringify(c);
+  const r=analyzeNabhasaYogas(c);
+  assert.equal(r.rules.length,32);
+  assert.equal(r.rules.find(x=>x.id==="vapi").evidence.variants.find(v=>v.id==="brihat-jataka-panaphara").status,"present");
+  assert.deepEqual(r.countedBodies,ids);
+  assert.equal(JSON.stringify(c),original);
+  assert.ok(r.indeterminate.includes("mala")&&r.indeterminate.includes("vajra"));
+  assert.ok(!r.matches.includes("mala")&&!r.matches.includes("vajra"));
+ }
+});
+
+test("Iyer Bhava Chakra research profile derives the same Sripati frame, not whole-sign placement",()=>{
+ const frames={greenwichApparentSiderealDegrees:100,trueObliquityDegrees:23.44,ayanamsaDegrees:24};
+ const observer={latitude:29.58,longitude:80.22};
+ const geometry=calculateSripati({...frames,...observer});
+ const classes=nature(["Moon","Mercury","Jupiter","Venus"],["Sun","Mars","Saturn"]);
+ const opts={naturalNature:classes,bhavaChakraEvidence:true};
+ const calc=(placements)=>{
+  const graha=ids.map((id,i)=>{const longitude=geometry.houses[placements[i]-1].madhya;return {id,longitude,rashi:Math.floor(longitude/30)+1};});
+  const c={frames,observer,lagna:{longitude:geometry.ascendant,rashi:Math.floor(geometry.ascendant/30)+1},graha};
+  return c;
+ };
+ const profile=(c,id,options=opts)=>by(c,id,options).evidence.relatedBrihatJatakaBhavaChakra;
+ // These are synthetic placement fixtures for the geometry rule, not physical
+ // planetary ephemeris samples. Neither result becomes a generic match.
+ const vajra=calc([4,1,10,7,1,7,4]),yava=calc([1,4,7,10,4,10,1]);
+ assert.equal(profile(vajra,"vajra").status,"present");
+ assert.equal(profile(yava,"yava").status,"present");
+ assert.equal(profile(vajra,"vajra").placements.length,7);
+ assert.equal(profile(vajra,"yava").status,"absent");
+ assert.equal(profile(calc([4,1,4,1,1,1,4]),"vajra").status,"absent");
+ assert.equal(profile(vajra,"vajra",{naturalNature:classes}).status,"indeterminate");
+ assert.equal(profile(vajra,"vajra",{bhavaChakraEvidence:true}).status,"indeterminate");
+ assert.equal(profile({...vajra,observer:undefined},"vajra").status,"indeterminate");
+ assert.equal(profile({...vajra,lagna:{...vajra.lagna,longitude:geometry.ascendant+0.01}},"vajra").status,"indeterminate");
+ const sandhi=geometry.houses[3].start;
+ const boundary={...vajra,graha:vajra.graha.map(g=>g.id==="Sun"?{...g,longitude:sandhi,rashi:Math.floor(sandhi/30)+1}:g)};
+ assert.equal(profile(boundary,"vajra").status,"indeterminate");
+ for(const [c,id] of [[vajra,"vajra"],[yava,"yava"]]){
+  const base=analyzeNabhasaYogas(c,{naturalNature:classes}),expanded=analyzeNabhasaYogas(c,opts);
+  assert.deepEqual(base.matches,expanded.matches);
+  assert.deepEqual(base.precedence,expanded.precedence);
+ }
+ assert.throws(()=>analyzeNabhasaYogas(vajra,{bhavaChakraEvidence:"true"}));
 });
