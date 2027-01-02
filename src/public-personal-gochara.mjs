@@ -5,6 +5,7 @@ import {transitBoundaryFlags,transitBoundaryReview} from "./gochara-boundary.mjs
 import {analyzeDailyGochara} from "./daily-gochara.mjs";
 import {publicGocharaPhala} from "./public-gochara-phala.mjs";
 import {activeDashaPeriods} from "./vimshottari.mjs";
+import {currentTaraSignal,applyTaraSignal} from "./public-tara-guidance.mjs";
 
 const validSign=g=>g&&Number.isFinite(g.longitude)&&g.longitude>=0&&g.longitude<360&&Math.floor(g.longitude/30)+1===g.rashi;
 const stableSign=g=>validSign(g)&&!transitBoundaryFlags(g.longitude).rashi;
@@ -42,9 +43,11 @@ export function publicPersonalGocharaPhala(natal,sky,timeline=null){
  // additional withholding heuristic, not a claimed natal uncertainty bound.
  const raw=stableSign(natal.lagna)&&natalVisible.length===7&&natalVisible.every(stableSign)?calculateAshtakavarga(natal):null;
  const byId=new Map(sky.graha.map(g=>[g.id,g]));
+ const tara=currentTaraSignal(result,moon,byId.get("Moon"),review);
  const groups=base.groups.map(group=>({...group,findings:group.findings.map(f=>{
-  if(!raw||review.signSensitive||!PLANETS.includes(f.id))return f;
-  return applyPersonalSignal(f,personalTransitSignal(raw,byId.get(f.id),review.byId[f.id]));
+  const withAV=raw&&!review.signSensitive&&PLANETS.includes(f.id)
+   ?applyPersonalSignal(f,personalTransitSignal(raw,byId.get(f.id),review.byId[f.id])):f;
+  return applyTaraSignal(withAV,tara);
  })}));
  // PD 20.34–38 explicitly considers the active period/subperiod lords'
  // transits. This selects current items to read, not their dasha outcome:

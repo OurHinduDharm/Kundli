@@ -792,6 +792,7 @@ function renderGocharaPhala(out,r,review,sky,personal=null){
     if(endDate)reason.dataset.residenceDate=endDate;
     reason.className="gochara-position-reason";item.append(reason);
     if(f.personalText){const note=el("small",f.personalText);note.className="gochara-position-reason gochara-personal-note";item.append(note);}
+    if(f.taraText){const note=el("small",f.taraText);note.className="gochara-position-reason gochara-lunar-note";item.append(note);}
    }else item.append(el("span","ग्रह की राशि की स्थिति स्पष्ट होने पर फल देखें।"));
    list.append(item);
   }
