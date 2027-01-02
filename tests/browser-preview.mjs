@@ -73,6 +73,16 @@ try{
  assert.equal(await rashiOnly.locator(".gochara-phal-group li").count(),8);
  assert.ok(await rashiOnly.locator(".gochara-position-reason").count()>0);
  assert.equal(await rashiOnly.locator("details,table,.gochara-evidence,.gochara-changes").count(),0);
+ const assertSimplePractice=async output=>{
+  const caution=await output.locator(".gochara-phal-group li[data-tone=caution]").count();
+  const card=output.locator(".gochara-practice");
+  assert.equal(await card.count(),caution>0?1:0);
+  if(caution>0){
+   assert.equal(await card.locator("h5").textContent(),"सरल उपाय");
+   assert.match(await card.locator("p").textContent(),/^अभी कुछ क्षण.*इष्टदेव.*अवसर मिले तो.*निःस्वार्थ सहायता/);
+  }
+ };
+ await assertSimplePractice(rashiOnly);
  assert.doesNotMatch(await rashiOnly.innerText(),/अष्टकवर्ग|फलदीपिका|दशा|तारा|वेध/);
  assert.match(await page.locator("#rashi-gochara-status").textContent(),/12-12-2026.*11:30/);
  assert.equal(await page.locator("#results").isVisible(),false);
@@ -766,6 +776,7 @@ try{
  assert.equal(await gochara.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
  assert.equal(await gochara.locator(".gochara-phal-group li").count(),8);
  assert.equal(await gochara.locator("details,table,.gochara-evidence,#gochara-ashtakavarga").count(),0);
+ await assertSimplePractice(gochara);
  assert.doesNotMatch(await gochara.innerText(),/भिन्नाष्टकवर्ग|कक्ष्या|प्रत्यन्तर|फलदीपिका|वेध/);
  assert.match(await page.locator("#gochara-status").textContent(),/12-12-2026.*11:30/);
  // A second click uses the device clock, not a persisted or selected epoch.

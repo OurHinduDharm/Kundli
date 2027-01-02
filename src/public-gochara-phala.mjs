@@ -108,11 +108,11 @@ export function publicGocharaPhala(result,review,chart=null){
   return qualifyGocharaFinding(finding(row,review),row,byId.get(id));
  })}));
  const findings=groups.flatMap(g=>g.findings);
- // PD 26.49–50 supports general meritorious conduct. This optional, no-cost
+ // PD 26.49–50 supports general prayer and meritorious conduct. This optional, no-cost
  // suggestion is NOT a planet-specific shanti prescription or event guarantee.
  // No practice based only on uncertain/obstructed or unavailable information.
  const practice=!review.signSensitive&&findings.some(f=>f.tone==="caution")?{
-  kind:"general-practice",text:"आज किसी एक व्यक्ति की यथाशक्ति निःस्वार्थ सहायता करें।",
+  kind:"general-practice",text:"अभी कुछ क्षण श्रद्धापूर्वक अपने इष्टदेव का स्मरण करें। अवसर मिले तो किसी की निःस्वार्थ सहायता करें।",
   source:"फलदीपिका 26.49–50",reason:"गोचर-विचार में सावधानी के कुछ संकेत शेष हैं। इसे सामान्य सत्कर्म समझें, ग्रह-विशेष की शान्ति का विधान नहीं।"
  }:null;
  return {groups,practice,context,scope:context?"native-moon-sign-baseline with classical qualifications; no composite verdict":"native-moon-sign-baseline; no composite verdict"};

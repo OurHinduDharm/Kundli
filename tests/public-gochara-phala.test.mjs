@@ -49,3 +49,18 @@ test("stable factual inputs produce identical text; only a general optional prac
  const invalid=structuredClone(r);invalid.rows.pop();assert.throws(()=>publicGocharaPhala(invalid,boundary()));
  assert.throws(()=>publicGocharaPhala(r,null));
 });
+
+test("public practice is immediate, optional and general in both node models, with no planet-specific prescription",()=>{
+ for(const nodeModel of ["Mean","True"])for(let sign=1;sign<=12;sign++){
+  const result=analyzeDailyGocharaByRashi(1,sky(sign,nodeModel));
+  const p=publicGocharaPhala(result,boundary());
+  const caution=all(p).some(f=>f.tone==="caution");
+  assert.equal(Boolean(p.practice),caution);
+  if(p.practice){
+   assert.equal(p.practice.text,"अभी कुछ क्षण श्रद्धापूर्वक अपने इष्टदेव का स्मरण करें। अवसर मिले तो किसी की निःस्वार्थ सहायता करें।");
+   assert.equal(p.practice.kind,"general-practice");
+   assert.doesNotMatch(p.practice.text,/रत्न|उपवास|हवन|अनुष्ठान|अनिवार्य|जप संख्या/);
+  }
+  assert.equal(publicGocharaPhala(result,boundary(["Moon"])).practice,null);
+ }
+});
