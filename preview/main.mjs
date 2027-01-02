@@ -31,7 +31,7 @@ import {buildCurrentGocharaSnapshot} from "../src/gochara-epoch.mjs";
 import {currentGrahaResidenceDate} from "../src/gochara-residence.mjs";
 import {transitBoundaryReview} from "../src/gochara-boundary.mjs";
 import {analyzeDailyGochara,analyzeDailyGocharaByRashi} from "../src/daily-gochara.mjs";
-import {publicGocharaPhala} from "../src/public-gochara-phala.mjs";
+import {publicGocharaPhala,publicGocharaExplanation} from "../src/public-gochara-phala.mjs";
 import {publicPersonalGocharaPhala} from "../src/public-personal-gochara.mjs";
 import {calculateAshtakavarga,PLANETS as ASHTAKA_PLANETS} from "../src/ashtakavarga.mjs";
 import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms,formatCivilDate,formatBirthTime,formatBirthEntry,localBirthFormatter,formatGrahaDignity,formatPitriCheck} from "./display.mjs";
@@ -765,7 +765,8 @@ function selectedDashaTimeline(chart){
 function renderGocharaPhala(out,r,review,sky,personal=null){
  const phala=personal??publicGocharaPhala(r,review,sky);
  const panel=el("section");panel.className="gochara-phal";
- panel.append(el("h4","गोचर फल-सार"));
+ panel.append(el("h4","गोचर फल-सार"),el("p","जन्म राशि: "+RASHI[r.birthRashi-1]));
+ if(personal)panel.append(el("p","जन्म विवरण से अतिरिक्त संकेत केवल जहाँ स्पष्ट मिले हैं, वहीं दिए गए हैं।"));
  if(phala.focus?.length){
   const focus=el("p","आपके वर्तमान समय में "+phala.focus.map(id=>lordLabels[id]).join(" और ")+" के फल भी विशेष ध्यान से पढ़ें।");
   focus.className="gochara-personal-focus";panel.append(focus);
@@ -783,12 +784,14 @@ function renderGocharaPhala(out,r,review,sky,personal=null){
    if(f.text){
     const g=r.rows.find(g=>g.id===f.id);
     item.append(el("span",f.text+"।"));
+    const explanation=publicGocharaExplanation(f,g,review);
+    if(explanation.length){const note=el("small",explanation.join(" "));note.className="gochara-position-reason gochara-qualification-note";item.append(note);}
     let endDate=null;
     try{
      const body=f.id==="Rahu"||f.id==="Ketu"?sky.nodeModel+f.id:f.id;
      endDate=currentGrahaResidenceDate({core,now:new Date(sky.utc),body,expectedRashi:g.rashi});
     }catch{/* A missing date must not suppress the current reading. */}
-    const reason=el("small",lordLabels[f.id]+" अभी "+g.rashiName+" राशि में है।"+(endDate?" लगभग "+formatCivilDate(endDate)+" को राशि परिवर्तन होगा।":""));
+    const reason=el("small",lordLabels[f.id]+" अभी "+g.rashiName+" राशि में है।"+(endDate?" लगभग "+new Intl.DateTimeFormat("hi-IN",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(endDate+"T12:00:00Z"))+" को राशि परिवर्तन के संकेत हैं।":" राशि परिवर्तन की तिथि अभी उपलब्ध नहीं है।"));
     if(endDate)reason.dataset.residenceDate=endDate;
     reason.className="gochara-position-reason";item.append(reason);
     if(f.personalText){const note=el("small",f.personalText);note.className="gochara-position-reason gochara-personal-note";item.append(note);}
@@ -801,6 +804,9 @@ function renderGocharaPhala(out,r,review,sky,personal=null){
  if(phala.practice){
   const practice=el("section");practice.className="gochara-practice";
   practice.append(el("h5","सरल उपाय"),el("p",phala.practice.text));
+  practice.append(el("h5","स्तोत्रात्मक उपासना"),el("p","श्रद्धा और अपनी परम्परा के अनुसार "+phala.practice.devotion+" कर सकते हैं।"));
+  const link=el("a","स्तोत्रात्मक उपासना के लेख देखें");link.href=phala.practice.collectionUrl;link.target="_blank";link.rel="noopener noreferrer";practice.append(link);
+  practice.append(el("small","यह वैकल्पिक सामान्य भक्ति है; विशेष साधना अपने गुरु और परम्परा के अनुसार करें।"));
   panel.append(practice);
  }
  out.append(panel);

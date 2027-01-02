@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {gocharaAsta,gocharaModifierContext,qualifyGocharaFinding} from "../src/gochara-modifiers.mjs";
 import {analyzeDailyGocharaByRashi,analyzeDailyGochara} from "../src/daily-gochara.mjs";
 import {transitBoundaryReview} from "../src/gochara-boundary.mjs";
-import {publicGocharaPhala} from "../src/public-gochara-phala.mjs";
+import {publicGocharaPhala,publicGocharaExplanation} from "../src/public-gochara-phala.mjs";
 import {compareGocharaSnapshots} from "../src/gochara-change.mjs";
 
 const defaults={Sun:10,Moon:42,Mars:100,Mercury:75,Jupiter:105,Venus:350,Saturn:190,Rahu:230,Ketu:50};
@@ -107,4 +107,16 @@ test("optional general conduct is not triggered solely by a traditionally mitiga
  const qualified=publicGocharaPhala(result,review,chart);
  assert.equal(finding(qualified,"Sun").tone,"qualified");
  assert.equal(qualified.practice,null);
+});
+
+test("every qualified actual-chart row has plain-language evidence, without changing the established tone",()=>{
+ for(let birthRashi=1;birthRashi<=12;birthRashi++){
+  const chart=sky(),review=transitBoundaryReview(chart),result=analyzeDailyGocharaByRashi(birthRashi,chart);
+  const reading=publicGocharaPhala(result,review,chart);
+  for(const f of reading.groups.flatMap(g=>g.findings).filter(f=>f.tone==="qualified")){
+   const notes=publicGocharaExplanation(f,result.rows.find(r=>r.id===f.id),review);
+   assert.ok(notes.length, f.id+" "+birthRashi);
+   assert.doesNotMatch(notes.join(" "),/अष्टकवर्ग|कक्ष्या|फलदीपिका|वेध|नीच राशि/);
+  }
+ }
 });

@@ -69,6 +69,7 @@ try{
  await page.locator("#rashi-gochara-sign").selectOption("1");
  await page.locator("#rashi-gochara-run").click();
  assert.equal(await rashiOnly.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
+ assert.match(await rashiOnly.locator(".gochara-phal").innerText(),/जन्म राशि: मेष/);
  assert.deepEqual(await rashiOnly.locator(".gochara-phal-group h5").allTextContents(),["आज का चन्द्रफल","वर्तमान फल","दीर्घकालिक ग्रहों का वर्तमान फल"]);
  assert.equal(await rashiOnly.locator(".gochara-phal-group li").count(),8);
  assert.ok(await rashiOnly.locator(".gochara-position-reason").count()>0);
@@ -78,7 +79,7 @@ try{
   for(const e of await entries.all()){
    const date=await e.getAttribute("data-residence-date");
    assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
-   assert.match(await e.textContent(),/लगभग \d{2}-\d{2}-\d{4} को राशि परिवर्तन होगा।/);
+   assert.match(await e.textContent(),/लगभग \d{1,2} [^ ]+ \d{4} को राशि परिवर्तन के संकेत हैं।/);
    assert.ok(date>="2026-12-12"&&date<="2027-06-28");
   }
  };
@@ -89,8 +90,10 @@ try{
   const card=output.locator(".gochara-practice");
   assert.equal(await card.count(),caution>0?1:0);
   if(caution>0){
-   assert.equal(await card.locator("h5").textContent(),"सरल उपाय");
-   assert.match(await card.locator("p").textContent(),/^अभी कुछ क्षण.*इष्टदेव.*अवसर मिले तो.*निःस्वार्थ सहायता/);
+   assert.deepEqual(await card.locator("h5").allTextContents(),["सरल उपाय","स्तोत्रात्मक उपासना"]);
+   assert.match(await card.locator("p").first().textContent(),/के वर्तमान फल के अनुसार/);
+   assert.match(await card.locator("p").nth(1).textContent(),/श्रद्धा और अपनी परम्परा के अनुसार/);
+   assert.equal(await card.locator("a").getAttribute("href"),"https://ourhindudharm.blogspot.com/p/stotra.html?m=1");
   }
  };
  await assertSimplePractice(rashiOnly);
@@ -787,6 +790,7 @@ try{
  assert.equal(await page.locator("section[aria-labelledby=gochara-heading] input[type=date]").count(),0);
  await page.locator("#gochara-run").click();
  assert.equal(await gochara.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
+ assert.match(await gochara.locator(".gochara-phal").innerText(),/जन्म राशि: /);
  assert.equal(await gochara.locator(".gochara-phal-group li").count(),8);
  assert.equal(await gochara.locator("details,table,.gochara-evidence,#gochara-ashtakavarga").count(),0);
  await assertSimplePractice(gochara);

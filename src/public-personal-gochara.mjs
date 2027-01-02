@@ -3,6 +3,7 @@ import {calculateAshtakavarga,PLANETS} from "./ashtakavarga.mjs";
 import {ashtakavargaTransit} from "./ashtakavarga-transit.mjs";
 import {transitBoundaryFlags,transitBoundaryReview} from "./gochara-boundary.mjs";
 import {analyzeDailyGochara} from "./daily-gochara.mjs";
+import {selectPublicPractice} from "./public-gochara-practice.mjs";
 import {publicGocharaPhala} from "./public-gochara-phala.mjs";
 import {activeDashaPeriods} from "./vimshottari.mjs";
 import {currentTaraSignal,applyTaraSignal} from "./public-tara-guidance.mjs";
@@ -19,9 +20,9 @@ export function personalTransitSignal(raw,g,flag){
  const sign=t.sav>28?"supportive":t.sav<28?"caution":null;
  const local=flag.kakshya===false&&t.kakshya.beneficMark;
  if(!sign&&!local)return null;
- if(sign==="caution"&&local)return {tone:"qualified",text:"जन्म विवरण से सावधानी के साथ कुछ राहत के संकेत भी हैं।"};
- if(sign==="caution")return {tone:"caution",text:"जन्म विवरण के आधार पर इस समय संयम और विवेक रखना उपयोगी है।"};
- return {tone:"supportive",text:"जन्म विवरण से इस समय अनुकूलता के अतिरिक्त संकेत हैं।"};
+ if(sign==="caution"&&local)return {tone:"qualified",text:"जन्म विवरण में इस राशि के लिए सावधानी का संकेत है, लेकिन ग्रह की वर्तमान स्थिति कुछ राहत भी दर्शाती है।"};
+ if(sign==="caution")return {tone:"caution",text:"जन्म विवरण से इस राशि में अनुकूलता सीमित दिखती है; अतिरिक्त संयम रखें।"};
+ return {tone:"supportive",text:sign==="supportive"?(local?"जन्म विवरण से इस राशि और ग्रह की वर्तमान स्थिति, दोनों में अनुकूलता के अतिरिक्त संकेत हैं।":"जन्म विवरण से इस राशि में अतिरिक्त अनुकूलता के संकेत हैं।"):"जन्म विवरण से ग्रह की वर्तमान स्थिति कुछ अतिरिक्त अनुकूलता दर्शाती है।"};
 }
 export function applyPersonalSignal(f,signal){
  if(!signal||!f.text||["uncertain","unavailable"].includes(f.tone))return f;
@@ -61,5 +62,5 @@ export function publicPersonalGocharaPhala(natal,sky,timeline=null){
    focus=[...new Set([active.mahadasha.lord,active.antardasha.lord])].filter(id=>visible.has(id));
   }
  }
- return {...base,groups,focus,practice:groups.some(g=>g.findings.some(f=>f.tone==="caution"))?base.practice:null};
+ return {...base,groups,focus,practice:selectPublicPractice(groups,review)};
 }
