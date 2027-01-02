@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {findCurrentRashiExit,currentGrahaResidence} from "../src/gochara-residence.mjs";
+import {findCurrentRashiExit,currentGrahaResidence,currentGrahaResidenceDate} from "../src/gochara-residence.mjs";
 const DAY=86400000, wrap=x=>((x%360)+360)%360;
 const run=(fn,days=4,maxRate=20,maxSamples)=>findCurrentRashiExit({startMs:0,limitMs:days*DAY,longitudeAt:ms=>wrap(fn(ms/DAY)),maxRate,...(maxSamples===undefined?{}:{maxSamples})});
 function bracket(r,expected,direction,target){
@@ -46,4 +46,25 @@ test("actual wrapper passes exact UTC and reviewed TT offset to shared provider;
  assert.ok(seen.every(([ms,tt])=>ms<Date.parse("2027-06-28T00:00:00Z")&&tt===69.184));
  assert.throws(()=>currentGrahaResidence({core,now:new Date("2027-06-28T00:00:00Z"),body:"Moon"}));
  assert.throws(()=>currentGrahaResidence({core,now,body:"Ketu"}));
+});
+
+test("public residence date is robust to angular perturbations and uses IST, not precise minutes",()=>{
+ const now=new Date("2027-06-26T00:00:00Z");
+ const core={at(utc){return {position(){return {sidereal:wrap(25+5*(+utc-+now)/DAY)};}}}};
+ assert.equal(currentGrahaResidenceDate({core,now,body:"Moon",expectedRashi:1}),"2027-06-27");
+ assert.equal(currentGrahaResidenceDate({core,now,body:"Moon",expectedRashi:2}),null);
+});
+test("public residence date is withheld near local midnight, uncertain initial boundary and no coverage exit",()=>{
+ const now=new Date("2027-06-25T18:30:00Z");
+ const core=fn=>({at(utc){return {position(){return {sidereal:wrap(fn((+utc-+now)/DAY))};}}}});
+ assert.equal(currentGrahaResidenceDate({core:core(d=>25+5*d),now,body:"Moon",expectedRashi:1}),null);
+ assert.equal(currentGrahaResidenceDate({core:core(d=>29.999+5*d),now,body:"Moon",expectedRashi:1}),null);
+ assert.equal(currentGrahaResidenceDate({core:core(()=>15),now,body:"Moon",expectedRashi:1}),null);
+});
+test("public date withheld when either shifted first exit has a different direction",()=>{
+ const now=new Date("2027-06-24T00:00:00Z");
+ // A shallow reverse excursion only approaches the lower boundary;
+ // a later upward exit exists, but perturbation may expose the earlier exit.
+ const core={at(utc){const d=(+utc-+now)/DAY,x=d<1?1-0.999*Math.sin(Math.PI*d):1+15*(d-1);return {position(){return {sidereal:wrap(x)};}}}};
+ assert.equal(currentGrahaResidenceDate({core,now,body:"Moon",expectedRashi:1}),null);
 });

@@ -75,15 +75,45 @@ export function findCurrentRashiExit({startMs,limitMs,longitudeAt,maxRate,maxSam
  }
 }
 
-// Actual public provider; no future leap-second extrapolation here. Slow
-// grahas may have no exit within reviewed coverage. Keep timing internal until
-// the independent event audit is reviewed.
-export function currentGrahaResidence({core,now=new Date(),body}){
+// Same pinned provider and reviewed TT–UTC only. Reuse longitude samples
+// across the date-sensitivity searches; no future leap-second extrapolation.
+function residenceInput({core,now,body}){
  if(!core||typeof core.at!=="function"||!Object.hasOwn(RATES,body))throw new RangeError("Invalid residence provider/body");
  const {utc}=currentGocharaEpoch(now),startMs=+utc,limitMs=Date.parse(VALID_UNTIL_EXCLUSIVE)-1;
- if(limitMs<=startMs)return {status:"no-exit-in-coverage",rashi:null,samples:0};
- return findCurrentRashiExit({startMs,limitMs,maxRate:RATES[body],longitudeAt(ms){
-  const e=currentGocharaEpoch(new Date(ms));
-  return core.at(e.utc,e.ttMinusUtcSeconds).position(body).sidereal;
- }});
+ if(limitMs<=startMs)return null;
+ const cache=new Map();
+ return {startMs,limitMs,maxRate:RATES[body],longitudeAt(ms){
+  if(cache.has(ms))return cache.get(ms);
+  const e=currentGocharaEpoch(new Date(ms)),lon=core.at(e.utc,e.ttMinusUtcSeconds).position(body).sidereal;
+  if(!Number.isFinite(lon)||lon<0||lon>=360)throw new RangeError("Invalid residence longitude");
+  cache.set(ms,lon);return lon;
+ }};
+}
+export function currentGrahaResidence({core,now=new Date(),body}){
+ const input=residenceInput({core,now,body});
+ return input?findCurrentRashiExit(input):{status:"no-exit-in-coverage",rashi:null,samples:0};
+}
+const istDate=ms=>new Date(ms+330*60000).toISOString().slice(0,10);
+const DATE_REVIEW_ARCSEC=40;
+// Approximate date only. The observed time residual depends on graha speed;
+// do not convert the sampled angular tolerance into a universal time bound.
+// Perturb BOTH ways to test whether the first exit date is insensitive to a
+// conservative angular shift. This is a display guard, not an error proof.
+export function currentGrahaResidenceDate({core,now=new Date(),body,expectedRashi}){
+ if(!Number.isInteger(expectedRashi)||expectedRashi<1||expectedRashi>12)throw new RangeError("Expected current sign required");
+ const input=residenceInput({core,now,body});
+ if(!input)return null;
+ const center=findCurrentRashiExit(input);
+ if(center.status!=="candidate"||center.rashi!==expectedRashi)return null;
+ const date=istDate(center.candidateMs);
+ function matches(r){
+  return r.status==="candidate"&&r.rashi===center.rashi&&r.direction===center.direction&&
+    istDate(r.firstPossibleMs)===date&&istDate(r.afterMs)===date;
+ }
+ if(!matches(center))return null;
+ for(const delta of [-DATE_REVIEW_ARCSEC,DATE_REVIEW_ARCSEC]){
+  const r=findCurrentRashiExit({...input,longitudeAt:ms=>normalized(input.longitudeAt(ms)+delta/3600)});
+  if(!matches(r))return null;
+ }
+ return date;
 }

@@ -72,6 +72,17 @@ try{
  assert.deepEqual(await rashiOnly.locator(".gochara-phal-group h5").allTextContents(),["आज का चन्द्रफल","वर्तमान फल","दीर्घकालिक ग्रहों का वर्तमान फल"]);
  assert.equal(await rashiOnly.locator(".gochara-phal-group li").count(),8);
  assert.ok(await rashiOnly.locator(".gochara-position-reason").count()>0);
+ const assertResidenceDates=async output=>{
+  const entries=output.locator(".gochara-position-reason[data-residence-date]");
+  assert.ok(await entries.count()>0,"actual provider supplies at least one reviewed approximate date");
+  for(const e of await entries.all()){
+   const date=await e.getAttribute("data-residence-date");
+   assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
+   assert.match(await e.textContent(),/लगभग \d{2}-\d{2}-\d{4} को राशि परिवर्तन होगा।/);
+   assert.ok(date>="2026-12-12"&&date<="2027-06-28");
+  }
+ };
+ await assertResidenceDates(rashiOnly);
  assert.equal(await rashiOnly.locator("details,table,.gochara-evidence,.gochara-changes").count(),0);
  const assertSimplePractice=async output=>{
   const caution=await output.locator(".gochara-phal-group li[data-tone=caution]").count();
@@ -777,6 +788,7 @@ try{
  assert.equal(await gochara.locator(".gochara-phal-group li").count(),8);
  assert.equal(await gochara.locator("details,table,.gochara-evidence,#gochara-ashtakavarga").count(),0);
  await assertSimplePractice(gochara);
+ await assertResidenceDates(gochara);
  assert.doesNotMatch(await gochara.innerText(),/भिन्नाष्टकवर्ग|कक्ष्या|प्रत्यन्तर|फलदीपिका|वेध/);
  assert.match(await page.locator("#gochara-status").textContent(),/12-12-2026.*11:30/);
  // A second click uses the device clock, not a persisted or selected epoch.

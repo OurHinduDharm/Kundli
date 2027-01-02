@@ -3,7 +3,7 @@ Hourly reference endpoints + bisection of observed station and sign crossings.
 This is a selected-event regression audit, not an ephemeris error proof.
 """
 import json, sys, math, hashlib
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from functools import lru_cache
 from pathlib import Path
 import swisseph as swe
@@ -69,12 +69,13 @@ epochs=["2026-01-02T06:00:00Z","2026-07-01T06:00:00Z","2027-01-02T06:00:00Z","20
 # Validate the complete set including duplicates; reference dict ordering is irrelevant.
 if sorted((r["iso"],r["body"]) for r in rows)!=sorted((iso,body) for iso in epochs for body in targets):
     raise RuntimeError("Incomplete selected epoch/body grid")
-comparisons=[]; withheld=[]; maxerr=0
+comparisons=[]; withheld=[]; maxerr=0; display_count=0
 for r in rows:
     body=r["body"]; start=ms(r["iso"])
     ref0=position(body,start)[0]; e=err(ref0,r["initialLongitude"])
     if e>25: raise RuntimeError("Start longitude exceeds sampled audit tolerance")
     if r["status"]!="candidate":
+        if r["displayDate"] is not None: raise RuntimeError("Date leaked without candidate")
         withheld.append({"iso":r["iso"],"body":body,"status":r["status"],"referenceExit":reference(body,start)})
         continue
     if not(start<=r["firstPossibleMs"]<=r["beforeMs"]<=r["candidateMs"]<=r["afterMs"]<=limit):
@@ -85,6 +86,10 @@ for r in rows:
         # Initial/coverage-boundary discrepancy must not be silently accepted.
         raise RuntimeError("Candidate without comparable Swiss exit: "+str(r))
     reference_ms,direction=ref
+    if r["displayDate"] is not None:
+        date=datetime.fromtimestamp(reference_ms/1000,timezone(timedelta(hours=5,minutes=30))).date().isoformat()
+        if date!=r["displayDate"]: raise RuntimeError("Displayed IST date differs from independent reference: "+str(r))
+        display_count+=1
     if direction!=r["direction"]: raise RuntimeError("Different first exit direction: "+str(r))
     residual=err(position(body,r["candidateMs"])[0],r["targetLongitude"])
     # Model root tolerance includes finite 15s bracket; use 40 arcsec as
@@ -93,9 +98,9 @@ for r in rows:
     maxerr=max(maxerr,residual)
     comparisons.append({"iso":r["iso"],"body":body,"modelMs":r["candidateMs"],
                         "referenceMs":reference_ms,"differenceSeconds":round((r["candidateMs"]-reference_ms)/1000,3),
-                        "referenceAngularResidualArcsec":round(residual,4),"modelPossibleWindowSeconds":round((r["afterMs"]-r["firstPossibleMs"])/1000,3)})
-if not comparisons or not any(r["body"]=="Moon" for r in comparisons):
+                        "referenceAngularResidualArcsec":round(residual,4),"displayDate":r["displayDate"],"modelPossibleWindowSeconds":round((r["afterMs"]-r["firstPossibleMs"])/1000,3)})
+if not comparisons or not any(r["body"]=="Moon" for r in comparisons) or not display_count:
     raise RuntimeError("No usable event samples")
-print(json.dumps({"sampleCount":len(rows),"candidateCount":len(comparisons),"maxReferenceAngularResidualArcsec":maxerr,
+print(json.dumps({"sampleCount":len(rows),"candidateCount":len(comparisons),"displayDateCount":display_count,"maxReferenceAngularResidualArcsec":maxerr,
                   "comparisons":comparisons,"withheld":withheld,
                   "limits":"Selected reference grid; hourly endpoint and observed station tests; angular tolerance is not a time guarantee."},indent=2))

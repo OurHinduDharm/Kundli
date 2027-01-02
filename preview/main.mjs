@@ -28,6 +28,7 @@ import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
 import {buildCurrentGocharaSnapshot} from "../src/gochara-epoch.mjs";
+import {currentGrahaResidenceDate} from "../src/gochara-residence.mjs";
 import {transitBoundaryReview} from "../src/gochara-boundary.mjs";
 import {analyzeDailyGochara,analyzeDailyGocharaByRashi} from "../src/daily-gochara.mjs";
 import {publicGocharaPhala} from "../src/public-gochara-phala.mjs";
@@ -742,7 +743,13 @@ function renderGocharaPhala(out,r,review,sky){
    if(f.text){
     const g=r.rows.find(g=>g.id===f.id);
     item.append(el("span",f.text+"।"));
-    const reason=el("small",lordLabels[f.id]+" अभी "+g.rashiName+" राशि में है।");
+    let endDate=null;
+    try{
+     const body=f.id==="Rahu"||f.id==="Ketu"?sky.nodeModel+f.id:f.id;
+     endDate=currentGrahaResidenceDate({core,now:new Date(sky.utc),body,expectedRashi:g.rashi});
+    }catch{/* A missing date must not suppress the current reading. */}
+    const reason=el("small",lordLabels[f.id]+" अभी "+g.rashiName+" राशि में है।"+(endDate?" लगभग "+formatCivilDate(endDate)+" को राशि परिवर्तन होगा।":""));
+    if(endDate)reason.dataset.residenceDate=endDate;
     reason.className="gochara-position-reason";item.append(reason);
    }else item.append(el("span","ग्रह की राशि की स्थिति स्पष्ट होने पर फल देखें।"));
    list.append(item);
