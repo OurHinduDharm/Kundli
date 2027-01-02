@@ -4,6 +4,9 @@ on:
     paths:
       - 'src/gochara-epoch.mjs'
       - 'src/gochara-boundary.mjs'
+      - 'src/gochara-residence.mjs'
+      - 'scripts/gochara-residence-samples.mjs'
+      - 'scripts/audit-gochara-residence.py'
       - 'src/daily-gochara.mjs'
       - 'src/kundli.mjs'
       - 'src/time-scales.mjs'
@@ -48,3 +51,8 @@ jobs:
         run: |
           node scripts/gochara-samples.mjs > "$RUNNER_TEMP/gochara-samples.json"
           python scripts/audit-gochara.py "$RUNNER_TEMP/gochara-samples.json" "$RUNNER_TEMP"
+
+      - name: Compare selected current-sign exit candidates
+        run: |
+          node scripts/gochara-residence-samples.mjs > "$RUNNER_TEMP/gochara-residence.json"
+          python scripts/audit-gochara-residence.py "$RUNNER_TEMP/gochara-residence.json" "$RUNNER_TEMP"
