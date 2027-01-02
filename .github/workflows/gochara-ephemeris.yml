@@ -11,6 +11,10 @@ on:
       - 'scripts/audit-gochara.py'
       - '.github/workflows/gochara-ephemeris.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:

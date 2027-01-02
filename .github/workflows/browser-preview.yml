@@ -1,5 +1,13 @@
 name: Kundli mobile preview
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:
@@ -35,8 +43,9 @@ jobs:
           node scripts/audit-observed-ut1.mjs "$RUNNER_TEMP/iers-c04.txt" "$source" .provider/data/observed-dut1.bin > .provider/data/observed-dut1.json
       - name: Audit and package early historical time sources
         run: |
-          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/tai-utc.dat -o "$RUNNER_TEMP/tai-utc.dat"
-          curl --fail --location --retry 2 --connect-timeout 15 --max-time 90 --proto '=https' --proto-redir '=https' https://maia.usno.navy.mil/ser7/historic_deltat.data -o "$RUNNER_TEMP/historic-deltat.data"
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then args+=(--live); fi
+          node scripts/ci-usno-historical-sources.mjs "$RUNNER_TEMP" "${args[@]}"
           node scripts/audit-pre1972-time.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/tai-utc.dat" "$RUNNER_TEMP/pre1972-samples.json"
           node scripts/audit-historical-delta-t.mjs "$RUNNER_TEMP/historic-deltat.data" "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historical-delta-t-samples.json"
           node scripts/prepare-historical-preview.mjs "$RUNNER_TEMP/iers-c04.txt" "$RUNNER_TEMP/historic-deltat.data" .provider/data
