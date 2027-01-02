@@ -332,3 +332,5 @@ table{font-size:16px}
 
 .gochara-phal-group li .gochara-modifier-note{display:block;margin-top:3px;color:var(--ink);line-height:1.5}
 .gochara-modifiers li{overflow-wrap:anywhere;margin:6px 0}
+
+.gochara-phal-group li .gochara-position-reason{display:block;margin-top:3px;color:var(--ink);line-height:1.5}

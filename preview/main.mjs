@@ -27,12 +27,10 @@ import {avakahadaFromMoon} from "../src/avakahada.mjs";
 import {calculateSripati,sripatiPlacement} from "../src/sripati.mjs";
 import {chartHouses,HOUSE_CENTERS,SHORT,southChartSigns,southBhavaHouses,PUBLIC_CHART_NAMES} from "../src/chart-layout.mjs";
 import {RASHI} from "../src/kundli.mjs";
-import {gocharaEpoch,buildGocharaSnapshot,previousGocharaDate} from "../src/gochara-epoch.mjs";
-import {gocharaTiming,compareGocharaSnapshots} from "../src/gochara-change.mjs";
+import {buildCurrentGocharaSnapshot} from "../src/gochara-epoch.mjs";
 import {transitBoundaryReview} from "../src/gochara-boundary.mjs";
 import {analyzeDailyGochara,analyzeDailyGocharaByRashi} from "../src/daily-gochara.mjs";
 import {publicGocharaPhala} from "../src/public-gochara-phala.mjs";
-import {ashtakavargaTransit} from "../src/ashtakavarga-transit.mjs";
 import {calculateAshtakavarga,PLANETS as ASHTAKA_PLANETS} from "../src/ashtakavarga.mjs";
 import {formatLongitude,formatDashaTime,freeDashaPeriods,formatRashiDms,formatCivilDate,formatBirthTime,formatBirthEntry,localBirthFormatter,formatGrahaDignity,formatPitriCheck} from "./display.mjs";
 import {analyzeBirthSensitivity,summarizeBirthSensitivity} from "../src/birth-sensitivity.mjs";
@@ -725,168 +723,69 @@ function selectedDashaTimeline(chart){
   return {timeline,balance};
 
 }
-// Changes between noon snapshots, not a list of exact ingress times.
-function renderGocharaChanges(date,sky,reference){
- const card=el("section");card.className="gochara-changes";
- card.append(el("h5","पिछली दोपहर से क्या बदला?"));
- try{
-  const previous=previousGocharaDate(date);
-  if(!previous||(reference.natal&&gocharaEpoch(previous).utc<new Date(reference.natal.utc))){
-   card.append(el("p","इस तिथि के लिए पिछली तुलनीय दोपहर उपलब्ध नहीं है।"));return card;
-  }
-  const {chart:before}=buildGocharaSnapshot({core,date:previous,nodeModel:sky.nodeModel});
-  const result=compareGocharaSnapshots(before,sky,reference);
-  const legend=el("p",formatCivilDate(previous)+" से "+formatCivilDate(date)+" · दोनों दिन दोपहर 12 बजे (भारतीय समय)। यह ठीक परिवर्तन-समय नहीं है।");legend.className="small";card.append(legend);
-  const vedha=v=>{
-   const names=v.blockers.map(id=>lordLabels[id]).join(", "),nodes=v.nodeCandidates.map(id=>lordLabels[id]).join(", ");
-   return ({obstructed:"वेध ("+names+")",clear:"सप्तग्रह-वेध रहित","node-scope-unresolved":"राहु-केतु से निर्णय अपूर्ण",unreviewed:"वेध नियम अपूर्ण","not-applicable":"अन्य स्थान"})[v.status]+(nodes?" · विचाराधीन: "+nodes:"");
-  };
-  const list=el("ul");
-  for(const c of result.changes){
-   const planet=lordLabels[c.id];let message;
-   if(c.kind==="rashi")message=planet+" की राशि: "+RASHI[c.from-1]+" से "+RASHI[c.to-1];
-   else if(c.kind==="nakshatra")message="चन्द्र नक्षत्र: "+NAK[c.from-1]+" से "+NAK[c.to-1];
-   else if(c.kind==="tara")message="जन्म नक्षत्र से तारा: "+c.from+" से "+c.to;
-   else if(c.kind==="vedha")message=planet+" का वेध-विचार: "+vedha(c.from)+" से "+vedha(c.to);
-   else if(c.kind==="asta")message=planet+(c.to==="asta"?" पारम्परिक अस्त-सीमा के भीतर है।":" पारम्परिक अस्त-सीमा से बाहर है।");
-   else message=planet+(c.to==="emphasized"?" अब राशि के शास्त्रीय फल-प्रधान भाग में है।":" अब शास्त्रीय फल-प्रधान भाग से बाहर है; मूल फल समाप्त नहीं माना जाए।");
-   const item=el("li",message);item.dataset.kind=c.kind;list.append(item);
-  }
-  if(result.changes.length)card.append(list);
-  else card.append(el("p","तुलना किए गए संकेतों में कोई स्पष्ट परिवर्तन नहीं मिला। मूल फल को केवल तिथि बदलने पर नया नहीं माना गया है।"));
-  if(result.withheld.length){const n=el("p","सीमा अथवा गति-संबंधी अनिश्चितता से कुछ संकेतों का परिवर्तन निश्चित नहीं किया गया है।");n.className="small";card.append(n);}
- }catch{card.append(el("p","पिछली दोपहर की तुलना अभी उपलब्ध नहीं है। वर्तमान फल नीचे स्वतंत्र रूप से दिया गया है।"));}
- return card;
-}
-// One public, fruit-first presentation for both entry modes.
-function renderGocharaPhala(out,r,review,changes,sky){
- let phala;
- try{phala=publicGocharaPhala(r,review,sky);}catch{phala=publicGocharaPhala(r,review);}
+// Shared public presentation. Detailed calculations remain in the model,
+// not hidden behind a public disclosure widget. Dates come only from the clock.
+function renderGocharaPhala(out,r,review,sky){
+ const phala=publicGocharaPhala(r,review,sky);
  const panel=el("section");panel.className="gochara-phal";
  panel.append(el("h4","गोचर फल-सार"));
- const intro=el("p","जन्मराशि से मूल शास्त्रीय संकेत, साथ में ग्रहस्थिति से प्राप्त फल-संशोधन। ये निश्चित घटनाएँ नहीं हैं।");
- intro.className="small";panel.append(intro,changes);
- if(!phala.context){const n=el("p","अतिरिक्त ग्रहस्थिति-संशोधन अभी उपलब्ध नहीं है; नीचे मूल राशि-फल दिया है।");n.className="small";panel.append(n);}
- const labels={supportive:"अनुकूल",caution:"सावधानी",qualified:"शर्तयुक्त",uncertain:"निर्णय स्थगित"};
+ const labels={supportive:"अनुकूल संकेत",caution:"सावधानी",qualified:"मिश्रित संकेत",uncertain:"ग्रहस्थिति सीमा पर है"};
+ const groups={daily:"आज का चन्द्रफल",current:"वर्तमान फल",long:"दीर्घकालिक ग्रहों का वर्तमान फल"};
  for(const group of phala.groups){
   const card=el("section");card.className="gochara-phal-group";
-  card.append(el("h5",group.title));
+  card.append(el("h5",groups[group.id]));
   const list=el("ul");
   for(const f of group.findings){
    if(f.tone==="unavailable")continue;
    const item=el("li");item.dataset.tone=f.tone;
    item.append(el("strong",lordLabels[f.id]+" — "+labels[f.tone]+": "));
-   const text=f.text??"राशि-सन्धि के कारण मूल फल अभी नहीं दिया गया है।";
-   item.append(el("span",text));
-   if(f.modifier){const n=el("small",f.modifier.notes.join(" "));n.className="gochara-modifier-note";item.append(n);}
-   if(f.tone==="qualified")item.append(el("small"," (संयुक्त या अपूर्ण संकेत; निश्चित फल नहीं)"));
+   if(f.text){
+    const g=r.rows.find(g=>g.id===f.id);
+    item.append(el("span",f.text+"।"));
+    const reason=el("small",lordLabels[f.id]+" अभी "+g.rashiName+" राशि में है।");
+    reason.className="gochara-position-reason";item.append(reason);
+   }else item.append(el("span","ग्रह की राशि की स्थिति स्पष्ट होने पर फल देखें।"));
    list.append(item);
   }
-  card.append(list);
-  if(group.id==="daily"&&r.tara&&!review.taraSensitive)card.append(el("p","जन्म नक्षत्र से तारा: "+r.tara.name));
-  panel.append(card);
+  card.append(list);panel.append(card);
  }
- const practice=el("section");practice.className="gochara-practice";
- practice.append(el("h5","आज का सरल उपाय"));
  if(phala.practice){
-  practice.append(el("p",phala.practice.text));
-  const reason=el("p",phala.practice.reason);reason.className="small";practice.append(reason);
- }else practice.append(el("p","इस आधार पर कोई विशेष उपाय निर्धारित नहीं किया गया है।"));
- panel.append(practice);out.append(panel);
- return phala;
-}
-function renderGocharaEvidence(out,r,review,planned,phala,sky){
- const detail=el("details");detail.className="gochara-evidence";detail.append(el("summary","विस्तृत ज्योतिषीय आधार देखें"));
-  if(planned){const n=el("p","भविष्य की गणना में वर्तमान TT–UTC अन्तर मानकर स्फुट निकाले गए हैं।");n.className="small";detail.append(n);}
-  detail.append(el("p","जन्मराशि: "+RASHI[r.birthRashi-1]+" · गोचर चन्द्र: "+(review.byId.Moon.rashi?"राशि-सन्धि":r.moonHouse+"वाँ स्थान")+(r.tara?" · तारा: "+(review.taraSensitive?"नक्षत्र-सन्धि":r.tara.name):"")));
-  if(review.byId.Saturn.rashi)detail.append(el("p","शनि राशि-सन्धि पर है; चरण का निर्णय स्थगित।"));
-  else if(r.saturnPhase)detail.append(el("p",r.saturnPhase+" (प्रचलित संज्ञा)"));
-  const vedhaLabel=g=>!g.baseFavorable?"अन्य स्थान":g.vedha.status==="obstructed"?"वेध: "+g.vedha.blockers.map(id=>lordLabels[id]).join(", "):g.vedha.status==="clear"?"अनुकूल (सप्तग्रह-वेध रहित)":"अनुकूल स्थान · वेध का स्पष्ट निष्कर्ष नहीं";
-  if(review.signSensitive)detail.append(el("p","कुछ ग्रह राशि-सन्धि के निकट हैं; इसलिए गोचर और वेध का फल सावधानी से देखें।"));
-  detail.append(makeTable(["ग्रह","गोचर राशि","जन्मराशि से","गोचर / वेध"],r.rows.map(g=>row([g.name,g.rashiName+(review.byId[g.id].rashi?" (सन्धि)":""),review.byId[g.id].rashi?"—":String(g.house),review.signSensitive?"राशि-सन्धि के कारण परिणाम निश्चित नहीं":vedhaLabel(g)]))));
- const timing=el("details");timing.className="gochara-timing";timing.append(el("summary","राशि में फल-प्रधान भाग (फलदीपिका 26.25)"));
- timing.append(el("p","यह राशि के अंशों का विचार है, दिनों का नहीं। प्रधान भाग से बाहर मूल फल का निषेध नहीं है। सन्धि के निकट निर्णय स्थगित है।"));
- const timingLabels={emphasized:"प्रधान भाग में",other:"अन्य भाग में",all:"पूरी राशि",uncertain:"सन्धि — निर्णय स्थगित",unavailable:"स्वतंत्र नियम नहीं"};
- try{timing.append(el("p",gocharaTiming(sky).map(t=>lordLabels[t.id]+": "+timingLabels[t.status]).join(" · ")));}catch{timing.append(el("p","इस गणना का फलकाल निर्णय उपलब्ध नहीं है।"));}
- detail.append(timing);
- if(phala.context){
-  const context=el("details");context.className="gochara-modifiers";context.append(el("summary","ग्रहस्थिति व दृष्टि का फल-संशोधन (फलदीपिका 26.30–32)"));
-  context.append(el("p","सात ग्रहों के लिए मौजूदा शास्त्रीय उच्च, स्वराशि, नीच, अस्त और पूर्ण-राशि दृष्टि की गणना। अस्त केवल पारम्परिक सूर्य-देशांतर निकटता है, स्थानीय दृश्यता नहीं। शत्रुक्षेत्र/दृष्टि में अंतिम मत और विरोधी नियमों की प्राथमिकता अभी निश्चित नहीं। राहु-केतु पर ये नियम आरोपित नहीं किए गए हैं।"));
-  const labels={"exalted-own":"उच्च एवं स्वराशि",exalted:"उच्च राशि",own:"स्वराशि",debilitated:"नीच राशि",other:"अन्य राशि",uncertain:"राशि-सन्धि"};
-  const ast={asta:"अस्त","not-asta":"अस्त नहीं",uncertain:"अस्त निर्णय अपूर्ण"};
-  const kinds={benefic:"सौम्य",malefic:"क्रूर",conditional:"स्वभाव सशर्त"};
-  const list=el("ul");
-  for(const m of phala.context){
-   const items=[labels[m.dignity],...(m.asta?[ast[m.asta.status]+(" · सूर्य से "+m.asta.separationDegrees.toFixed(2)+"°")]:[])];
-   if(m.relationship)items.push("राशि स्वामी से नैसर्गिक मैत्री: "+(["शत्रु","सम","मित्र"][m.relationship.natural+1])+"; पंचधा: "+(m.relationship.compound===null?"अपूर्ण":["अधिशत्रु","शत्रु","सम","मित्र","अधिमित्र"][m.relationship.compound+2]));
-   if(m.aspects.length)items.push("पूर्ण-राशि दृष्टि: "+m.aspects.map(a=>lordLabels[a.from]+" ("+kinds[a.nature]+(a.enemyCandidate?", शत्रुता विचाराधीन":"")+")").join(", "));
-   if(m.aspectReview)items.push("सीमा-संवेदनशील दृष्टि का निर्णय स्थगित");
-   list.append(el("li",lordLabels[m.id]+" — "+items.join(" · ")));
-  }
-  context.append(list);detail.append(context);
+  const practice=el("section");practice.className="gochara-practice";
+  practice.append(el("h5","सरल उपाय"),el("p",phala.practice.text));
+  panel.append(practice);
  }
- const refs=phala.groups.flatMap(g=>g.findings).filter(f=>f.source).map(f=>lordLabels[f.id]+": "+f.source);
- const note=el("p","मूल राशि-फल का श्लोक-सन्दर्भ: "+refs.join(" · ")+". केतु के स्वतंत्र बारह राशि-फल इस चयनित पाठ में नहीं हैं।");note.className="small";detail.append(note);
- if(phala.practice){const n=el("p","सामान्य सत्कर्म का आधार: "+phala.practice.source+".");n.className="small";detail.append(n);}
- out.append(detail);return detail;
+ out.append(panel);
 }
-$("rashi-gochara-date").value=new Date(Date.now()+330*60000).toISOString().slice(0,10);
-for(const id of ["rashi-gochara-sign","rashi-gochara-date","rashi-gochara-node"])
- $(id).addEventListener("change",()=>resetFeature("rashi-gochara"));
+function currentGocharaStatus(snapshot){
+ const time=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(snapshot.utc);
+ return formatCivilDate(snapshot.date)+" · "+time+" बजे (भारतीय समय)";
+}
+$("rashi-gochara-sign").addEventListener("change",()=>resetFeature("rashi-gochara"));
 $("rashi-gochara-run").addEventListener("click",()=>{
  resetFeature("rashi-gochara");
  const selected=$("rashi-gochara-sign").value;
  if(!selected){$("rashi-gochara-status").textContent="कृपया अपनी जन्मराशि चुनें।";return;}
  try{
-  const date=$("rashi-gochara-date").value,nodeModel=$("rashi-gochara-node").value;
-  const {chart:sky,planned}=buildGocharaSnapshot({core,date,nodeModel});
+  const snapshot=buildCurrentGocharaSnapshot({core,nodeModel:"Mean"}),sky=snapshot.chart;
   const r=analyzeDailyGocharaByRashi(Number(selected),sky),review=transitBoundaryReview(sky);
-  const out=$("rashi-gochara-output");
-  $("rashi-gochara-status").textContent=formatCivilDate(date)+" · दोपहर 12 बजे, भारतीय मानक समय · "+(nodeModel==="Mean"?"मध्यम":"स्पष्ट")+" राहु-केतु";
-  const phala=renderGocharaPhala(out,r,review,renderGocharaChanges(date,sky,{birthRashi:Number(selected)}),sky);
-  const detail=renderGocharaEvidence(out,r,review,planned,phala,sky);
-  const note=el("p","यह जन्मराशि आधारित गोचर है। जन्म नक्षत्र के बिना तारा तथा पूरी जन्मकुण्डली के बिना दशा और अष्टकवर्ग का विचार नहीं किया गया है। फलदीपिका २६.१–८; राहु-केतु का वेध निर्णय शोधाधीन है।");note.className="small";detail.append(note);
+  renderGocharaPhala($("rashi-gochara-output"),r,review,sky);
+  $("rashi-gochara-status").textContent=currentGocharaStatus(snapshot);
  }catch{
-  resetFeature("rashi-gochara");$("rashi-gochara-status").textContent="गोचर प्रदर्शित नहीं हो सका। समर्थित दिनांक और जन्मराशि जाँचें।";
+  resetFeature("rashi-gochara");$("rashi-gochara-status").textContent="वर्तमान गोचर अभी उपलब्ध नहीं है। कृपया पुनः प्रयास करें।";
  }
 });
-// Transit calculation is a single geocentric epoch, independent of birth
-// observer and outside the historical birth engine's restricted time range.
-$("gochara-date").value=new Date(Date.now()+330*60000).toISOString().slice(0,10);
-$("gochara-date").addEventListener("change",()=>resetFeature("gochara"));
 for(const id of ["dasha-year","dasha-method"])$(id).addEventListener("change",()=>resetFeature("gochara"));
 $("gochara-run").addEventListener("click",()=>{
  resetFeature("gochara");if(!current)return;
  try{
-  const date=$("gochara-date").value;
-  const epoch=gocharaEpoch(date);
-  if(epoch.utc<new Date(current.chart.utc))throw Error("जन्म के बाद की तिथि चुनें।");
-  const {chart:sky,utc,planned}=buildGocharaSnapshot({core,date,nodeModel:current.chart.nodeModel});
-  const r=analyzeDailyGochara(current.chart,sky),out=$("gochara-output");
-  const review=transitBoundaryReview(sky);
-  const natalAV=calculateAshtakavarga(current.chart);
-  const avRows=r.rows.map(g=>{
-   if(!ASHTAKA_PLANETS.includes(g.id))return {g,t:null,sav:natalAV.sav[g.rashi-1]};
-   const transit=sky.graha.find(p=>p.id===g.id);
-   const t=ashtakavargaTransit(natalAV,g.id,transit.longitude);
-   if(t.rashi!==g.rashi)throw Error("गोचर राशि और अष्टकवर्ग में असंगति");
-   return {g,t,sav:t.sav};
-  });
-  $("gochara-status").textContent=formatCivilDate(date)+" · दोपहर 12 बजे, भारतीय मानक समय";
-  const phala=renderGocharaPhala(out,r,review,renderGocharaChanges(date,sky,{natal:current.chart}),sky);
-  const detail=renderGocharaEvidence(out,r,review,planned,phala,sky);
-  try{
-   const active=activeDashaPeriods(selectedDashaTimeline(current.chart).timeline,utc);
-   if(active)detail.append(el("p","चयनित दिन की दशा: "+lordLabels[active.mahadasha.lord]+" — "+lordLabels[active.antardasha.lord]));
-  }catch{const n=el("p","दशा देखने के लिए ऊपर दशा-पद्धति चुनें।");n.className="small";detail.append(n);}
-  const av=el("details");av.id="gochara-ashtakavarga";av.append(el("summary","गोचर में अष्टकवर्ग और कक्ष्या देखें"));
-  av.append(el("p","गोचर की राशि में जन्मकालीन अशोधित शुभ बिन्दु। कक्ष्या उस राशि के आठ समान भागों में वर्तमान भाग है।"));
-  av.append(makeTable(["ग्रह","राशि","भिन्नाष्टकवर्ग (०–८)","सर्वाष्टकवर्ग","कक्ष्या स्वामी","कक्ष्या का शुभ बिन्दु"],avRows.map(({g,t,sav})=>{const b=review.byId[g.id];return row([g.name,g.rashiName+(b.rashi?" (सन्धि)":""),t&&!b.rashi?String(t.bav):"—",b.rashi?"—":String(sav),t?(b.kakshya?"कक्ष्या-सन्धि":t.kakshya.lord==="Lagna"?"लग्न":lordLabels[t.kakshya.lord]):"—",t&&!b.kakshya?(t.kakshya.beneficMark?"प्राप्त":"प्राप्त नहीं"):"—"]);})));
-  if(review.signSensitive||avRows.some(({g,t})=>t&&review.byId[g.id].kakshya))av.append(el("p","सन्धि के निकट शुभ बिन्दु का निश्चित निर्णय नहीं दिया गया है।"));
-  av.append(el("p","राहु-केतु का पृथक् भिन्नाष्टकवर्ग नहीं है। उनके सामने केवल गोचर राशि का सर्वाष्टकवर्ग दिया गया है, ग्रह का निजी बल नहीं।"));
-  detail.append(av);
-  const note=el("p","बृहज्जातक ९.१–७; फलदीपिका २३.१६–१९, २६.१–८, २६.४१। गोचर, वेध, दशा और शुभ बिन्दु पृथक् संकेत हैं; संयुक्त निश्चित फलादेश नहीं।");note.className="small";detail.append(note);
- }catch(e){resetFeature("gochara");$("gochara-status").textContent="गोचर-विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
+  const snapshot=buildCurrentGocharaSnapshot({core,nodeModel:current.chart.nodeModel}),sky=snapshot.chart;
+  if(snapshot.utc<new Date(current.chart.utc))throw Error("Birth after current time");
+  const r=analyzeDailyGochara(current.chart,sky),review=transitBoundaryReview(sky);
+  renderGocharaPhala($("gochara-output"),r,review,sky);
+  $("gochara-status").textContent=currentGocharaStatus(snapshot);
+ }catch{
+  resetFeature("gochara");$("gochara-status").textContent="वर्तमान गोचर अभी उपलब्ध नहीं है। कृपया पुनः प्रयास करें।";
+ }
 });
 $("dasha-run").addEventListener("click",()=>{
  resetFeature("dasha");if(!current)return;

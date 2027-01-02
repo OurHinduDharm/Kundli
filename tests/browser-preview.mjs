@@ -55,46 +55,30 @@ try{
  assert.ok(await guide.locator("blockquote").first().isVisible());
  await guide.locator("summary").click();
 
- // The sign-only entry works before entering any birth details.
+ // The public sign-only entry works without entering birth information.
+ await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  const rashiOnly=page.locator("#rashi-gochara-output");
  assert.equal(await page.locator("#rashi-gochara-sign option").count(),13);
  assert.equal(await page.locator("#current-gochara a.gochara-personal-link").getAttribute("href"),"#birth-form");
  assert.equal(await page.locator(".kundli-back-top").count(),1);
  assert.equal(await page.locator("#patrika-name").inputValue(),"");
  assert.equal(await page.locator("#date").inputValue(),"");
+ assert.equal(await page.locator("#current-gochara input[type=date],#rashi-gochara-node").count(),0);
  await page.locator("#rashi-gochara-run").click();
  assert.match(await page.locator("#rashi-gochara-status").textContent(),/जन्मराशि चुनें/);
  await page.locator("#rashi-gochara-sign").selectOption("1");
- await page.locator("#rashi-gochara-date").fill("2026-12-12");
  await page.locator("#rashi-gochara-run").click();
  assert.equal(await rashiOnly.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
- assert.match(await rashiOnly.locator(".gochara-changes").innerText(),/11-12-2026 से 12-12-2026/);
- assert.doesNotMatch(await rashiOnly.locator(".gochara-changes").innerText(),/जन्म नक्षत्र से तारा/);
- assert.deepEqual(await rashiOnly.locator(".gochara-phal-group h5").allTextContents(),["चन्द्रमा का दैनिक विचार","वर्तमान गोचर","दीर्घकालिक गोचर"]);
+ assert.deepEqual(await rashiOnly.locator(".gochara-phal-group h5").allTextContents(),["आज का चन्द्रफल","वर्तमान फल","दीर्घकालिक ग्रहों का वर्तमान फल"]);
  assert.equal(await rashiOnly.locator(".gochara-phal-group li").count(),8);
- assert.equal(await rashiOnly.locator(".gochara-practice h5").textContent(),"आज का सरल उपाय");
- const rashiDetail=rashiOnly.locator(".gochara-evidence");
- assert.equal(await rashiDetail.getAttribute("open"),null);
- assert.equal(await rashiDetail.locator(".gochara-timing").getAttribute("open"),null);
- assert.equal(await rashiDetail.locator(".gochara-modifiers").getAttribute("open"),null);
- assert.equal(await rashiDetail.locator(".gochara-modifiers li").count(),7);
- assert.equal(await rashiDetail.locator(":scope > .table-wrap tbody tr").count(),9);
- assert.equal(await rashiDetail.locator(":scope > .table-wrap").isVisible(),false);
- await rashiDetail.locator(":scope > summary").click();
- assert.match(await rashiOnly.innerText(),/जन्मराशि: मेष.*गोचर चन्द्र:/);
- assert.doesNotMatch(await rashiOnly.innerText(),/ · तारा:|चयनित दिन की दशा:/);
- assert.equal(await rashiOnly.locator("#gochara-ashtakavarga").count(),0);
- assert.match(await page.locator("#rashi-gochara-status").textContent(),/12-12-2026.*दोपहर 12 बजे/);
+ assert.ok(await rashiOnly.locator(".gochara-position-reason").count()>0);
+ assert.equal(await rashiOnly.locator("details,table,.gochara-evidence,.gochara-changes").count(),0);
+ assert.doesNotMatch(await rashiOnly.innerText(),/अष्टकवर्ग|फलदीपिका|दशा|तारा|वेध/);
+ assert.match(await page.locator("#rashi-gochara-status").textContent(),/12-12-2026.*11:30/);
  assert.equal(await page.locator("#results").isVisible(),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"sign-only gochara mobile overflow");
- await page.locator("#rashi-gochara-node").selectOption("True");
- assert.equal(await rashiOnly.locator("tbody tr").count(),0);
- await page.locator("#rashi-gochara-run").click();
- assert.equal(await rashiOnly.locator("tbody tr").count(),9);
- assert.match(await page.locator("#rashi-gochara-status").textContent(),/स्पष्ट राहु-केतु/);
  await page.locator("#rashi-gochara-sign").selectOption("");
- assert.equal(await rashiOnly.locator("tbody tr").count(),0);
- await page.locator("#rashi-gochara-node").selectOption("Mean");
+ assert.equal(await rashiOnly.locator(".gochara-phal").count(),0);
 
  // Mobile native change-only events and restored form state must synchronize.
  const period=page.locator("#clock-period"),nextDay=page.locator("#clock-next-day");
@@ -774,66 +758,22 @@ try{
  assert.doesNotMatch(await worship.textContent(),/भगवान् बुद्ध/);
  assert.match(await worship.textContent(),/विशेष दशा-शान्ति का विधान नहीं/);
  const currentLords=await active.locator(".active-dasha-grid strong").allTextContents();
- // The optional daily transit uses exactly the selected Vimshottari convention
- // at the same instant as the existing current-period card (12:00 IST).
- await page.locator("#gochara-date").fill("2026-12-12");
- await page.locator("#gochara-run").click();
+ // Public personal gochara uses only the actual current instant;
+ // no technical evidence panels or selectable forecast date.
  const gochara=page.locator("#gochara-output");
+ assert.equal(await page.locator("section[aria-labelledby=gochara-heading] input[type=date]").count(),0);
+ await page.locator("#gochara-run").click();
  assert.equal(await gochara.locator(".gochara-phal h4").textContent(),"गोचर फल-सार");
  assert.equal(await gochara.locator(".gochara-phal-group li").count(),8);
- const gocharaDetail=gochara.locator(".gochara-evidence");
- assert.equal(await gocharaDetail.getAttribute("open"),null);
- assert.equal(await gocharaDetail.locator(":scope > .table-wrap tbody tr").count(),9);
- await gocharaDetail.locator(":scope > summary").click();
- assert.match(await gochara.innerText(),/जन्मराशि:.*गोचर चन्द्र:.*तारा:/);
- assert.ok((await gochara.innerText()).includes("चयनित दिन की दशा: "+currentLords[0]+" — "+currentLords[1]));
- // Both entry points render identical Moon-relative evidence for the same
- // real birth sign, current node model and selected snapshot.
- const birthSign=(await gochara.innerText()).match(/जन्मराशि: ([^·]+) · गोचर चन्द्र:/)[1].trim();
- await page.locator("#rashi-gochara-sign").selectOption({label:birthSign});
- await page.locator("#rashi-gochara-node").selectOption(await page.locator("#node").inputValue());
- await page.locator("#rashi-gochara-date").fill("2026-12-12");
- await page.locator("#rashi-gochara-run").click();
- assert.deepEqual(await rashiOnly.locator(".gochara-phal-group li").allTextContents(),await gochara.locator(".gochara-phal-group li").allTextContents());
- assert.deepEqual(await rashiOnly.locator(".gochara-modifiers li").allTextContents(),await gochara.locator(".gochara-modifiers li").allTextContents());
- assert.match(await gochara.locator(".gochara-changes").innerText(),/11-12-2026 से 12-12-2026/);
- assert.deepEqual(await rashiOnly.locator(".gochara-changes li").allTextContents(),await gochara.locator(".gochara-changes li:not([data-kind='tara'])").allTextContents());
- assert.deepEqual(
-  await rashiOnly.locator(".gochara-evidence > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),
-  await gochara.locator(".gochara-evidence > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)))
- );
- await page.locator("#rashi-gochara-date").fill("2026-01-01");
- await page.locator("#rashi-gochara-run").click();
- assert.match(await rashiOnly.locator(".gochara-changes").innerText(),/पिछली तुलनीय दोपहर उपलब्ध नहीं/);
- assert.equal(await rashiOnly.locator(".gochara-phal-group li").count(),8);
- await page.locator("#rashi-gochara-date").fill("2027-01-01");
- await page.locator("#rashi-gochara-date").dispatchEvent("change");
- assert.equal(await rashiOnly.locator("tbody tr").count(),0);
- await page.locator("#rashi-gochara-sign").selectOption("");
- const ga=gochara.locator("#gochara-ashtakavarga");
- assert.equal(await ga.getAttribute("open"),null);
- await ga.locator("summary").click();
- const actual=await ga.locator("tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
- const birthBav=await av.locator("details tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
- const savMap=await av.locator(":scope > .table-wrap tbody tr").evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent)));
- assert.equal(actual.length,9);
- for(let i=0;i<actual.length;i++){
-  const [name,sign,bav,sav,lord,mark]=actual[i];
-  const natalRow=birthBav.find(r=>r[0]===sign);
-  assert.ok(natalRow);
-  assert.equal(sav,savMap.find(r=>r[0]===sign)[1]);
-  if(i<7){assert.equal(bav,natalRow[i+1]);assert.ok(["प्राप्त","प्राप्त नहीं"].includes(mark));assert.notEqual(lord,"—");}
-  else{assert.deepEqual([bav,lord,mark],["—","—","—"]);}
- }
- await page.locator("#gochara-date").fill("2027-01-01");
- await page.locator("#gochara-date").dispatchEvent("change");
- assert.equal(await gochara.locator("tbody tr").count(),0);
+ assert.equal(await gochara.locator("details,table,.gochara-evidence,#gochara-ashtakavarga").count(),0);
+ assert.doesNotMatch(await gochara.innerText(),/भिन्नाष्टकवर्ग|कक्ष्या|प्रत्यन्तर|फलदीपिका|वेध/);
+ assert.match(await page.locator("#gochara-status").textContent(),/12-12-2026.*11:30/);
+ // A second click uses the device clock, not a persisted or selected epoch.
+ await page.clock.setFixedTime(new Date("2026-12-12T07:15:00Z"));
  await page.locator("#gochara-run").click();
- assert.equal(await gochara.locator(".gochara-evidence > .table-wrap tbody tr").count(),9);
- assert.match(await page.locator("#gochara-status").textContent(),/01-01-2027/);
+ assert.match(await page.locator("#gochara-status").textContent(),/12-12-2026.*12:45/);
+ await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"gochara mobile overflow");
-
-
 
  for(const lord of currentLords.slice(0,2))assert.ok((await worship.textContent()).includes(lord));
 
@@ -907,7 +847,7 @@ try{
  await page.locator("#node").selectOption("True");
  assert.equal(await identity.locator("dd").count(),0);
  assert.equal(await page.locator("#ashtakavarga-output tbody tr").count(),0);
- assert.equal(await page.locator("#gochara-output tbody tr").count(),0);
+ assert.equal(await page.locator("#gochara-output .gochara-phal").count(),0);
  assert.equal(await page.locator("#dasha-output .dasha-period").count(),0);
  assert.equal(await page.locator("#sensitivity-output tbody tr").count(),0);
  assert.equal(await page.locator("#results").isVisible(),false);
