@@ -33,3 +33,15 @@ export function dashaDevotionalChoices(timeline,instant){
  return {asOfMs:active.asOfMs,yearDays:timeline.yearDays,balanceMethod:timeline.balanceMethod,periods,
   choices:[...groups.values()],scope:"ग्रह–देवता और अवतार संबंध पर आधारित वैकल्पिक उपासना; यह विशेष दशा-शान्ति का विधान नहीं है।"};
 }
+
+
+// Reuse the reviewed graha associations for a separate devotional-options
+// feature. The owner excludes Buddha as an automated worship suggestion;
+// Mercury instead uses its explicit presiding deity from BPHS 3.18.
+export function grahaAvatarWorshipOption(lord){
+ if(!Object.hasOwn(AVATARA,lord))throw new RangeError("Unknown graha");
+ const [id,name,verse]=AVATARA[lord];
+ return id==="buddha"
+  ?{id:"vishnu",name:"श्रीविष्णु",source:"बृहत्पाराशर होराशास्त्र 3.18",kind:"presiding-deity"}
+  :{id,name:name+" (विष्णु अवतार)",source:"बृहत्पाराशर होराशास्त्र 2."+verse,kind:"avatara-association"};
+}
