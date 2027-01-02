@@ -2,6 +2,7 @@ name: Daily gochara independent ephemeris audit
 on:
   pull_request:
     paths:
+      - 'package.json'
       - 'src/gochara-epoch.mjs'
       - 'src/gochara-boundary.mjs'
       - 'src/daily-gochara.mjs'

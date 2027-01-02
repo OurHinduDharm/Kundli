@@ -2,6 +2,8 @@ name: Historical lagna independent audit
 on:
   pull_request:
     paths:
+      - 'scripts/audit-observed-ut1.mjs'
+      - 'package.json'
       - 'src/**'
       - 'scripts/lagna-observed-samples.mjs'
       - 'scripts/compare-observed-lagna.py'
