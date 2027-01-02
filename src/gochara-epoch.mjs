@@ -16,3 +16,24 @@ export function buildGocharaSnapshot({core,date,nodeModel}){
  const {utc,ttMinusUtcSeconds,planned}=gocharaEpoch(date);
  return {chart:buildKundli({core,utc,ttMinusUtcSeconds,nodeModel}),utc,ttMinusUtcSeconds,planned};
 }
+
+// Do not request an unsupported previous snapshot on the first covered date.
+export function previousGocharaDate(date){
+ const {utc}=gocharaEpoch(date);
+ return date===GOCHARA_FIRST?null:new Date(+utc-86400000).toISOString().slice(0,10);
+}
+
+// Public UI: evaluate the actual device-clock instant, not an editable date,
+// and use only reviewed UTC coverage. The noon research API above stays intact.
+export function currentGocharaEpoch(now=new Date()){
+ if(!(now instanceof Date)||!Number.isFinite(+now))throw new TypeError("Valid current instant required");
+ const utc=new Date(+now);
+ const date=new Date(+utc+330*60000).toISOString().slice(0,10);
+ if(date<GOCHARA_FIRST||date>GOCHARA_LAST)throw new RangeError("Current date outside gochara range");
+ const {ttMinusUtcSeconds}=atomicTimeOffset(utc);
+ return {utc,date,ttMinusUtcSeconds};
+}
+export function buildCurrentGocharaSnapshot({core,now=new Date(),nodeModel}){
+ const {utc,date,ttMinusUtcSeconds}=currentGocharaEpoch(now);
+ return {chart:buildKundli({core,utc,ttMinusUtcSeconds,nodeModel,speed:true}),utc,date,ttMinusUtcSeconds};
+}
