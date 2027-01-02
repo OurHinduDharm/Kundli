@@ -83,7 +83,7 @@ try{
   }
  };
  await assertResidenceDates(rashiOnly);
- assert.equal(await rashiOnly.locator("details,table,.gochara-evidence,.gochara-changes").count(),0);
+ assert.equal(await rashiOnly.locator("details,table,.gochara-evidence,.gochara-changes,.gochara-personal-note,.gochara-personal-focus").count(),0);
  const assertSimplePractice=async output=>{
   const caution=await output.locator(".gochara-phal-group li[data-tone=caution]").count();
   const card=output.locator(".gochara-practice");
@@ -789,7 +789,10 @@ try{
  assert.equal(await gochara.locator("details,table,.gochara-evidence,#gochara-ashtakavarga").count(),0);
  await assertSimplePractice(gochara);
  await assertResidenceDates(gochara);
- assert.doesNotMatch(await gochara.innerText(),/भिन्नाष्टकवर्ग|कक्ष्या|प्रत्यन्तर|फलदीपिका|वेध/);
+ assert.ok(await gochara.locator(".gochara-personal-note").count()>0,"actual birth fixture must produce personal context");
+ assert.ok(await gochara.locator(".gochara-personal-note").count()<=7);
+ assert.ok(await gochara.locator(".gochara-personal-focus").count()<=1);
+ assert.doesNotMatch(await gochara.innerText(),/अष्टकवर्ग|कक्ष्या|प्रत्यन्तर|फलदीपिका|वेध|महादशा|अन्तर्दशा|ताराबल/);
  assert.match(await page.locator("#gochara-status").textContent(),/12-12-2026.*11:30/);
  // A second click uses the device clock, not a persisted or selected epoch.
  await page.clock.setFixedTime(new Date("2026-12-12T07:15:00Z"));
@@ -1156,3 +1159,4 @@ try{
   }finally{await stress.close();}
  }
 }finally{await browser.close()}
+
