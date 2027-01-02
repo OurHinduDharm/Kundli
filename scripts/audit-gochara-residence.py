@@ -66,7 +66,8 @@ def reference(body,start):
     return None
 rows=json.loads(path.read_text())
 epochs=["2026-01-02T06:00:00Z","2026-07-01T06:00:00Z","2027-01-02T06:00:00Z","2027-04-01T06:00:00Z","2027-06-27T06:00:00Z"]
-if [(r["iso"],r["body"]) for r in rows]!=[(iso,body) for iso in epochs for body in targets]:
+# Validate the complete set including duplicates; reference dict ordering is irrelevant.
+if sorted((r["iso"],r["body"]) for r in rows)!=sorted((iso,body) for iso in epochs for body in targets):
     raise RuntimeError("Incomplete selected epoch/body grid")
 comparisons=[]; withheld=[]; maxerr=0
 for r in rows:
