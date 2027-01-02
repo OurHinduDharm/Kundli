@@ -2,11 +2,16 @@ name: C04 versus Bulletin B independent comparison
 on:
   pull_request:
     paths:
+      - 'src/time-scales.mjs'
       - 'src/observed-ut1.mjs'
       - 'src/finals2000a.mjs'
       - 'scripts/compare-c04-bulletin-b.mjs'
       - '.github/workflows/c04-bulletin-b-compare.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:

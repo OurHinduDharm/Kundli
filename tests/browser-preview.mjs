@@ -597,6 +597,8 @@ try{
  assert.match(await page.locator("#devotion-output").textContent(),/8 कारक मत/);
  assert.match(await page.locator("#devotion-output").textContent(),/नवांश \(D9\) में कारकांश से द्वादश राशि/);
  assert.match(await page.locator("#devotion-output").textContent(),/जैमिनि \(तत्त्वदर्श\)/);
+ assert.ok(await page.locator("#devotion-output > details:not(:last-of-type) > summary, #devotion-output .devotion-fifth strong, #devotion-output .devotion-extended summary").count()>0,"devotional guidance must contain an actual option");
+ assert.match(await page.locator("#devotion-output").textContent(),/जातकपारिजात|परंपरागत विस्तार|कारकांश से शास्त्रीय भक्ति-संकेत/);
  assert.equal(await page.locator("#grahas").innerHTML(),preDevotion);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"devotion mobile overflow");
  assert.equal(await page.locator("#dosha-output").textContent(),"");
@@ -1159,4 +1161,5 @@ try{
   }finally{await stress.close();}
  }
 }finally{await browser.close()}
+
 

@@ -1,5 +1,66 @@
 name: Pinned Panchang provider integration
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    # Exact reviewed prose paths only; unknown paths must still run.
+    paths-ignore:
+      - 'docs/JANMA-PATRIKA.md'
+      - 'docs/PRODUCT-DIRECTION.md'
+      - 'docs/ci-testing-policy.md'
+      - 'research/ashtakavarga.md'
+      - 'research/avakahada.md'
+      - 'research/bhava-context.md'
+      - 'research/birth-lunar-eras.md'
+      - 'research/birth-panchang.md'
+      - 'research/birth-sunrise-durations.md'
+      - 'research/c04-bulletin-b-comparison.md'
+      - 'research/classical-doshas.md'
+      - 'research/classical-yogas.md'
+      - 'research/daily-gochara.md'
+      - 'research/devotional-guidance.md'
+      - 'research/graha-classical.md'
+      - 'research/kundli-editorial-sources.md'
+      - 'research/lagna/README.md'
+      - 'research/observed-ut1.md'
+      - 'research/patrika-regional-details.md'
+      - 'research/pre1972-time.md'
+      - 'research/shadbala/README.md'
+      - 'research/shadbala/sthana-components.md'
+      - 'research/sripati-bhava.md'
+      - 'research/time-scales/README.md'
+      - 'research/vimshottari/README.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/JANMA-PATRIKA.md'
+      - 'docs/PRODUCT-DIRECTION.md'
+      - 'docs/ci-testing-policy.md'
+      - 'research/ashtakavarga.md'
+      - 'research/avakahada.md'
+      - 'research/bhava-context.md'
+      - 'research/birth-lunar-eras.md'
+      - 'research/birth-panchang.md'
+      - 'research/birth-sunrise-durations.md'
+      - 'research/c04-bulletin-b-comparison.md'
+      - 'research/classical-doshas.md'
+      - 'research/classical-yogas.md'
+      - 'research/daily-gochara.md'
+      - 'research/devotional-guidance.md'
+      - 'research/graha-classical.md'
+      - 'research/kundli-editorial-sources.md'
+      - 'research/lagna/README.md'
+      - 'research/observed-ut1.md'
+      - 'research/patrika-regional-details.md'
+      - 'research/pre1972-time.md'
+      - 'research/shadbala/README.md'
+      - 'research/shadbala/sthana-components.md'
+      - 'research/sripati-bhava.md'
+      - 'research/time-scales/README.md'
+      - 'research/vimshottari/README.md'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:

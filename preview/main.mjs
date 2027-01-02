@@ -5,7 +5,7 @@ import {getRahuPosition} from "@ishubhamx/panchangam-js/dist/core/planetary.js";
 import {createSphutaCore} from "../.provider/core/sphuta-v1.mjs";
 import {createChartEngine} from "../src/chart-engine.mjs";
 import {resolveBirthTime,selectBirthInstant,normalizeBirthClock} from "../src/birth-time.mjs";
-import {analyzeDevotionalIndications} from "../src/devotional-guidance.mjs";
+import {analyzeDevotionalOptions} from "../src/devotional-options.mjs";
 import {analyzeEclipseBirth} from "../src/eclipse-birth.mjs";
 import {analyzeGandanta} from "../src/gandanta.mjs";
 import {analyzeRemedyGuidance} from "../src/remedy-guidance.mjs";
@@ -280,20 +280,51 @@ function resetFeature(key){$(key+"-output").replaceChildren();$(key+"-status").t
 $("devotion-run").addEventListener("click",()=>{
  resetFeature("devotion");if(!current)return;
  try{
-  const results=analyzeDevotionalIndications(current.chart),out=$("devotion-output");
+  const {classical:results,fifth,extended}=analyzeDevotionalOptions(current.chart),out=$("devotion-output");
   const grouped=new Map();
   for(const r of results)for(const v of [...r.indications,...r.jaiminiIndications]){
    if(!grouped.has(v.id))grouped.set(v.id,{name:v.name,reasons:[]});
    grouped.get(v.id).reasons.push(r.count+" कारक मत: "+v.required.map(id=>lordLabels[id]).join(" एवं ")+" · "+v.source);
   }
+  if(grouped.size)out.append(el("h4","कारकांश से शास्त्रीय भक्ति-संकेत"));
   for(const v of grouped.values()){
    const d=el("details");d.append(el("summary",v.name),el("p","श्रद्धानुसार नामस्मरण या सुलभ स्तोत्रपाठ कर सकते हैं।"));
    for(const reason of v.reasons)d.append(el("p",reason));
    out.append(d);
   }
   const pending=results.filter(r=>r.status==="ambiguous");
-  if(pending.length)out.append(el("p",pending.map(r=>r.count).join(" और ")+" कारक मत में दो या अधिक ग्रहों के अंश लगभग समान हैं। इसलिए इन आधारों पर इष्टदेवता का निर्णय नहीं किया गया।"));
-  if(!grouped.size&&pending.length<results.length)out.append(el("p","जिन मतों में आत्मकारक स्पष्ट है, उनके नियमों से कोई विशिष्ट देवता-संकेत नहीं मिला। अपनी उपासना जारी रख सकते हैं।"));
+  if(pending.length)out.append(el("p",pending.map(r=>r.count).join(" और ")+" कारक मत में दो या अधिक ग्रहों के अंश लगभग समान हैं। इसलिए इनमें एक आत्मकारक निश्चित न करके सम्भावित पक्ष अलग रखे गए हैं।"));
+  if(fifth?.indications.length){
+   const section=el("section");section.className="devotion-fifth";
+   section.append(el("h4","पंचम भाव से उपासना-संकेत"),el("p","जातकपारिजात के स्वतंत्र मत (13.1–2) के अनुसार:"));
+   const byDeity=new Map();
+   for(const v of fifth.indications){
+    if(!byDeity.has(v.id))byDeity.set(v.id,{name:v.name,reasons:[]});
+    byDeity.get(v.id).reasons.push(lordLabels[v.graha]+(v.relation==="occupancy"?" पंचम भाव में":" की पंचम भाव पर दृष्टि"));
+   }
+   for(const v of byDeity.values()){
+    const line=el("p");line.append(el("strong",v.name+" — "),document.createTextNode(v.reasons.join(" तथा ")+"। श्रद्धानुसार नामस्मरण कर सकते हैं।"));section.append(line);
+   }
+   out.append(section);
+  }
+  if(extended.length){
+   const section=el("section");section.className="devotion-extended";
+   section.append(el("h4","परंपरागत विस्तार से उपासना के विकल्प"),el("p","कारकांश के सीधे सूत्र का विकल्प; एक से अधिक संकेत हों तो सभी रखें।"));
+   const byDeity=new Map();
+   const relation={occupancy:"द्वादश राशि में स्थित","rashi-aspect":"द्वादश राशि पर राशि-दृष्टि",lord:"द्वादश राशि का स्वामी"};
+   for(const r of extended)for(const v of r.options){
+    if(!byDeity.has(v.id))byDeity.set(v.id,{name:v.name,source:v.source,reasons:new Map()});
+    const key=[r.ak,r.twelfth,r.basis,v.graha,r.conditional].join("|"),record=byDeity.get(v.id);
+    if(!record.reasons.has(key))record.reasons.set(key,{counts:[],text:(r.conditional?"यदि "+lordLabels[r.ak]+" आत्मकारक हों: ":"")+lordLabels[v.graha]+" "+relation[r.basis]});
+    record.reasons.get(key).counts.push(r.count);
+   }
+   for(const v of byDeity.values()){
+    const d=el("details");d.append(el("summary",v.name),el("p","श्रद्धानुसार नामस्मरण या सुलभ स्तोत्रपाठ कर सकते हैं।"));
+    for(const reason of v.reasons.values())d.append(el("p",reason.counts.join(" एवं ")+" कारक मत: "+reason.text+"।"));
+    d.append(el("p",v.source));section.append(d);
+   }
+   out.append(section);
+  }
   const basis=el("details");basis.append(el("summary","कारकांश एवं शास्त्रीय आधार"));
   const label=status=>status==="indications"?"संकेत प्राप्त":status==="ambiguous"?"स्पष्ट निष्कर्ष नहीं":"निर्दिष्ट शर्त नहीं मिली";
   for(const r of results){
@@ -302,6 +333,10 @@ $("devotion-run").addEventListener("click",()=>{
    basis.append(el("p",r.count+" कारक मत — पाराशरी: "+label(r.status)+"; जैमिनि (तत्त्वदर्श): "+label(r.jaiminiStatus)+"।"));
   }
   basis.append(el("p","बृहत्पाराशर होराशास्त्र 32.1–5 तथा 33.68–72 (अन्य पाठ में अध्याय 34)। यह द्वादश राशि आत्मकारक के नवांश (कारकांश) से है, सामान्य जन्म या नवांश लग्न से नहीं। जैमिनिसूत्र 1.2.72–79 (तत्त्वदर्श व्याख्या) के संकेत अलग हैं। उदाहरणतः पाराशरी गौरी-संकेत के लिए चन्द्र–केतु साथ चाहिए, जबकि इस जैमिनि मत में चन्द्र पर्याप्त है। बुध–शनि दोनों का योग लिया गया है, अकेला बुध पर्याप्त नहीं।"));
+  if(fifth)basis.append(el("p","जातकपारिजात 13.1–2: जन्म लग्न से पंचम राशि "+RASHI[fifth.fifth-1]+"; स्थिति और पूर्ण ग्रहदृष्टि से नामित देवता। शनि या छाया ग्रहों के अनिर्दिष्ट देवता का अनुमान नहीं।"));
+  for(const r of results)if(r.status!=="ambiguous"&&!r.indications.length&&!r.jaiminiIndications.length)
+   basis.append(el("p",r.count+" कारक मत: "+(r.occupants.length?"द्वादश राशि में "+r.occupants.map(id=>lordLabels[id]).join(", ")+" स्थित हैं; कोई निर्दिष्ट संयोग पूरा नहीं हुआ।":"द्वादश राशि खाली है।")));
+  if(extended.length)basis.append(el("p","परवर्ती मत: संजय रथ की Introduction to Vedic Astrology, Spirituality in Jyotish (Strongest planetary influence); पहले ग्रहस्थिति, फिर राशि-दृष्टि, फिर राशि-स्वामी। एक से अधिक ग्रह मिलने पर बल का निर्णायक क्रम लगाए बिना विकल्प दिखाए गए हैं; ग्रह-अवतार संबंध पाराशर 2.5–7, बुध के लिए विष्णु 3.18। यह मूल जैमिनि सूत्र का शाब्दिक निष्कर्ष नहीं है।"));
   out.append(basis,el("p","कुलदेवता, गुरु-प्रदत्त उपासना तथा अपनी श्रद्धा यथावत रखें।"));
   $("devotion-status").textContent="सात एवं आठ चरकारक पद्धतियों से पाराशरी और जैमिनि मत अलग-अलग; उपासना का चयन आपका है।";
  }catch(e){resetFeature("devotion");$("devotion-status").textContent="इष्टदेवता विचार अभी प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।";}
@@ -1082,4 +1117,5 @@ if(window.parent!==window&&typeof ResizeObserver==="function"){
  });
  observer.observe(root);
 }
+
 

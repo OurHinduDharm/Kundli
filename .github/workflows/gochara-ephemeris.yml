@@ -2,6 +2,7 @@ name: Daily gochara independent ephemeris audit
 on:
   pull_request:
     paths:
+      - 'package.json'
       - 'src/gochara-epoch.mjs'
       - 'src/gochara-boundary.mjs'
       - 'src/gochara-residence.mjs'
@@ -14,6 +15,10 @@ on:
       - 'scripts/audit-gochara.py'
       - '.github/workflows/gochara-ephemeris.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:
@@ -56,3 +61,4 @@ jobs:
         run: |
           node scripts/gochara-residence-samples.mjs > "$RUNNER_TEMP/gochara-residence.json"
           python scripts/audit-gochara-residence.py "$RUNNER_TEMP/gochara-residence.json" "$RUNNER_TEMP"
+
