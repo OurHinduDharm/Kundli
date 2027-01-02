@@ -8,7 +8,17 @@ import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 
-const names = ["tai-utc.dat","historic-deltat.data"];
+// Local output filenames are part of the verifier interface. USNO uses an
+// underscore instead of a hyphen in the remote historical Delta-T filename.
+const sourceUrls = Object.freeze({
+  "tai-utc.dat": "https://maia.usno.navy.mil/ser7/tai-utc.dat",
+  "historic-deltat.data": "https://maia.usno.navy.mil/ser7/historic_deltat.data"
+});
+const names = Object.keys(sourceUrls);
+export function officialHistoricalSourceUrl(name) {
+  assert.ok(Object.hasOwn(sourceUrls,name),"Unknown historical source: "+name);
+  return sourceUrls[name];
+}
 const sha256 = Object.freeze({
   "tai-utc.dat":"2ac9c207e9c3fc5311c3d46131043936dc108ebdd659eb05e3a90ddc9ade721d",
   "historic-deltat.data":"ae7e7fd324573aaa69fe2d989795faeb5f7510a5dda64220777710b02375ddd9"
@@ -63,7 +73,7 @@ function main(dir,mode) {
     const live={};
     for(const name of names) {
       const file=join(staging,name);
-      execFileSync("curl",["--fail","--location","--retry","2","--connect-timeout","15","--max-time","90","--proto","=https","--proto-redir","=https","https://maia.usno.navy.mil/ser7/"+name,"-o",file],{stdio:"inherit"});
+      execFileSync("curl",["--fail","--location","--retry","2","--connect-timeout","15","--max-time","90","--proto","=https","--proto-redir","=https",officialHistoricalSourceUrl(name),"-o",file],{stdio:"inherit"});
       live[name]=readFileSync(file,"utf8");
     }
     compareHistoricalInputs(pinned,live);
