@@ -322,6 +322,10 @@ table{font-size:16px}
 .gochara-phal-group li[data-tone="caution"] strong{color:#8a451e}
 .gochara-phal-group li small{display:inline;font-size:13px}
 .gochara-practice p+p{margin-top:5px}
+.gochara-practice h5:not(:first-child){margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.gochara-practice a{display:inline-block;margin:8px 0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-weight:600;overflow-wrap:anywhere}
+.gochara-practice small{display:block;color:var(--ink);line-height:1.5}
+.gochara-phal-group li .gochara-qualification-note{font-weight:500}
 .gochara-evidence{margin:10px 0}
 
 .gochara-changes{min-width:0;background:#f5f7ec;border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
